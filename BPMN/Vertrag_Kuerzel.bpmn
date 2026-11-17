@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.42.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.8.0">
+  <bpmn:collaboration id="Collaboration_14si0dn">
+    <bpmn:participant id="Participant_11j786b" name="Versicherung.vs" processRef="Vertrag_Kuerzel_" />
+    <bpmn:textAnnotation id="TextAnnotation_0iw284v">
+      <bpmn:text>change Job type</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_17iv9xf" associationDirection="None" sourceRef="Activity_1a88dr8" targetRef="TextAnnotation_0iw284v" />
+    <bpmn:textAnnotation id="TextAnnotation_06imgce">
+      <bpmn:text>change Job type</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:textAnnotation id="TextAnnotation_0ekzr16">
+      <bpmn:text>change Form ID</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:textAnnotation id="TextAnnotation_1oj14d4">
+      <bpmn:text>change Job type</bpmn:text>
+    </bpmn:textAnnotation>
+  </bpmn:collaboration>
+  <bpmn:process id="Vertrag_Kuerzel_" name="Vertrag_Kuerzel" isExecutable="true">
+    <bpmn:sequenceFlow id="Flow_0466d4w" sourceRef="StartEvent_1" targetRef="Activity_1a88dr8" />
+    <bpmn:sequenceFlow id="Flow_1ykkoct" sourceRef="Activity_1a88dr8" targetRef="Activity_0bkknks" />
+    <bpmn:sequenceFlow id="Flow_06q7qbf" sourceRef="Activity_1knejfw" targetRef="Event_0tsm65j" />
+    <bpmn:startEvent id="StartEvent_1" name="Vertrag benötigt">
+      <bpmn:outgoing>Flow_0466d4w</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Activity_1a88dr8" name="getAllKunde">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="getAllKunde&#60;IhrKuerzel&#62;" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0466d4w</bpmn:incoming>
+      <bpmn:outgoing>Flow_1ykkoct</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_1swqf3n" sourceRef="Activity_0bkknks" targetRef="Activity_04ksz1w" />
+    <bpmn:serviceTask id="Activity_0bkknks" name="getAllVersicherungssparte">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="getAllVersicherungssparte&#60;IhrKuerzel&#62;" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1ykkoct</bpmn:incoming>
+      <bpmn:outgoing>Flow_1swqf3n</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="Activity_04ksz1w" name="Kunde und Sparte selektieren">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+        <zeebe:formDefinition formId="kundeVertragSelektieren_Kuerzel_" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1swqf3n</bpmn:incoming>
+      <bpmn:outgoing>Flow_1rklc87</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="Flow_1rklc87" sourceRef="Activity_04ksz1w" targetRef="Activity_1knejfw" />
+    <bpmn:endEvent id="Event_0tsm65j" name="Vertrag angelegt">
+      <bpmn:incoming>Flow_06q7qbf</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Activity_1knejfw" name="createVertrag">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="createVertrag&#60;IhrKuerzel&#62;" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1rklc87</bpmn:incoming>
+      <bpmn:outgoing>Flow_06q7qbf</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:association id="Association_0lp63yq" associationDirection="None" sourceRef="TextAnnotation_06imgce" targetRef="Activity_0bkknks" />
+    <bpmn:association id="Association_01vvfyg" associationDirection="None" sourceRef="TextAnnotation_0ekzr16" targetRef="Activity_04ksz1w" />
+    <bpmn:association id="Association_0apjkqb" associationDirection="None" sourceRef="TextAnnotation_1oj14d4" targetRef="Activity_1knejfw" />
+  </bpmn:process>
+  <bpmn:error id="Error_1qcfhwi" name="kundeNotFound" errorCode="kundeNotFound" />
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_14si0dn">
+      <bpmndi:BPMNShape id="Participant_11j786b_di" bpmnElement="Participant_11j786b" isHorizontal="true">
+        <dc:Bounds x="160" y="70" width="1050" height="410" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="_BPMNShape_StartEvent_2" bpmnElement="StartEvent_1">
+        <dc:Bounds x="242" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="222" y="245" width="78" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_07y5mz3_di" bpmnElement="Activity_1a88dr8">
+        <dc:Bounds x="310" y="180" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_062nb4l_di" bpmnElement="Activity_0bkknks">
+        <dc:Bounds x="480" y="180" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1h0ny3k_di" bpmnElement="Activity_04ksz1w">
+        <dc:Bounds x="650" y="180" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_0tsm65j_di" bpmnElement="Event_0tsm65j">
+        <dc:Bounds x="982" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="960" y="245" width="81" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1c9c8ht_di" bpmnElement="Activity_1knejfw">
+        <dc:Bounds x="820" y="180" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Association_0lp63yq_di" bpmnElement="Association_0lp63yq">
+        <di:waypoint x="598" y="117" />
+        <di:waypoint x="555" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_01vvfyg_di" bpmnElement="Association_01vvfyg">
+        <di:waypoint x="525" y="306" />
+        <di:waypoint x="650" y="245" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_0apjkqb_di" bpmnElement="Association_0apjkqb">
+        <di:waypoint x="945" y="117" />
+        <di:waypoint x="900" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0466d4w_di" bpmnElement="Flow_0466d4w">
+        <di:waypoint x="278" y="220" />
+        <di:waypoint x="310" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1ykkoct_di" bpmnElement="Flow_1ykkoct">
+        <di:waypoint x="410" y="220" />
+        <di:waypoint x="480" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_06q7qbf_di" bpmnElement="Flow_06q7qbf">
+        <di:waypoint x="920" y="220" />
+        <di:waypoint x="982" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1swqf3n_di" bpmnElement="Flow_1swqf3n">
+        <di:waypoint x="580" y="220" />
+        <di:waypoint x="650" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1rklc87_di" bpmnElement="Flow_1rklc87">
+        <di:waypoint x="750" y="220" />
+        <di:waypoint x="820" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="TextAnnotation_0iw284v_di" bpmnElement="TextAnnotation_0iw284v">
+        <dc:Bounds x="290" y="300" width="100" height="41" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_1lreg8d" bpmnElement="TextAnnotation_06imgce">
+        <dc:Bounds x="560" y="76" width="100" height="41" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_0mo8duo" bpmnElement="TextAnnotation_0ekzr16">
+        <dc:Bounds x="440" y="306" width="110" height="30" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_0mb97rj" bpmnElement="TextAnnotation_1oj14d4">
+        <dc:Bounds x="910" y="76" width="100" height="41" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Association_17iv9xf_di" bpmnElement="Association_17iv9xf">
+        <di:waypoint x="352" y="260" />
+        <di:waypoint x="343" y="300" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
