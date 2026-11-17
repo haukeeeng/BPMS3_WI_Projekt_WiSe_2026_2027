@@ -1,0 +1,48 @@
+<!DOCTYPE HTML>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+        layout:decorate="~{layout}">
+    <head>
+        <title>[[#{vertrag.list.headline}]]</title>
+    </head>
+    <body>
+        <div layout:fragment="content">
+            <div class="d-flex flex-wrap mb-4">
+                <h1 class="flex-grow-1">[[#{vertrag.list.headline}]]</h1>
+                <div>
+                    <a th:href="@{/vertrags/add}" class="btn btn-primary ms-2">[[#{vertrag.list.createNew}]]</a>
+                </div>
+            </div>
+            <div th:if="${vertrags.empty}">[[#{vertrag.list.empty}]]</div>
+            <div th:if="${!vertrags.empty}" class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">[[#{vertrag.id.label}]]</th>
+                            <th scope="col">[[#{vertrag.status.label}]]</th>
+                            <th scope="col">[[#{vertrag.kundennummer.label}]]</th>
+                            <th scope="col">[[#{vertrag.vertragssparte.label}]]</th>
+                            <th><!-- --></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="vertrag : ${vertrags}">
+                            <td>[[${vertrag.id}]]</td>
+                            <td>[[${vertrag.status}]]</td>
+                            <td>[[${vertrag.kundennummer}]]</td>
+                            <td>[[${vertrag.vertragssparte}]]</td>
+                            <td>
+                                <div class="float-end text-nowrap">
+                                    <a th:href="@{/vertrags/edit/{id}(id=${vertrag.id})}" class="btn btn-sm btn-secondary">[[#{vertrag.list.edit}]]</a>
+                                    <form th:action="@{/vertrags/delete/{id}(id=${vertrag.id})}"
+                                            th:data-confirm-message="#{delete.confirm}" method="post" class="js-submit-confirm d-inline">
+                                        <button type="submit" class="btn btn-sm btn-secondary">[[#{vertrag.list.delete}]]</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </body>
+</html>

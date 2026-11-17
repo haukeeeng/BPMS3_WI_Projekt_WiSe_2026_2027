@@ -1,0 +1,30 @@
+<!DOCTYPE HTML>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+        layout:decorate="~{layout}">
+    <head>
+        <title>[[#{kunde.edit.headline}]]</title>
+    </head>
+    <body>
+        <div layout:fragment="content">
+            <div class="d-flex flex-wrap mb-4">
+                <h1 class="flex-grow-1">[[#{kunde.edit.headline}]]</h1>
+                <div>
+                    <a th:href="@{/kundes}" class="btn btn-secondary">[[#{kunde.edit.back}]]</a>
+                </div>
+            </div>
+            <div th:replace="~{fragments/forms::globalErrors('kunde')}" />
+            <form th:action="${requestUri}" method="post" novalidate="">
+                <div th:replace="~{fragments/forms::inputRow(object='kunde', field='kundennummer', disabled=true, type='number')}" />
+                <div th:replace="~{fragments/forms::inputRow(object='kunde', field='vorname')}" />
+                <div th:replace="~{fragments/forms::inputRow(object='kunde', field='nachname')}" />
+                <div th:replace="~{fragments/forms::inputRow(object='kunde', field='geburtsdatum', inputClass='js-datepicker')}" />
+                <div th:replace="~{fragments/forms::inputRow(object='kunde', field='anschrift')}" />
+                <div th:replace="~{fragments/forms::inputRow(object='kunde', field='loeschvermerk', type='checkbox')}" />
+                <div th:replace="~{fragments/forms::inputRow(object='kunde', field='email')}" />
+                <div th:replace="~{fragments/forms::inputRow(object='kunde', field='vertriebsmitarbeiter', required=true, type='select')}" />
+                <div th:replace="~{fragments/forms::inputRow(object='kunde', field='vertraege', type='multiselect')}" />
+                <input type="submit" th:value="#{kunde.edit.headline}" class="btn btn-primary mt-4" />
+            </form>
+        </div>
+    </body>
+</html>

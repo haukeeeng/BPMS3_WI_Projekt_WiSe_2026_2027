@@ -1,0 +1,308 @@
+<!doctype html>
+<html>
+ <head>
+  <title>IntelliJ Markdown Preview</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none';
+script-src 'self';
+style-src 'unsafe-inline';
+img-src file: *;
+connect-src 'none';
+font-src * data: *;
+object-src 'none';
+media-src 'none';
+child-src 'none';">
+  <style type="text/css">.CtxtMenu_InfoClose {  top:.2em; right:.2em;}
+.CtxtMenu_InfoContent {  overflow:auto; text-align:left; font-size:80%;  padding:.4em .6em; border:1px inset; margin:1em 0px;  max-height:20em; max-width:30em; background-color:#EEEEEE;  white-space:normal;}
+.CtxtMenu_Info.CtxtMenu_MousePost {outline:none;}
+.CtxtMenu_Info {  position:fixed; left:50%; width:auto; text-align:center;  border:3px outset; padding:1em 2em; background-color:#DDDDDD;  color:black;  cursor:default; font-family:message-box; font-size:120%;  font-style:normal; text-indent:0; text-transform:none;  line-height:normal; letter-spacing:normal; word-spacing:normal;  word-wrap:normal; white-space:nowrap; float:none; z-index:201;  border-radius: 15px;                     /* Opera 10.5 and IE9 */  -webkit-border-radius:15px;               /* Safari and Chrome */  -moz-border-radius:15px;                  /* Firefox */  -khtml-border-radius:15px;                /* Konqueror */  box-shadow:0px 10px 20px #808080;         /* Opera 10.5 and IE9 */  -webkit-box-shadow:0px 10px 20px #808080; /* Safari 3 & Chrome */  -moz-box-shadow:0px 10px 20px #808080;    /* Forefox 3.5 */  -khtml-box-shadow:0px 10px 20px #808080;  /* Konqueror */  filter:progid:DXImageTransform.Microsoft.dropshadow(OffX=2, OffY=2, Color="gray", Positive="true"); /* IE */}
+</style>
+  <style type="text/css">.CtxtMenu_MenuClose {  position:absolute;  cursor:pointer;  display:inline-block;  border:2px solid #AAA;  border-radius:18px;  -webkit-border-radius: 18px;             /* Safari and Chrome */  -moz-border-radius: 18px;                /* Firefox */  -khtml-border-radius: 18px;              /* Konqueror */  font-family: "Courier New", Courier;  font-size:24px;  color:#F0F0F0}
+.CtxtMenu_MenuClose span {  display:block; background-color:#AAA; border:1.5px solid;  border-radius:18px;  -webkit-border-radius: 18px;             /* Safari and Chrome */  -moz-border-radius: 18px;                /* Firefox */  -khtml-border-radius: 18px;              /* Konqueror */  line-height:0;  padding:8px 0 6px     /* may need to be browser-specific */}
+.CtxtMenu_MenuClose:hover {  color:white!important;  border:2px solid #CCC!important}
+.CtxtMenu_MenuClose:hover span {  background-color:#CCC!important}
+.CtxtMenu_MenuClose:hover:focus {  outline:none}
+</style>
+  <style type="text/css">.CtxtMenu_Menu {  position:absolute;  background-color:white;  color:black;  width:auto; padding:5px 0px;  border:1px solid #CCCCCC; margin:0; cursor:default;  font: menu; text-align:left; text-indent:0; text-transform:none;  line-height:normal; letter-spacing:normal; word-spacing:normal;  word-wrap:normal; white-space:nowrap; float:none; z-index:201;  border-radius: 5px;                     /* Opera 10.5 and IE9 */  -webkit-border-radius: 5px;             /* Safari and Chrome */  -moz-border-radius: 5px;                /* Firefox */  -khtml-border-radius: 5px;              /* Konqueror */  box-shadow:0px 10px 20px #808080;         /* Opera 10.5 and IE9 */  -webkit-box-shadow:0px 10px 20px #808080; /* Safari 3 & Chrome */  -moz-box-shadow:0px 10px 20px #808080;    /* Forefox 3.5 */  -khtml-box-shadow:0px 10px 20px #808080;  /* Konqueror */}
+.CtxtMenu_MenuItem {  padding: 1px 2em;  background:transparent;}
+.CtxtMenu_MenuArrow {  position:absolute; right:.5em; padding-top:.25em; color:#666666;  font-family: null; font-size: .75em}
+.CtxtMenu_MenuActive .CtxtMenu_MenuArrow {color:white}
+.CtxtMenu_MenuArrow.CtxtMenu_RTL {left:.5em; right:auto}
+.CtxtMenu_MenuCheck {  position:absolute; left:.7em;  font-family: null}
+.CtxtMenu_MenuCheck.CtxtMenu_RTL { right:.7em; left:auto }
+.CtxtMenu_MenuRadioCheck {  position:absolute; left: .7em;}
+.CtxtMenu_MenuRadioCheck.CtxtMenu_RTL {  right: .7em; left:auto}
+.CtxtMenu_MenuInputBox {  padding-left: 1em; right:.5em; color:#666666;  font-family: null;}
+.CtxtMenu_MenuInputBox.CtxtMenu_RTL {  left: .1em;}
+.CtxtMenu_MenuComboBox {  left:.1em; padding-bottom:.5em;}
+.CtxtMenu_MenuSlider {  left: .1em;}
+.CtxtMenu_SliderValue {  position:absolute; right:.1em; padding-top:.25em; color:#333333;  font-size: .75em}
+.CtxtMenu_SliderBar {  outline: none; background: #d3d3d3}
+.CtxtMenu_MenuLabel {  padding: 1px 2em 3px 1.33em;  font-style:italic}
+.CtxtMenu_MenuRule {  border-top: 1px solid #DDDDDD;  margin: 4px 3px;}
+.CtxtMenu_MenuDisabled {  color:GrayText}
+.CtxtMenu_MenuActive {  background-color: #606872;  color: white;}
+.CtxtMenu_MenuDisabled:focus {  background-color: #E8E8E8}
+.CtxtMenu_MenuLabel:focus {  background-color: #E8E8E8}
+.CtxtMenu_ContextMenu:focus {  outline:none}
+.CtxtMenu_ContextMenu .CtxtMenu_MenuItem:focus {  outline:none}
+.CtxtMenu_SelectionMenu {  position:relative; float:left;  border-bottom: none; -webkit-box-shadow:none; -webkit-border-radius:0px; }
+.CtxtMenu_SelectionItem {  padding-right: 1em;}
+.CtxtMenu_Selection {  right: 40%; width:50%; }
+.CtxtMenu_SelectionBox {  padding: 0em; max-height:20em; max-width: none;  background-color:#FFFFFF;}
+.CtxtMenu_SelectionDivider {  clear: both; border-top: 2px solid #000000;}
+.CtxtMenu_Menu .CtxtMenu_MenuClose {  top:-10px; left:-10px}
+</style>
+  <style id="MJX-SVG-styles">
+mjx-container[jax="SVG"] {
+  direction: ltr;
+}
+
+mjx-container[jax="SVG"] > svg {
+  overflow: visible;
+  min-height: 1px;
+  min-width: 1px;
+}
+
+mjx-container[jax="SVG"] > svg a {
+  fill: blue;
+  stroke: blue;
+}
+
+mjx-assistive-mml {
+  position: absolute !important;
+  top: 0px;
+  left: 0px;
+  clip: rect(1px, 1px, 1px, 1px);
+  padding: 1px 0px 0px 0px !important;
+  border: 0px !important;
+  display: block !important;
+  width: auto !important;
+  overflow: hidden !important;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  -khtml-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+mjx-assistive-mml[display="block"] {
+  width: 100% !important;
+}
+
+mjx-container[jax="SVG"][display="true"] {
+  display: block;
+  text-align: center;
+  margin: 1em 0;
+}
+
+mjx-container[jax="SVG"][display="true"][width="full"] {
+  display: flex;
+}
+
+mjx-container[jax="SVG"][justify="left"] {
+  text-align: left;
+}
+
+mjx-container[jax="SVG"][justify="right"] {
+  text-align: right;
+}
+
+g[data-mml-node="merror"] > g {
+  fill: red;
+  stroke: red;
+}
+
+g[data-mml-node="merror"] > rect[data-background] {
+  fill: yellow;
+  stroke: none;
+}
+
+g[data-mml-node="mtable"] > line[data-line], svg[data-table] > g > line[data-line] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > rect[data-frame], svg[data-table] > g > rect[data-frame] {
+  stroke-width: 70px;
+  fill: none;
+}
+
+g[data-mml-node="mtable"] > .mjx-dashed, svg[data-table] > g > .mjx-dashed {
+  stroke-dasharray: 140;
+}
+
+g[data-mml-node="mtable"] > .mjx-dotted, svg[data-table] > g > .mjx-dotted {
+  stroke-linecap: round;
+  stroke-dasharray: 0,140;
+}
+
+g[data-mml-node="mtable"] > g > svg {
+  overflow: visible;
+}
+
+[jax="SVG"] mjx-tool {
+  display: inline-block;
+  position: relative;
+  width: 0;
+  height: 0;
+}
+
+[jax="SVG"] mjx-tool > mjx-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+mjx-tool > mjx-tip {
+  display: inline-block;
+  padding: .2em;
+  border: 1px solid #888;
+  font-size: 70%;
+  background-color: #F8F8F8;
+  color: black;
+  box-shadow: 2px 2px 5px #AAAAAA;
+}
+
+g[data-mml-node="maction"][data-toggle] {
+  cursor: pointer;
+}
+
+mjx-status {
+  display: block;
+  position: fixed;
+  left: 1em;
+  bottom: 1em;
+  min-width: 25%;
+  padding: .2em .4em;
+  border: 1px solid #888;
+  font-size: 90%;
+  background-color: #F8F8F8;
+  color: black;
+}
+
+foreignObject[data-mjx-xml] {
+  font-family: initial;
+  line-height: normal;
+  overflow: visible;
+}
+
+mjx-container[jax="SVG"] path[data-c], mjx-container[jax="SVG"] use[data-c] {
+  stroke-width: 3;
+}
+</style>
+  <style>/* Reworked by IntelliJ Team The MIT License (MIT) Copyright (c) JetBrains Adapted from https://github.com/sindresorhus/github-markdown-css The MIT License (MIT) Copyright (c) Sindre Sorhus &lt;sindresorhus@gmail.com&gt; (sindresorhus.com) Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */ @font-face { font-family: octicons-anchor; src: url(data:font/woff;charset=utf-8;base64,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) format('woff'); } body { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; font-family: Helvetica, Arial, freesans, sans-serif; font-size: 14px; line-height: 1.6; word-wrap: break-word; margin: 0 2em; } strong { font-weight: bold; } img { border: 0; } input { color: inherit; font: inherit; margin: 0; line-height: normal; } html input[disabled] { cursor: default; } input[type="checkbox"] { box-sizing: border-box; padding: 0; } body * { box-sizing: border-box; } input { font: 13px/1.4 Helvetica, arial, nimbussansl, liberationsans, freesans, clean, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol"; } a { text-decoration: none; } a:hover, a:active { text-decoration: underline; } hr { height: 1px; padding: 0; margin: 20px 0; border: 0 none; } hr:before { display: table; content: ""; } hr:after { display: table; clear: both; content: ""; } blockquote { margin: 0; } ul, ol { padding: 0; margin-top: 0; margin-bottom: 0; } ol ol, ul ol { list-style-type: lower-roman; } ul ul ol, ul ol ol, ol ul ol, ol ol ol { list-style-type: lower-alpha; } dd { margin-left: 0; } .octicon { font: normal normal normal 16px/1 octicons-anchor; display: inline-block; text-decoration: none; text-rendering: auto; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none; } .octicon-link:before { content: '\f05c'; } .markdown-body &gt; *:first-child { margin-top: 0 !important; } .markdown-body &gt; *:last-child { margin-bottom: 0 !important; } .anchor { position: absolute; top: 0; left: 0; display: block; padding-right: 6px; padding-left: 30px; margin-left: -30px; } .anchor:focus { outline: none; } h1, h2, h3, h4, h5, h6 { position: relative; margin-top: 1em; margin-bottom: 16px; font-weight: bold; line-height: 1.4; } h1 .octicon-link, h2 .octicon-link, h3 .octicon-link, h4 .octicon-link, h5 .octicon-link, h6 .octicon-link { display: none; color: #000; vertical-align: middle; } h1:hover .anchor, h2:hover .anchor, h3:hover .anchor, h4:hover .anchor, h5:hover .anchor, h6:hover .anchor { padding-left: 8px; margin-left: -30px; text-decoration: none; } h1:hover .anchor .octicon-link, h2:hover .anchor .octicon-link, h3:hover .anchor .octicon-link, h4:hover .anchor .octicon-link, h5:hover .anchor .octicon-link, h6:hover .anchor .octicon-link { display: inline-block; } h1 { font-size: 2.2em; padding-top: 0.6em; } h1 .anchor { line-height: 1; } h2 { font-size: 1.8em; line-height: 1.2; padding-top: 0.6em; } h2 .anchor { line-height: 1.2; } h3 { font-size: 1.3em; line-height: 1; padding-top: 0.6em; } h3 .anchor { line-height: 1.2; } h4 { font-size: 1em; } h4 .anchor { line-height: 1.2; } h5 { font-size: 1em; } h5 .anchor { line-height: 1.1; } h6 { font-size: 1em; } h6 .anchor { line-height: 1.1; } p, blockquote, ul, ol, dl, table, pre { margin-top: 16px; margin-bottom: 16px; } pre.frontmatter-header { background-color: transparent; margin: 0; padding: 0; } ul, ol { padding-left: 2em; } ul ul, ul ol, ol ol, ol ul { margin-top: 0; margin-bottom: 0; } li &gt; p { margin-top: 0; margin-bottom: 0; } dl { padding: 0; } dl dt { padding: 0; margin-top: 16px; font-size: 1em; font-style: italic; font-weight: bold; } dl dd { padding: 0 16px; margin-bottom: 16px; } blockquote { padding: 10px 10px 10px 16px; border-left: 2px solid; border-radius: 0 3px 3px 0; } blockquote &gt; :first-child { margin-top: 0; } blockquote &gt; :last-child { margin-bottom: 0; } table { display: block; width: 100%; overflow: auto; word-break: normal; border-collapse: collapse; border-spacing: 0; font-size: 1em; } table th { font-weight: bold; } table th, table td { padding: 6px 13px; background: transparent; } table tr { border-top: 1px solid; } img { max-width: 100%; box-sizing: border-box; } code { font: 0.9em "JetBrains Mono", Consolas, "Liberation Mono", Menlo, Courier, monospace; padding: 0.2em 0.4em; margin: 2px; border-radius: 3px; } pre &gt; code { padding: 0; margin: 0; font-size: 100%; word-break: normal; white-space: pre; background: transparent; border: 0; } .highlight { margin-bottom: 16px; } .highlight pre, pre { font: 0.85em "JetBrains Mono", Consolas, "Liberation Mono", Menlo, Courier, monospace; padding: 16px; overflow: auto; line-height: 1.45; border-radius: 3px; } pre code { display: inline; max-width: initial; padding: 0; margin: 0; overflow: initial; line-height: inherit; word-wrap: normal; background-color: transparent; border: 0; } pre code:before, pre code:after { content: normal; } kbd { font: 0.9em "JetBrains Mono", Consolas, "Liberation Mono", Menlo, Courier, monospace; padding: 0.2em 0.4em; margin: 2px; border-radius: 3px; } .task-list-item { list-style-type: none; } .task-list-item + .task-list-item { margin-top: 3px; } .task-list-item input { margin: 0 0.35em 0.25em -0.6em; vertical-align: middle; } :checked + .radio-label { z-index: 1; position: relative; } span.user-del { text-decoration: line-through; } ::-webkit-scrollbar { width: 6px; height: 6px; } ::-webkit-scrollbar-thumb { -webkit-border-radius: 10px; } ::-webkit-scrollbar-track:vertical { -webkit-box-shadow: -1px 0 0 #ededed; } ::-webkit-scrollbar-track { background-color: transparent; } ::-webkit-scrollbar { width: 6px; }</style>
+  <style>:root { --default-font-size: 13px; --scale: 1.0; } body { background-color: rgba(255, 255, 255, 255.0); font-size: var(--default-font-size) !important; transform: scale(var(--scale)) !important; transform-origin: 0 0; } body, p, blockquote, ul, ol, dl, table, pre, code, tr { color: rgba(8, 8, 8, 255.0); } a { color: rgba(49, 95, 189, 255.0); } table td, table th { border: 1px solid rgba(235, 236, 240, 255.0); } hr { background-color: rgba(235, 236, 240, 255.0); } kbd, tr { border: 1px solid rgba(235, 236, 240, 255.0); } h6 { color: rgba(129, 133, 148, 255.0); } blockquote { border-left: 2px solid rgba(49, 95, 189, 0.4); } blockquote, code, pre { background-color: rgba(212, 222, 231, 0.24705882352941178); } ::-webkit-scrollbar { width: 14px; height: 14px; background-color: rgba(0, 0, 0, 0); } ::-webkit-scrollbar-track { background-color: rgba(0, 0, 0, 0); } ::-webkit-scrollbar-track:hover { background-color: rgba(0, 0, 0, 0); } ::-webkit-scrollbar-thumb { background-color: rgba(0, 0, 0, 0.200000); border-radius: 7px; border-width: 3px; border-style: solid; border-color: rgba(0, 0, 0, 0); background-clip: padding-box; outline: 1px solid rgba(0, 0, 0, 0.0); outline-offset: -3px; } ::-webkit-scrollbar-thumb:hover { background-color: rgba(0, 0, 0, 0.501961); border-radius: 7px; border-width: 3px; border-style: solid; border-color: rgba(0, 0, 0, 0); background-clip: padding-box; outline: 1px solid rgba(0, 0, 0, 0.0); outline-offset: -3px; } ::-webkit-scrollbar-corner { background-color: rgba(0, 0, 0, 0); } ::-webkit-scrollbar-button { display:none; }</style>
+  <style>/* Copyright 2000-2021 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license that can be found in the LICENSE file. */ .code-fence-highlighter-copy-button { display: flex; position: absolute; float: left; margin-left: -1em; margin-top: -1em; } .code-fence-highlighter-copy-button-icon { visibility: hidden; max-width: 1em; } .code-fence:hover .code-fence-highlighter-copy-button-icon { visibility: visible; /*noinspection CssUnknownTarget*/ content: url("copy-button-copy-icon.png"); } .code-fence:hover .code-fence-highlighter-copy-button:hover .code-fence-highlighter-copy-button-icon { /*noinspection CssUnknownTarget*/ content: url("copy-button-copy-icon-hovered.png"); cursor: pointer; } .code-fence-highlighter-copy-button .tooltiptext { visibility: hidden; width: 120px; background-color: rgba(85, 85, 85, 0.4); color: #fff; text-align: center; border-radius: 6px; padding: 2px 0; position: absolute; font-size: 10px; z-index: 1; top: -4px; left: 120%; opacity: 0; transition: opacity 0.3s; } .code-fence-highlighter-copy-button:hover .tooltiptext { visibility: visible; opacity: 1; }</style>
+  <style>/* Copyright 2000-2021 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license that can be found in the LICENSE file. */ .run-icon &gt; img { max-width: 1em; vertical-align: text-top; margin-right: 0.3em; } .code-block { position: absolute; left: 1em; } .hidden { display: none; }</style>
+ </head>
+ <body>
+  <div md-src-pos="0..2722">
+   <h1 id="versicherung-webapp" md-src-pos="0..21">Versicherung WebApp</h1>
+   <p md-src-pos="23..144"><span md-src-pos="23..59">This app was created with Bootify.io</span> <span md-src-pos="60..61">-</span> <span md-src-pos="62..91">tips on working with the code</span> <a href="https://bootify.io/next-steps/" md-src-pos="92..143">can be found here</a><span md-src-pos="143..144">.</span></p>
+   <h2 id="prerequisites-" md-src-pos="146..163">Prerequisites</h2>
+   <p md-src-pos="165..192"><span md-src-pos="165..186">Java language version</span> <span md-src-pos="187..188">=</span>&gt; <span md-src-pos="190..192">21</span></p>
+   <p md-src-pos="194..210"><span md-src-pos="194..209">Camunda Cluster</span>:</p>
+   <p md-src-pos="212..224"><span md-src-pos="212..223">Selfmanaged</span>:</p>
+   <p md-src-pos="226..306"><a href="https://docs.camunda.io/docs/self-managed/quickstart/developer-quickstart/c8run/" md-src-pos="226..306">https://docs.camunda.io/docs/self-managed/quickstart/developer-quickstart/c8run/</a></p>
+   <p md-src-pos="308..350"><span md-src-pos="308..321">or dockerized</span> (<span md-src-pos="323..349">docker installation needed</span>)</p>
+   <p md-src-pos="352..441"><a href="https://docs.camunda.io/docs/self-managed/quickstart/developer-quickstart/docker-compose/" md-src-pos="352..441">https://docs.camunda.io/docs/self-managed/quickstart/developer-quickstart/docker-compose/</a></p>
+   <p md-src-pos="443..448"><span md-src-pos="443..447">Saas</span>:</p>
+   <p md-src-pos="450..486"><strong md-src-pos="450..486">wait to get your Credentials !!!</strong></p>
+   <h2 id="application" md-src-pos="489..503">Application</h2>
+   <p md-src-pos="505..547"><span md-src-pos="505..516">Update your</span> <strong md-src-pos="517..547">Camunda Client Credentials</strong></p>
+   <p md-src-pos="549..610"><span md-src-pos="549..562">and JobWorker</span>: <strong md-src-pos="564..578">...JobType</strong> <span md-src-pos="579..581">to</span> <strong md-src-pos="582..593">jobtype</strong> <span md-src-pos="594..610">of service tasks</span></p>
+   <p md-src-pos="612..632"><span md-src-pos="612..614">in</span> <code md-src-pos="615..632">application.yml</code></p>
+   <p md-src-pos="634..684"><span md-src-pos="634..683">Start your application with the following command</span>:</p>
+   <pre class="code-fence" md-src-pos="686..720"><div class="code-fence-highlighter-copy-button" data-fence-content="amF2YSAtamFyIHZlcnNpY2hlcnVuZy5qYXI=">
+  <img class="code-fence-highlighter-copy-button-icon" data-original-src="" src="http://localhost:63342/markdownPreview/1085542896/">
+  <span class="tooltiptext">Copy to clipboard</span>
+</div><code md-src-pos="686..720"><span md-src-pos="686..690"></span><span md-src-pos="690..717">java -jar versicherung.jar
+</span><span md-src-pos="717..720"></span></code></pre>
+   <p md-src-pos="722..788"><span md-src-pos="722..740">Server rechable at</span> <a href="http://localhost:9090" md-src-pos="742..788">http://localhost:9090</a></p>
+   <h2 id="jobworker" md-src-pos="790..802">JobWorker</h2>
+   <ul md-src-pos="804..821">
+    <li md-src-pos="804..821">getKundeJobType</li>
+   </ul>
+   <pre class="code-fence" md-src-pos="822..1119"><div class="code-fence-highlighter-copy-button" data-fence-content="aW48LSAia3VuZGVubnVtbWVyIjoiIgpvdXQtPiAiS3VuZGUiOiB7Imt1bmRlbm51bW1lciI6IiIsInZvcm5hbWUiOiIiLCJuYWNobmFtZSI6IiIsImdlYnVydHNkYXR1bSI6IiIKICAgICAgICwiYW5zY2hyaWZ0IjoiIiwibG9lc2NodmVybWVyayI6YiwiZW1haWwiOiIiCiAgICAgICAsInZlcnRyaWVic21pdGFyYmVpdGVyIjo5LCJ2ZXJ0cmllYnNtaXRhcmJlaXRlck5hbWUiOiIiCiAgICAgICAsInZlcnRyYWVnZSI6W10sInZlcnRyYWVnZU5hbWVuIjpbXX0Kb3IKZXJyb3JDb2RlLT4ga3VuZGVOb3RGb3VuZA==">
+  <img class="code-fence-highlighter-copy-button-icon" data-original-src="" src="http://localhost:63342/markdownPreview/1085542896/">
+  <span class="tooltiptext">Copy to clipboard</span>
+</div><code md-src-pos="822..1119"><span md-src-pos="822..826"></span><span md-src-pos="826..872">in&lt;- "kundennummer":""
+</span><span md-src-pos="872..1044">out-&gt; "Kunde": {"kundennummer":"","vorname":"","nachname":"","geburtsdatum":""
+</span><span md-src-pos="1044..1146">       ,"anschrift":"","loeschvermerk":b,"email":""
+</span><span md-src-pos="1146..1239">       ,"vertriebsmitarbeiter":9,"vertriebsmitarbeiterName":""
+</span><span md-src-pos="1239..1303">       ,"vertraege":[],"vertraegeNamen":[]}
+</span><span md-src-pos="1303..1306">or
+</span><span md-src-pos="1306..1335">errorCode-&gt; kundeNotFound
+</span><span md-src-pos="1116..1119"></span></code></pre>
+   <ul md-src-pos="1121..1141">
+    <li md-src-pos="1121..1141">getAllKundeJobType</li>
+   </ul>
+   <pre class="code-fence" md-src-pos="1142..1482"><div class="code-fence-highlighter-copy-button" data-fence-content="aW48LQpvdXQtPiAiS3VuZGVMaXN0IjpbeyJrdW5kZW5udW1tZXIiOiIiLCJ2b3JuYW1lIjoiIiwibmFjaG5hbWUiOiIiLCJnZWJ1cnRzZGF0dW0iOiIiLCJhbnNjaHJpZnQiOiIiCiAgICAgLCJsb2VzY2h2ZXJtZXJrIjpiLCJlbWFpbCI6IiIsInZlcnRyaWVic21pdGFyYmVpdGVyIjo5LCJ2ZXJ0cmllYnNtaXRhcmJlaXRlck5hbWUiOiIiCiAgICAgLCJ2ZXJ0cmFlZ2UiOls5XSwidmVydHJhZWdlTmFtZW4iOlt7ImlkIjo5LCJzdGF0dXMiOiIiLCJrdW5kZW5udW1tZXIiOiIiCiAgICAgLCJ2ZXJ0cmFnc3NwYXJ0ZSI6OSwidmVyc2ljaGVydW5nc3NwYXJ0ZU5hbWUiOiJ9XX0sIC4uLl0=">
+  <img class="code-fence-highlighter-copy-button-icon" data-original-src="" src="http://localhost:63342/markdownPreview/1085542896/">
+  <span class="tooltiptext">Copy to clipboard</span>
+</div><code md-src-pos="1142..1482"><span md-src-pos="1142..1146"></span><span md-src-pos="1146..1154">in&lt;-
+</span><span md-src-pos="1154..1365">out-&gt; "KundeList":[{"kundennummer":"","vorname":"","nachname":"","geburtsdatum":"","anschrift":""
+</span><span md-src-pos="1365..1515">     ,"loeschvermerk":b,"email":"","vertriebsmitarbeiter":9,"vertriebsmitarbeiterName":""
+</span><span md-src-pos="1515..1663">     ,"vertraege":[9],"vertraegeNamen":[{"id":9,"status":"","kundennummer":""
+</span><span md-src-pos="1663..1750">     ,"vertragssparte":9,"versicherungssparteName":"}]}, ...]
+</span><span md-src-pos="1479..1482"></span></code></pre>
+   <ul md-src-pos="1484..1504">
+    <li md-src-pos="1484..1504">createKundeJobType</li>
+   </ul>
+   <pre class="code-fence" md-src-pos="1505..1836"><div class="code-fence-highlighter-copy-button" data-fence-content="aW48LSAidm9ybmFtZSI6IiIsICJuYWNobmFtZSI6IiIsICJhbnNjaHJpZnQiOiIiLCAiZ2VidXJ0c2RhdHVtIjoiIiwgIm1pdGFyYmVpdGVyIjo5Cm91dC0+ICJLdW5kZSI6IHsia3VuZGVubnVtbWVyIjoiIiwidm9ybmFtZSI6IiIsIm5hY2huYW1lIjoiIiwiZ2VidXJ0c2RhdHVtIjoiIgogICAgICAgLCJhbnNjaHJpZnQiOiIiLCJsb2VzY2h2ZXJtZXJrIjpiLCJlbWFpbCI6IiIKICAgICAgICwidmVydHJpZWJzbWl0YXJiZWl0ZXIiOjksInZlcnRyaWVic21pdGFyYmVpdGVyTmFtZSI6IiIKICAgICAgICwidmVydHJhZWdlIjpbXSwidmVydHJhZWdlTmFtZW4iOltdfQ==">
+  <img class="code-fence-highlighter-copy-button-icon" data-original-src="" src="http://localhost:63342/markdownPreview/1085542896/">
+  <span class="tooltiptext">Copy to clipboard</span>
+</div><code md-src-pos="1505..1836"><span md-src-pos="1505..1509"></span><span md-src-pos="1509..1687">in&lt;- "vorname":"", "nachname":"", "anschrift":"", "geburtsdatum":"", "mitarbeiter":9
+</span><span md-src-pos="1687..1859">out-&gt; "Kunde": {"kundennummer":"","vorname":"","nachname":"","geburtsdatum":""
+</span><span md-src-pos="1859..1961">       ,"anschrift":"","loeschvermerk":b,"email":""
+</span><span md-src-pos="1961..2054">       ,"vertriebsmitarbeiter":9,"vertriebsmitarbeiterName":""
+</span><span md-src-pos="2054..2119">       ,"vertraege":[],"vertraegeNamen":[]} 
+</span><span md-src-pos="1833..1836"></span></code></pre>
+   <ul md-src-pos="1838..1857">
+    <li md-src-pos="1838..1857">findeKundeJobType</li>
+   </ul>
+   <pre class="code-fence" md-src-pos="1858..2185"><div class="code-fence-highlighter-copy-button" data-fence-content="aW48LSAidm9ybmFtZSI6IiIsICJuYWNobmFtZSI6IiIsICJnZWJ1cnRzZGF0dW0iOiIiCm91dC0+ICJLdW5kZSI6IHsia3VuZGVubnVtbWVyIjoiIiwidm9ybmFtZSI6IiIsIm5hY2huYW1lIjoiIiwiZ2VidXJ0c2RhdHVtIjoiIgogICAgICAgLCJhbnNjaHJpZnQiOiIiLCJsb2VzY2h2ZXJtZXJrIjpiLCJlbWFpbCI6IiIKICAgICAgICwidmVydHJpZWJzbWl0YXJiZWl0ZXIiOjksInZlcnRyaWVic21pdGFyYmVpdGVyTmFtZSI6IiIKICAgICAgICwidmVydHJhZWdlIjpbXSwidmVydHJhZWdlTmFtZW4iOltdfSAKb3IKZXJyb3JDb2RlLT4ga3VuZGVOb3RGb3VuZA==">
+  <img class="code-fence-highlighter-copy-button-icon" data-original-src="" src="http://localhost:63342/markdownPreview/1085542896/">
+  <span class="tooltiptext">Copy to clipboard</span>
+</div><code md-src-pos="1858..2185"><span md-src-pos="1858..1862"></span><span md-src-pos="1862..1977">in&lt;- "vorname":"", "nachname":"", "geburtsdatum":""
+</span><span md-src-pos="1977..2149">out-&gt; "Kunde": {"kundennummer":"","vorname":"","nachname":"","geburtsdatum":""
+</span><span md-src-pos="2149..2251">       ,"anschrift":"","loeschvermerk":b,"email":""
+</span><span md-src-pos="2251..2344">       ,"vertriebsmitarbeiter":9,"vertriebsmitarbeiterName":""
+</span><span md-src-pos="2344..2409">       ,"vertraege":[],"vertraegeNamen":[]} 
+</span><span md-src-pos="2409..2412">or
+</span><span md-src-pos="2412..2441">errorCode-&gt; kundeNotFound
+</span><span md-src-pos="2182..2185"></span></code></pre>
+   <ul md-src-pos="2187..2213">
+    <li md-src-pos="2187..2213">getAllMitarbeiterJobType</li>
+   </ul>
+   <pre class="code-fence" md-src-pos="2214..2385"><div class="code-fence-highlighter-copy-button" data-fence-content="aW48LQpvdXQtPiBNaXRhcmJlaXRlckxpc3Q6IFt7ImlkIjo5LCJ2b3JuYW1lIjoiIiwibmFjaG5hbWUiOiIiLCJlbWFpbCI6IiIKICAgICAgLCJ2ZXJ0cmFnc3NwYXJ0ZSI6OX0sIC4uLl0KICAgLT4gbWl0YXJiZWl0ZXJTb3VyY2U6IFt7ImxhYmVsIjoiIiwidmFsdWUiOiIifSwgLi4uXQ==">
+  <img class="code-fence-highlighter-copy-button-icon" data-original-src="" src="http://localhost:63342/markdownPreview/1085542896/">
+  <span class="tooltiptext">Copy to clipboard</span>
+</div><code md-src-pos="2214..2385"><span md-src-pos="2214..2218"></span><span md-src-pos="2218..2226">in&lt;-
+</span><span md-src-pos="2226..2369">out-&gt; MitarbeiterList: [{"id":9,"vorname":"","nachname":"","email":""
+</span><span md-src-pos="2369..2412">      ,"vertragssparte":9}, ...]
+</span><span md-src-pos="2412..2511">   -&gt; mitarbeiterSource: [{"label":"","value":""}, ...]
+</span><span md-src-pos="2382..2385"></span></code></pre>
+   <ul md-src-pos="2387..2421">
+    <li md-src-pos="2387..2421">getAllVersicherungssparteJobType</li>
+   </ul>
+   <pre class="code-fence" md-src-pos="2422..2498"><div class="code-fence-highlighter-copy-button" data-fence-content="aW48LQpvdXQtPiB2ZXJzaWNoZXJ1bmdzc3BhcnRlU291cmNlOiBbeyJsYWJlbCI6IiIsInZhbHVlIjoiIn0sIC4uLl0=">
+  <img class="code-fence-highlighter-copy-button-icon" data-original-src="" src="http://localhost:63342/markdownPreview/1085542896/">
+  <span class="tooltiptext">Copy to clipboard</span>
+</div><code md-src-pos="2422..2498"><span md-src-pos="2422..2426"></span><span md-src-pos="2426..2434">in&lt;-
+</span><span md-src-pos="2434..2541">out-&gt; versicherungssparteSource: [{"label":"","value":""}, ...]
+</span><span md-src-pos="2495..2498"></span></code></pre>
+   <ul md-src-pos="2500..2522">
+    <li md-src-pos="2500..2522">createVertragJobType</li>
+   </ul>
+   <pre class="code-fence" md-src-pos="2523..2720"><div class="code-fence-highlighter-copy-button" data-fence-content="aW48LSAia3VuZGVubnVtbWVyIjoiIiwgInNwYXJ0ZSI6OQpvdXQtPiAiVmVydHJhZyI6IHsiaWQiOjksInN0YXR1cyI6IiIsImt1bmRlbm51bW1lciI6IiIsInZlcnRyYWdzc3BhcnRlIjo5CiAgICAgICAsInZlcnNpY2hlcnVuZ3NzcGFydGVOYW1lIjoiIiwidmVyc2ljaGVydW5nc3NwYXJ0ZUdlbmVobWlndW5nUGZsaWNodCI6Yn0=">
+  <img class="code-fence-highlighter-copy-button-icon" data-original-src="" src="http://localhost:63342/markdownPreview/1085542896/">
+  <span class="tooltiptext">Copy to clipboard</span>
+</div><code md-src-pos="2523..2720"><span md-src-pos="2523..2527"></span><span md-src-pos="2527..2595">in&lt;- "kundennummer":"", "sparte":9
+</span><span md-src-pos="2595..2742">out-&gt; "Vertrag": {"id":9,"status":"","kundennummer":"","vertragssparte":9
+</span><span md-src-pos="2742..2853">       ,"versicherungssparteName":"","versicherungssparteGenehmigungPflicht":b} 
+</span><span md-src-pos="2717..2720"></span></code></pre>
+  </div>
+ </body>
+</html>

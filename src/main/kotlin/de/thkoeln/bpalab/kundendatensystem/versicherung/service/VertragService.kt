@@ -1,0 +1,106 @@
+package de.thkoeln.bpalab.kundendatensystem.versicherung.service
+
+import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Vertrag
+import de.thkoeln.bpalab.kundendatensystem.versicherung.events.BeforeDeleteKunde
+import de.thkoeln.bpalab.kundendatensystem.versicherung.events.BeforeDeleteVersicherungssparte
+import de.thkoeln.bpalab.kundendatensystem.versicherung.model.VertragDTO
+import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.KundeRepository
+import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VersicherungssparteRepository
+import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VertragRepository
+import de.thkoeln.bpalab.kundendatensystem.versicherung.util.CustomCollectors
+import de.thkoeln.bpalab.kundendatensystem.versicherung.util.NotFoundException
+import de.thkoeln.bpalab.kundendatensystem.versicherung.util.ReferencedException
+import org.springframework.context.event.EventListener
+import org.springframework.data.domain.Sort
+import org.springframework.stereotype.Service
+
+
+@Service
+class VertragService(
+    private val vertragRepository: VertragRepository,
+    private val kundeRepository: KundeRepository,
+    private val versicherungssparteRepository: VersicherungssparteRepository
+) {
+
+    fun findAll(): List<VertragDTO> {
+        val vertrags = vertragRepository.findAll(Sort.by("id"))
+        return vertrags.map { vertrag -> mapToDTO(vertrag, VertragDTO()) }
+    }
+
+    fun `get`(id: Long): VertragDTO = vertragRepository.findById(id)
+            .map { vertrag -> mapToDTO(vertrag, VertragDTO()) }
+            .orElseThrow { NotFoundException() }
+
+    fun create(vertragDTO: VertragDTO): Long {
+        val vertrag = Vertrag()
+        mapToEntity(vertragDTO, vertrag)
+        return vertragRepository.save(vertrag).id!!
+    }
+
+    fun update(id: Long, vertragDTO: VertragDTO) {
+        val vertrag = vertragRepository.findById(id)
+                .orElseThrow { NotFoundException() }
+        mapToEntity(vertragDTO, vertrag)
+        vertragRepository.save(vertrag)
+    }
+
+    fun delete(id: Long) {
+        val vertrag = vertragRepository.findById(id)
+                .orElseThrow { NotFoundException() }
+        vertragRepository.delete(vertrag)
+    }
+
+    private fun mapToDTO(vertrag: Vertrag, vertragDTO: VertragDTO): VertragDTO {
+        vertragDTO.id = vertrag.id
+        vertragDTO.status = vertrag.status
+        vertragDTO.kundennummer = vertrag.kundennummer?.kundennummer
+        vertragDTO.vertragssparte = vertrag.vertragssparte?.id
+        val versicherungssparte = versicherungssparteRepository
+            .findById(vertragDTO.vertragssparte!!)
+            .get()
+        vertragDTO.versicherungssparteName = versicherungssparte.name
+        vertragDTO.versicherungssparteGenehmigungPflicht = versicherungssparte.genehmigungspflichtig
+        return vertragDTO
+    }
+
+    private fun mapToEntity(vertragDTO: VertragDTO, vertrag: Vertrag): Vertrag {
+        vertrag.status = vertragDTO.status
+        val kundennummer = if (vertragDTO.kundennummer == null) null else
+                kundeRepository.findById(vertragDTO.kundennummer!!)
+                .orElseThrow { NotFoundException("kundennummer not found") }
+        vertrag.kundennummer = kundennummer
+        val vertragssparte = if (vertragDTO.vertragssparte == null) null else
+                versicherungssparteRepository.findById(vertragDTO.vertragssparte!!)
+                .orElseThrow { NotFoundException("vertragssparte not found") }
+        vertrag.vertragssparte = vertragssparte
+        return vertrag
+    }
+
+    @EventListener(BeforeDeleteKunde::class)
+    fun on(event: BeforeDeleteKunde) {
+        val referencedException = ReferencedException()
+        val kundennummerVertrag =
+                vertragRepository.findFirstByKundennummerKundennummer(event.kundennummer)
+        if (kundennummerVertrag != null) {
+            referencedException.key = "kunde.vertrag.kundennummer.referenced"
+            referencedException.addParam(kundennummerVertrag.id)
+            throw referencedException
+        }
+    }
+
+    fun getVertragValues(): Map<Long, Long> = vertragRepository.findAll(Sort.by("id"))
+        .stream()
+        .collect(CustomCollectors.toSortedMap(Vertrag::id, Vertrag::id))
+
+    @EventListener(BeforeDeleteVersicherungssparte::class)
+    fun on(event: BeforeDeleteVersicherungssparte) {
+        val referencedException = ReferencedException()
+        val vertragssparteVertrag = vertragRepository.findFirstByVertragssparteId(event.id)
+        if (vertragssparteVertrag != null) {
+            referencedException.key = "versicherungssparte.vertrag.vertragssparte.referenced"
+            referencedException.addParam(vertragssparteVertrag.id)
+            throw referencedException
+        }
+    }
+
+}

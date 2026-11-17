@@ -1,0 +1,56 @@
+<!DOCTYPE HTML>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+        layout:decorate="~{layout}">
+    <head>
+        <title>[[#{kunde.list.headline}]]</title>
+    </head>
+    <body>
+        <div layout:fragment="content">
+            <div class="d-flex flex-wrap mb-4">
+                <h1 class="flex-grow-1">[[#{kunde.list.headline}]]</h1>
+                <div>
+                    <a th:href="@{/kundes/add}" class="btn btn-primary ms-2">[[#{kunde.list.createNew}]]</a>
+                </div>
+            </div>
+            <div th:if="${kundes.empty}">[[#{kunde.list.empty}]]</div>
+            <div th:if="${!kundes.empty}" class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">[[#{kunde.kundennummer.label}]]</th>
+                            <th scope="col">[[#{kunde.vorname.label}]]</th>
+                            <th scope="col">[[#{kunde.nachname.label}]]</th>
+                            <th scope="col">[[#{kunde.geburtsdatum.label}]]</th>
+                            <th scope="col">[[#{kunde.anschrift.label}]]</th>
+                            <th scope="col">[[#{kunde.loeschvermerk.label}]]</th>
+                            <th scope="col">[[#{kunde.email.label}]]</th>
+                            <th scope="col">[[#{kunde.vertriebsmitarbeiter.label}]]</th>
+                            <th><!-- --></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="kunde : ${kundes}">
+                            <td>[[${kunde.kundennummer}]]</td>
+                            <td>[[${kunde.vorname}]]</td>
+                            <td>[[${kunde.nachname}]]</td>
+                            <td>[[${kunde.geburtsdatum}]]</td>
+                            <td>[[${kunde.anschrift}]]</td>
+                            <td>[[${kunde.loeschvermerk}]]</td>
+                            <td>[[${kunde.email}]]</td>
+                            <td>[[${kunde.vertriebsmitarbeiter}]]</td>
+                            <td>
+                                <div class="float-end text-nowrap">
+                                    <a th:href="@{/kundes/edit/{kundennummer}(kundennummer=${kunde.kundennummer})}" class="btn btn-sm btn-secondary">[[#{kunde.list.edit}]]</a>
+                                    <form th:action="@{/kundes/delete/{kundennummer}(kundennummer=${kunde.kundennummer})}"
+                                            th:data-confirm-message="#{delete.confirm}" method="post" class="js-submit-confirm d-inline">
+                                        <button type="submit" class="btn btn-sm btn-secondary">[[#{kunde.list.delete}]]</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE HTML>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title>[[#{versicherungssparte.list.headline}]]</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex flex-wrap mb-4">
+        <h1 class="flex-grow-1">[[#{versicherungssparte.list.headline}]]</h1>
+        <div>
+            <a th:href="@{/versicherungsspartes/add}" class="btn btn-primary ms-2">[[#{versicherungssparte.list.createNew}]]</a>
+        </div>
+    </div>
+    <div th:if="${versicherungsspartes.empty}">[[#{versicherungssparte.list.empty}]]</div>
+    <div th:if="${!versicherungsspartes.empty}" class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <thead>
+            <tr>
+                <th scope="col">[[#{versicherungssparte.id.label}]]</th>
+                <th scope="col">[[#{versicherungssparte.name.label}]]</th>
+                <th scope="col">[[#{versicherungssparte.genehmigungspflichtig.label}]]</th>
+                <th><!-- --></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="versicherungssparte : ${versicherungsspartes}">
+                <td>[[${versicherungssparte.id}]]</td>
+                <td>[[${versicherungssparte.name}]]</td>
+                <td>[[${versicherungssparte.genehmigungspflichtig}]]</td>
+                <td>
+                    <div class="float-end text-nowrap">
+                        <a th:href="@{/versicherungsspartes/edit/{id}(id=${versicherungssparte.id})}" class="btn btn-sm btn-secondary">[[#{versicherungssparte.list.edit}]]</a>
+                        <form th:action="@{/versicherungsspartes/delete/{id}(id=${versicherungssparte.id})}"
+                              th:data-confirm-message="#{delete.confirm}" method="post" class="js-submit-confirm d-inline">
+                            <button type="submit" class="btn btn-sm btn-secondary">[[#{versicherungssparte.list.delete}]]</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>

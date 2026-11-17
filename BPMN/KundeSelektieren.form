@@ -1,0 +1,64 @@
+{
+  "components": [
+    {
+      "type": "table",
+      "layout": {
+        "row": "Row_06hjmi4",
+        "columns": null
+      },
+      "label": "Table",
+      "dataSource": "=KundeList",
+      "id": "Field_0tc67jv",
+      "columns": [
+        {
+          "label": "Kundennummer",
+          "key": "kundennummer"
+        },
+        {
+          "label": "Vorname",
+          "key": "vorname"
+        },
+        {
+          "label": "Nachname",
+          "key": "nachname"
+        },
+        {
+          "label": "Anschrift",
+          "key": "anschrift"
+        },
+        {
+          "label": "Geburtsdatum",
+          "key": "geburtsdatum"
+        },
+        {
+          "label": "Vertriebsmitarbeiter",
+          "key": "vertriebsmitarbeiterName"
+        }
+      ]
+    },
+    {
+      "label": "Kundennummer",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_1yiw2c1",
+        "columns": 3
+      },
+      "id": "Field_1owwt6k",
+      "key": "kundennummer",
+      "validate": {
+        "required": true
+      },
+      "readonly": false,
+      "description": "Kundennummer oder Neu für Neukunden"
+    }
+  ],
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.8.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.42.0"
+  },
+  "schemaVersion": 19,
+  "id": "kundeSelektieren_IhrKuerzel_",
+  "type": "default"
+}

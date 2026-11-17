@@ -1,0 +1,22 @@
+<!DOCTYPE HTML>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+        layout:decorate="~{layout}">
+    <head>
+        <title>[[#{home.index.headline}]]</title>
+    </head>
+    <body>
+        <div layout:fragment="content">
+            <h1 class="mb-4">[[#{home.index.headline}]]</h1>
+            <p class="mb-5">[(#{home.index.text})]</p>
+            <div class="col-md-4 mb-5">
+                <h4 class="mb-3">[[#{home.index.exploreEntities}]]</h4>
+                <div class="list-group">
+                    <a th:href="@{/kundes}" class="list-group-item list-group-item-action">[[#{kunde.list.headline}]]</a>
+                    <a th:href="@{/mitarbeiters}" class="list-group-item list-group-item-action">[[#{mitarbeiter.list.headline}]]</a>
+                    <a th:href="@{/vertrags}" class="list-group-item list-group-item-action">[[#{vertrag.list.headline}]]</a>
+                    <a th:href="@{/versicherungsspartes}" class="list-group-item list-group-item-action">[[#{versicherungssparte.list.headline}]]</a>
+                </div>
+            </div>
+        </div>
+    </body>
+</html>
