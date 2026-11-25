@@ -1,0 +1,24 @@
+# https://docs.camunda.io/docs/apis-tools/spring-zeebe-sdk/getting-started/
+# https://docs.camunda.io/docs/apis-tools/spring-zeebe-sdk/configuration/
+
+camunda:
+  client:
+    mode: saas
+    auth:
+      client-id: 4awY0JAlTHUlWO9GaNqHSNcl1LS0CoZM
+      client-secret: rhU8J1yUcroDBk6WbmmuDCy2hL~VHpqqyNq0o1NAxGpX-KiPaKSS1CMyaUHI3X3-
+    cloud:
+      cluster-id: 237f138d-3f89-48b4-b664-e01e5bb6a37f
+      region: bru-2
+
+
+# Job Types from Service Tasks
+jobworker:
+  getKundeJobType: getKundeUPFH
+  getAllKundeJobType: getAllKundeUPFH
+  createKundeJobType: createKundeUPFH
+  findeKundeJobType: findeKundeUPFH
+  getAllMitarbeiterJobType: getAllMitarbeiterUPFH
+  getAllVersicherungssparteJobType: getAllVersicherungssparteUPFH
+  createVertragJobType: createVertragUPFH
+

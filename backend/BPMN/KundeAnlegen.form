@@ -1,0 +1,86 @@
+{
+  "components": [
+    {
+      "label": "Vorname",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_0ic5r3p",
+        "columns": 4
+      },
+      "id": "Field_1haz30a",
+      "key": "vorname"
+    },
+    {
+      "label": "Nachname",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_0ic5r3p",
+        "columns": 4
+      },
+      "id": "Field_161i2og",
+      "key": "nachname"
+    },
+    {
+      "label": "Anschrift",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_1t1qb9r",
+        "columns": 8
+      },
+      "id": "Field_17qadf5",
+      "key": "anschrift"
+    },
+    {
+      "subtype": "date",
+      "dateLabel": "Geburtsdatum",
+      "type": "datetime",
+      "layout": {
+        "row": "Row_1o07e0g",
+        "columns": 3
+      },
+      "id": "Field_1dkh6mh",
+      "key": "geburtsdatum"
+    },
+    {
+      "label": "Email",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_1o07e0g",
+        "columns": 5
+      },
+      "id": "Field_0dfmctu",
+      "key": "email",
+      "validate": {
+        "validationType": "email"
+      }
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_073upbd",
+        "columns": 9
+      },
+      "id": "Field_1cxzurf"
+    },
+    {
+      "label": "Mitarbeiter",
+      "type": "select",
+      "layout": {
+        "row": "Row_1s0egy4",
+        "columns": 6
+      },
+      "id": "Field_1nakbvf",
+      "key": "mitarbeiter",
+      "valuesKey": "mitarbeiterSource"
+    }
+  ],
+  "type": "default",
+  "id": "KundeAnlegenUPFH",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.8.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.46.1"
+  },
+  "schemaVersion": 19
+}

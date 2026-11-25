@@ -1,0 +1,312 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* -------------------------------------------------------------------------
+   Secure4You AG – Design-Tokens („Der Versicherungsschein“)
+   Normative Quelle für DESIGN.md. Alle Farben in OKLCH.
+   ------------------------------------------------------------------------- */
+
+:root {
+  /* Marke & Neutral */
+  --paper: oklch(0.984 0.004 247);
+  --surface: oklch(1 0 0);
+  --ink: oklch(0.235 0.04 257);
+  --navy: oklch(0.255 0.05 258);
+  --navy-raised: oklch(0.32 0.055 258);
+  --slate: oklch(0.46 0.025 257);
+  --slate-on-navy: oklch(0.8 0.02 257);
+  --line: oklch(0.905 0.01 257);
+  --line-strong: oklch(0.86 0.014 257);
+  --tint: oklch(0.958 0.008 257);
+
+  /* Akzent */
+  --emerald: oklch(0.52 0.11 166);
+  --emerald-deep: oklch(0.44 0.095 166);
+  --emerald-bright: oklch(0.8 0.13 166);
+  --emerald-tint: oklch(0.956 0.03 166);
+
+  /* Risiko-Ampel */
+  --risk-green: oklch(0.5 0.12 150);
+  --risk-green-tint: oklch(0.955 0.04 150);
+  --risk-amber: oklch(0.47 0.1 65);
+  --risk-amber-dot: oklch(0.76 0.15 75);
+  --risk-amber-tint: oklch(0.965 0.05 85);
+  --risk-red: oklch(0.52 0.18 27);
+  --risk-red-tint: oklch(0.955 0.03 27);
+
+  /* Bewegung */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* Tiefe */
+  --shadow-rest: 0 1px 2px oklch(0.235 0.04 257 / 0.06);
+  --shadow-raised: 0 8px 24px -8px oklch(0.235 0.04 257 / 0.18);
+
+  /* shadcn/ui-Rollen */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--emerald);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: var(--tint);
+  --secondary-foreground: var(--ink);
+  --muted: var(--tint);
+  --muted-foreground: var(--slate);
+  --accent: var(--tint);
+  --accent-foreground: var(--ink);
+  --destructive: var(--risk-red);
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--emerald);
+  --radius: 0.5rem;
+
+  --chart-1: var(--emerald);
+  --chart-2: var(--navy-raised);
+  --chart-3: var(--risk-amber-dot);
+  --chart-4: var(--risk-red);
+  --chart-5: var(--slate);
+
+  --sidebar: var(--navy);
+  --sidebar-foreground: var(--slate-on-navy);
+  --sidebar-primary: var(--emerald-bright);
+  --sidebar-primary-foreground: var(--navy);
+  --sidebar-accent: var(--navy-raised);
+  --sidebar-accent-foreground: oklch(1 0 0);
+  --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar-ring: var(--emerald-bright);
+}
+
+@theme inline {
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-newsreader), Georgia, serif;
+  --font-serif: var(--font-newsreader), Georgia, serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Markenfarben als Utilities: bg-navy, text-slate, border-line … */
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-navy: var(--navy);
+  --color-navy-raised: var(--navy-raised);
+  --color-slate: var(--slate);
+  --color-slate-on-navy: var(--slate-on-navy);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-tint: var(--tint);
+  --color-emerald: var(--emerald);
+  --color-emerald-deep: var(--emerald-deep);
+  --color-emerald-bright: var(--emerald-bright);
+  --color-emerald-tint: var(--emerald-tint);
+  --color-risk-green: var(--risk-green);
+  --color-risk-green-tint: var(--risk-green-tint);
+  --color-risk-amber: var(--risk-amber);
+  --color-risk-amber-dot: var(--risk-amber-dot);
+  --color-risk-amber-tint: var(--risk-amber-tint);
+  --color-risk-red: var(--risk-red);
+  --color-risk-red-tint: var(--risk-red-tint);
+
+  --ease-out-strong: var(--ease-out);
+  --ease-in-out-strong: var(--ease-in-out);
+
+  --shadow-rest: var(--shadow-rest);
+  --shadow-raised: var(--shadow-raised);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    color-scheme: light;
+    scrollbar-color: var(--line-strong) transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "ss01" 1;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: var(--emerald-tint);
+    color: var(--ink);
+  }
+  input,
+  textarea {
+    caret-color: var(--emerald);
+  }
+  :focus-visible {
+    outline: 2px solid var(--emerald);
+    outline-offset: 2px;
+  }
+  a {
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+  button,
+  a,
+  [role="tab"],
+  [role="radio"] {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Komponenten-Utilities
+   ------------------------------------------------------------------------- */
+
+@utility wrap {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
+}
+
+@utility font-display {
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-optical-sizing: auto;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Verlinkte Karte: hebt sich 2px – nur mit echter Maus. */
+@utility lift {
+  transition:
+    transform 200ms var(--ease-out),
+    box-shadow 200ms var(--ease-out),
+    border-color 200ms ease;
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-raised);
+      border-color: var(--line-strong);
+    }
+  }
+}
+
+/* Gezeichneter Unterstrich für Textlinks. */
+@utility link-draw {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 250ms var(--ease-out);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-size: 100% 1px;
+    }
+  }
+}
+
+/* Hero-Eintritt: einmalig beim Laden, gestaffelt über --i. */
+@keyframes s4y-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(4px);
+  }
+}
+
+@keyframes s4y-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@utility enter {
+  animation: s4y-enter 700ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+  @media (prefers-reduced-motion: reduce) {
+    animation: s4y-fade 300ms ease both;
+  }
+}
+
+/* Wizard-Schrittwechsel: kurzer Crossfade, unterbrechbar genug für 200ms. */
+@utility step-in {
+  animation: s4y-enter 260ms var(--ease-out) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: s4y-fade 200ms ease both;
+  }
+}
+
+/* Tracker-Fortschritt: Transition statt Keyframes → unterbrechbar beim Zustandswechsel. */
+@utility track-fill {
+  transition: transform 700ms var(--ease-in-out);
+  @starting-style {
+    transform: scaleX(0);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+@utility track-fill-y {
+  transition: transform 700ms var(--ease-in-out);
+  @starting-style {
+    transform: scaleY(0);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
