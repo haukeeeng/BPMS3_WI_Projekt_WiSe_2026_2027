@@ -2,11 +2,11 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useState } from "react"
+import { Suspense, useState } from "react"
 import { MenuIcon } from "lucide-react"
 
 import { Logo } from "@/components/brand/logo"
-import { CustomerAccountSlot } from "@/components/site/customer-account-slot"
+import { CustomerAuthControls } from "@/components/site/customer-auth-controls"
 import {
   Sheet,
   SheetContent,
@@ -66,7 +66,16 @@ export function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <CustomerAccountSlot />
+          <Suspense
+            fallback={
+              <div
+                className="h-8 w-28 rounded-md bg-navy-raised/70"
+                aria-hidden="true"
+              />
+            }
+          >
+            <CustomerAuthControls surface="header" />
+          </Suspense>
 
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger
@@ -111,6 +120,21 @@ export function SiteHeader() {
                   })}
                 </ul>
               </nav>
+              <div className="mt-auto border-t border-line p-4">
+                <Suspense
+                  fallback={
+                    <div
+                      className="h-9 w-full rounded-lg bg-tint"
+                      aria-hidden="true"
+                    />
+                  }
+                >
+                  <CustomerAuthControls
+                    surface="sheet"
+                    onAction={() => setMenuOpen(false)}
+                  />
+                </Suspense>
+              </div>
             </SheetContent>
           </Sheet>
         </div>
