@@ -1,0 +1,14 @@
+/* ============================================================
+   CBS Design System: global entry point
+   Consumers link THIS file only. Imports below reach every
+   token + font in the system. Keep this file @import-only.
+   ============================================================ */
+
+@import url('tokens/fonts.css');
+@import url('tokens/colors.css');
+@import url('tokens/typography.css');
+@import url('tokens/spacing.css');
+@import url('tokens/effects.css');
+@import url('tokens/layout.css');
+@import url('tokens/dataviz.css');
+@import url('tokens/base.css');

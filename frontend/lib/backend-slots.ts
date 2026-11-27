@@ -12,7 +12,7 @@ export const DEMO_CUSTOMER = {
   name: "Mara Lindqvist",
   initials: "ML",
   email: "mara.lindqvist@example.de",
-  address: "Rheinauhafen · Köln",
+  address: "Rheinauhafen, Köln",
   city: "Köln",
 } as const
 

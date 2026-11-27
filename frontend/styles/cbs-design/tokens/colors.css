@@ -1,0 +1,279 @@
+/* ============================================================
+   CBS: Colour tokens
+   Source: CBS Styleguide 2026 Farben, CASM 2026, Matchmaker 2025, Prep4Uni 2025
+   ============================================================ */
+
+:root {
+  /* ---- Brand palette (raw, unchangeable per styleguide) ---- */
+
+  /* Primary: Tanne and Aubergine, with their gradations */
+  --cbs-tanne:         #014D50; /* Tanne, PANTONE 316 C */
+  --cbs-lagoon:        #50C8B4; /* Lagoon, gradation of Tanne, PANTONE 3265 C */
+  --cbs-pistazie:      #BDEAD9; /* Pistazie, gradation of Tanne, PANTONE 331 C */
+  --cbs-aubergine:     #370857; /* Aubergine, PANTONE 2627 C */
+  --cbs-veilchen:      #5E3EA8; /* Veilchen, gradation of Aubergine, PANTONE 267 C */
+  --cbs-flieder:       #B6A5F4; /* Flieder, gradation of Aubergine, PANTONE 2705 C */
+
+  /* Störfarben and Schmuckfarben (spot colours) */
+  --cbs-electric:      #E6FF00; /* Electric Yellow, PANTONE 388 C */
+  --cbs-koralle:       #FD536C; /* Koralle, PANTONE 184 C */
+  --cbs-ibiza:         #009FFF; /* Ibiza, PANTONE 2995 C */
+
+  /* Black and white */
+  --cbs-black:         #000000; /* PANTONE Black 6 C */
+  --cbs-white:         #FFFFFF;
+
+  /* ---- Styleguide 2026 gradients (p. 7) ---- */
+  --cbs-gradient-university:      linear-gradient(90deg, var(--cbs-tanne) 0%, var(--cbs-lagoon) 100%);
+  --cbs-gradient-business-school: linear-gradient(90deg, var(--cbs-aubergine) 0%, var(--cbs-veilchen) 100%);
+  --cbs-gradient-verbindend:      linear-gradient(90deg, var(--cbs-lagoon) 0%, var(--cbs-veilchen) 100%); /* content of both schools only */
+  --cbs-gradient:                 var(--cbs-gradient-verbindend); /* deprecated alias; use --brand-gradient */
+  --cbs-gradient-diag:            linear-gradient(120deg, var(--cbs-lagoon) 0%, var(--cbs-veilchen) 100%); /* verbindend, diagonal */
+
+  /* ---- Neutral ink ramp (neutral ink, slight warm tint) ---- */
+  --cbs-ink-900: #15101F;
+  --cbs-ink-800: #211A30;
+  --cbs-ink-700: #322A45;
+  --cbs-ink-600: #4A4061;
+  --cbs-ink-500: #6B6184;
+  --cbs-ink-400: #948CAB;
+  --cbs-ink-300: #BDB7CD;
+  --cbs-ink-200: #DEDAE8;
+  --cbs-ink-100: #EFEDF5;
+  --cbs-ink-50:  #F7F6FB;
+}
+
+/* ============================================================
+   Brand roles: set data-brand (and data-brand-level) on <html>.
+   CBS is the default brand in its default look, CBS University of
+   Applied Sciences (Tanne-led). CBS International Business School is
+   the second CBS look (data-brand-level="business-school"), not a
+   fifth brand.
+   ============================================================ */
+:root,
+[data-brand="cbs"] {
+  --brand-primary:        var(--cbs-tanne);
+  --brand-primary-dark:   var(--cbs-lagoon);
+  --brand-secondary:      var(--cbs-lagoon);
+  --brand-secondary-dark: var(--cbs-lagoon);
+  --brand-secondary-ink:  #15101F;
+  --brand-soft-bg:        var(--cbs-pistazie);
+  --brand-soft-fg:        var(--cbs-tanne);
+  --brand-soft-bg-dark:   #103230;
+  --brand-soft-fg-dark:   var(--cbs-pistazie);
+  --brand-deep:           var(--cbs-tanne);
+  --brand-gradient:       var(--cbs-gradient-university);
+  --brand-gradient-alt:   var(--cbs-gradient-verbindend);
+  --brand-spot:           var(--cbs-electric);
+  --brand-name:           "CBS";
+  --brand-keywords:       "cbs, cbs university of applied sciences, university of applied sciences, hochschule, cologne business school";
+}
+
+[data-brand-level="business-school"]:not([data-brand]),
+[data-brand="cbs"][data-brand-level="business-school"] {
+  --brand-primary:        var(--cbs-aubergine);
+  --brand-primary-dark:   var(--cbs-flieder);
+  --brand-secondary:      var(--cbs-pistazie);
+  --brand-secondary-dark: var(--cbs-pistazie);
+  --brand-secondary-ink:  var(--cbs-aubergine);
+  --brand-soft-bg:        var(--cbs-flieder);
+  --brand-soft-fg:        var(--cbs-aubergine);
+  --brand-soft-bg-dark:   #2A1F45;
+  --brand-soft-fg-dark:   #D9CFFF;
+  --brand-deep:           var(--cbs-aubergine);
+  --brand-gradient:       var(--cbs-gradient-business-school);
+  --brand-gradient-alt:   var(--cbs-gradient-verbindend);
+  --brand-spot:           var(--cbs-koralle);
+  --brand-name:           "CBS International Business School";
+  --brand-keywords:       "cbs international business school, international business school, business school";
+}
+
+[data-brand="casm"] {
+  --brand-primary:        var(--cbs-tanne);
+  --brand-primary-dark:   var(--cbs-lagoon);
+  --brand-secondary:      var(--cbs-lagoon);
+  --brand-secondary-dark: var(--cbs-lagoon);
+  --brand-secondary-ink:  #15101F;
+  --brand-soft-bg:        var(--cbs-pistazie);
+  --brand-soft-fg:        var(--cbs-tanne);
+  --brand-soft-bg-dark:   #103230;
+  --brand-soft-fg-dark:   var(--cbs-pistazie);
+  --brand-deep:           var(--cbs-tanne);
+  --brand-gradient:       linear-gradient(90deg, var(--cbs-electric) 0%, var(--cbs-lagoon) 100%);
+  --brand-gradient-alt:   linear-gradient(90deg, var(--cbs-lagoon) 0%, var(--cbs-tanne) 100%);
+  --brand-spot:           var(--cbs-electric);
+  --brand-name:           "CASM";
+  --brand-keywords:       "casm, center for advanced sustainable management";
+}
+
+[data-brand="matchmaker"] {
+  --brand-primary:        var(--cbs-veilchen);
+  --brand-primary-dark:   var(--cbs-flieder);
+  --brand-secondary:      var(--cbs-lagoon);
+  --brand-secondary-dark: var(--cbs-lagoon);
+  --brand-secondary-ink:  #15101F;
+  --brand-soft-bg:        var(--cbs-pistazie);
+  --brand-soft-fg:        var(--cbs-veilchen);
+  --brand-soft-bg-dark:   #103230;
+  --brand-soft-fg-dark:   var(--cbs-pistazie);
+  --brand-deep:           var(--cbs-veilchen);
+  --brand-gradient:       linear-gradient(90deg, var(--cbs-veilchen) 0%, var(--cbs-lagoon) 100%);
+  --brand-gradient-alt:   linear-gradient(90deg, var(--cbs-lagoon) 0%, var(--cbs-pistazie) 100%);
+  --brand-spot:           var(--cbs-ibiza);
+  --brand-name:           "Matchmaker";
+  --brand-keywords:       "matchmaker";
+}
+
+[data-brand="prep4uni"] {
+  --brand-primary:        var(--cbs-veilchen);
+  --brand-primary-dark:   var(--cbs-flieder);
+  --brand-secondary:      var(--cbs-koralle);
+  --brand-secondary-dark: var(--cbs-koralle);
+  --brand-secondary-ink:  #15101F;
+  --brand-soft-bg:        var(--cbs-flieder);
+  --brand-soft-fg:        var(--cbs-aubergine);
+  --brand-soft-bg-dark:   #2A1F45;
+  --brand-soft-fg-dark:   #D9CFFF;
+  --brand-deep:           var(--cbs-aubergine);
+  --brand-gradient:       linear-gradient(90deg, var(--cbs-koralle) 0%, var(--cbs-veilchen) 100%);
+  --brand-gradient-alt:   linear-gradient(90deg, var(--cbs-aubergine) 0%, var(--cbs-veilchen) 100%);
+  --brand-spot:           var(--cbs-electric);
+  --brand-name:           "Prep4Uni";
+  --brand-keywords:       "prep4uni, prep4university, studienkolleg";
+}
+
+/* ============================================================
+   Semantic aliases: LIGHT theme (default, easy on the eyes:
+   warm off-white surfaces, neutral ink, slight warm tint, never pure black)
+   ============================================================ */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --surface-page:    #FBFAFD;
+  --surface-card:    #FFFFFF;
+  --surface-sunken:  var(--cbs-ink-50);
+  --surface-raised:  #FFFFFF;
+  --surface-inverse: var(--cbs-ink-900);
+  --surface-brand:   var(--brand-primary);
+  --surface-brand-subtle: var(--cbs-ink-50);
+
+  --text-strong:   var(--cbs-ink-900);
+  --text-body:     var(--cbs-ink-800);
+  --text-muted:    var(--cbs-ink-500);
+  --text-subtle:   #746A8E; /* 4.66:1 or more on page, card and sunken (AA); ink-400 was 3.1:1 */
+  --text-on-brand: #FFFFFF;
+  --text-link:     var(--brand-primary);
+
+  --border-subtle: var(--cbs-ink-100);
+  --border-default:var(--cbs-ink-200);
+  --border-strong: var(--cbs-ink-300);
+  --border-control: #8A82A3; /* resting boundary of form controls: 3.62:1 on card, 3.48:1 on page, 3.37:1 on sunken (WCAG 1.4.11) */
+  --border-brand:  var(--brand-primary);
+
+  --accent-primary:  var(--brand-primary);
+  --accent-secondary:var(--brand-secondary);
+  --accent-secondary-ink: var(--brand-secondary-ink);
+  --accent-primary-ink: #FFFFFF; /* text on --accent-primary */
+
+  /* Status (mapped to brand accents) */
+  --status-success: var(--cbs-tanne);
+  --status-success-surface: var(--cbs-pistazie);
+  --status-info:    var(--cbs-ibiza);
+  --status-warning: #B8870B;
+  --status-warning-surface: #FFF5CC;
+  --status-danger:  var(--cbs-koralle);
+  --status-danger-surface: #FFE3E7;
+
+  --focus-ring: var(--brand-primary);
+
+  /* Bento tile tones (direction B) */
+  --tile-lagoon-bg: var(--cbs-pistazie);
+  --tile-lagoon-fg: var(--cbs-tanne);
+  --tile-violet-bg: var(--cbs-flieder);
+  --tile-violet-fg: var(--cbs-aubergine);
+  --tile-brand-bg:  var(--brand-soft-bg);
+  --tile-brand-fg:  var(--brand-soft-fg);
+  --tile-deep-bg:   var(--brand-deep);
+  --tile-deep-fg:   #FFFFFF;
+}
+
+/* ============================================================
+   Semantic aliases: DARK theme (easy on the eyes: deep
+   neutral ink page, slight warm tint, never pure black; soft off-white text)
+   ============================================================ */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --surface-page:    #120D1B;
+  --surface-card:    #1B1528;
+  --surface-sunken:  #15101F;
+  --surface-raised:  #241D34;
+  --surface-inverse: var(--cbs-ink-50);
+  --surface-brand:   var(--brand-primary);
+  --surface-brand-subtle: #221A33;
+
+  --text-strong:   #F6F4FB;
+  --text-body:     #E4DFF0;
+  --text-muted:    #A79DBF;
+  --text-subtle:   #9087A8; /* 4.78:1 or more on every dark surface (AA) */
+  --text-on-brand: #FFFFFF;
+  --text-link:     var(--brand-primary-dark);
+
+  --border-subtle: #2A2340;
+  --border-default:#352C4D;
+  --border-strong: #4A4068;
+  --border-control: #766D96; /* resting boundary of form controls: 3.71:1 on card, 4.0:1 on page, 3.91:1 on sunken, 3.38:1 on raised */
+  --border-brand:  var(--brand-primary-dark);
+
+  --accent-primary:  var(--brand-primary-dark);
+  --accent-secondary:var(--brand-secondary-dark);
+  --accent-secondary-ink: var(--brand-secondary-ink);
+  --accent-primary-ink: var(--cbs-ink-900); /* the dark-theme accent is the light brand tone */
+
+  --status-success: var(--cbs-lagoon);
+  --status-success-surface: #103230;
+  --status-info:    #4FB6FF;
+  --status-warning: #F0C552;
+  --status-warning-surface: #2E2710;
+  --status-danger:  var(--cbs-koralle);
+  --status-danger-surface: #3A1620;
+
+  --focus-ring: var(--brand-primary-dark);
+
+  --tile-lagoon-bg: #103230;
+  --tile-lagoon-fg: var(--cbs-pistazie);
+  --tile-violet-bg: #2A1F45;
+  --tile-violet-fg: #D9CFFF;
+  --tile-brand-bg:  var(--brand-soft-bg-dark);
+  --tile-brand-fg:  var(--brand-soft-fg-dark);
+  --tile-deep-bg:   var(--brand-deep);
+  --tile-deep-fg:   #FFFFFF;
+}
+
+/* ============================================================
+   Product spot accent: ONE secondary colour per product/screen.
+   The brand sets the default spot (--brand-spot); data-accent on
+   <html> overrides it. Spot is a FILL only (CTA, dot, due-chip):
+   never text on light surfaces.
+   ============================================================ */
+:root {
+  --accent-spot:     var(--brand-spot);
+  --accent-spot-ink: #15101F;
+}
+[data-accent="electric"] {
+  --accent-spot:     var(--cbs-electric);
+  --accent-spot-ink: #15101F;
+}
+[data-accent="koralle"] {
+  --accent-spot:     var(--cbs-koralle);
+  --accent-spot-ink: #15101F;
+}
+[data-accent="ibiza"] {
+  --accent-spot:     var(--cbs-ibiza);
+  --accent-spot-ink: #15101F;
+}
+/* recomputed wherever data-accent is set, so a nested accent gets its own soft tint */
+:root, [data-accent] {
+  --accent-spot-soft: color-mix(in oklab, var(--accent-spot) 20%, var(--surface-card)); /* oklab keeps the spot hue; oklch turned yellow maroon on dark */
+}

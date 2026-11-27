@@ -31,12 +31,12 @@ export function CustomerAccountSlot({ className }: { className?: string }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "group/account inline-flex h-10 cursor-pointer items-center gap-2.5 rounded-lg border border-white/15 py-1 pr-2.5 pl-1 text-left text-white transition-[background-color,border-color,transform] duration-150 ease-out-strong outline-none hover:border-white/30 hover:bg-white/6 focus-visible:ring-3 focus-visible:ring-emerald-bright/50 active:scale-[0.97] data-popup-open:border-white/30 data-popup-open:bg-white/6",
+          "group/account inline-flex min-h-11 lg:min-h-10 cursor-pointer items-center gap-2.5 rounded-full border border-white/20 py-1 pr-3 pl-1 text-left text-white transition-[background-color,border-color,transform] duration-150 ease-out-strong outline-none hover:border-white/35 hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-emerald-bright/50 active:scale-[0.97] data-popup-open:border-white/35 data-popup-open:bg-white/10",
           className
         )}
         aria-label={`Kundenbereich, angemeldet als ${DEMO_CUSTOMER.name}`}
       >
-        <span className="grid size-8 place-items-center rounded-md bg-navy-raised text-[0.6875rem] font-semibold tracking-wide text-emerald-bright">
+        <span className="grid size-8 place-items-center rounded-full bg-navy-raised text-[0.6875rem] font-semibold tracking-wide text-emerald-bright">
           {DEMO_CUSTOMER.initials}
         </span>
         <span className="hidden flex-col leading-tight sm:flex">
@@ -57,7 +57,7 @@ export function CustomerAccountSlot({ className }: { className?: string }) {
           </DropdownMenuLabel>
           <div className="px-2 pb-2">
             <p className="font-mono text-[0.6875rem] tabular text-slate">
-              Kunden-Nr. {DEMO_CUSTOMER.id} · Beispielkonto
+              Kunden-Nr. {DEMO_CUSTOMER.id}, Beispielkonto
             </p>
             <p className="mt-1.5 text-xs leading-relaxed text-slate">
               Sie sehen ausschließlich Ihre eigenen Anträge und Policen.

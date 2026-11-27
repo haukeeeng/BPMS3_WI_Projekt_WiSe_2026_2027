@@ -2,11 +2,13 @@ import Link from "next/link"
 import { ArrowUpRightIcon } from "lucide-react"
 
 import { Logo } from "@/components/brand/logo"
+import { ThemeSelect } from "@/components/site/theme-select"
 import { NAV_ITEMS } from "@/lib/nav"
 
 export function SiteFooter() {
   return (
     <footer className="mt-auto bg-navy text-slate-on-navy">
+      <div className="brand-bar h-[3px] w-full" aria-hidden="true" />
       <div className="wrap flex flex-col gap-10 py-14 md:flex-row md:items-start md:justify-between">
         <div className="max-w-sm">
           <Logo />
@@ -31,18 +33,21 @@ export function SiteFooter() {
         </nav>
       </div>
       <div className="border-t border-white/10">
-        <div className="wrap flex flex-col gap-2 py-5 text-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="wrap flex flex-col gap-3 py-5 text-xs sm:flex-row sm:items-center sm:justify-between">
           <span>
-            © Secure4You AG · Prototyp mit Beispieldaten (Camunda 8 &amp;
+            © Secure4You AG, Prototyp mit Beispieldaten (Camunda 8 und
             Backend :9090 vorbereitet)
           </span>
-          <Link
-            href="/dashboard"
-            className="link-draw inline-flex w-fit items-center gap-1.5 text-slate-on-navy transition-colors hover:text-white"
-          >
-            Interne Vorschau: Mitarbeiter-Dashboard (pausiert)
-            <ArrowUpRightIcon className="size-3.5" aria-hidden="true" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-4">
+            <ThemeSelect />
+            <Link
+              href="/dashboard"
+              className="link-draw inline-flex w-fit items-center gap-1.5 text-slate-on-navy transition-colors hover:text-white"
+            >
+              Interne Vorschau: Mitarbeiter-Dashboard (pausiert)
+              <ArrowUpRightIcon className="size-3.5" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

@@ -1,0 +1,28 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+connector-secrets.txt
+**/secrets/*
+!**/secrets/.gitignore
+
+# Camunda runtime data
+**/camunda-data/*
+!**/camunda-data/.gitkeep
+
+# Frontend / Node / Next.js
+node_modules/
+.next/
+out/
+
+# Backend / Gradle / Kotlin / local H2 DB
+build/
+.gradle/
+.kotlin/
+backend/db/
+*.mv.db
+*.h2.db
+*.trace.db
+
+# OS metadata
+.DS_Store

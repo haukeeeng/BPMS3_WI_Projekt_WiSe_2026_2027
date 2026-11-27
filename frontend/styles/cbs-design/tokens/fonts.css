@@ -1,0 +1,9 @@
+/* ============================================================
+   CBS: Webfonts
+   Brand primary  : Proxima Nova  (licensed, substituted with Hanken Grotesk)
+   Brand secondary: Sabon LT Pro  (licensed, substituted with EB Garamond)
+   Office fallback : Aptos        (documented only; not a webfont)
+   See readme.md "VISUAL FOUNDATIONS, Type" for the substitution note.
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,300..800;1,300..800&family=EB+Garamond:ital,wght@0,400..700;1,400..600&family=JetBrains+Mono:wght@400..700&display=swap');

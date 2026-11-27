@@ -73,7 +73,7 @@ export function CustomerAuthControls({
       <>
         <ClerkLoading>
           <div
-            className="h-9 w-full animate-pulse rounded-lg bg-tint"
+            className="h-11 w-full animate-pulse rounded-full bg-tint"
             aria-hidden="true"
           />
         </ClerkLoading>
@@ -106,13 +106,13 @@ export function CustomerAuthControls({
         </Show>
 
         <Show when="signed-in">
-          <div className="flex items-center justify-between rounded-lg border border-line bg-surface px-3 py-2.5">
+          <div className="flex items-center justify-between rounded-md border border-line bg-surface px-3 py-2.5">
             <div className="flex flex-col">
               <span className="text-xs font-medium text-ink">
                 Kundenkonto aktiv
               </span>
               <span className="text-[0.75rem] text-slate">
-                Profil &amp; Abmeldung
+                Profil und Abmeldung
               </span>
             </div>
             <CustomerUserButton fallbackClassName="bg-tint" />
@@ -126,7 +126,7 @@ export function CustomerAuthControls({
     <>
       <ClerkLoading>
         <div
-          className="h-8 w-28 animate-pulse rounded-md bg-navy-raised/70"
+          className="h-8 w-28 animate-pulse rounded-full bg-navy-raised/70"
           aria-hidden="true"
         />
       </ClerkLoading>
@@ -141,7 +141,7 @@ export function CustomerAuthControls({
           <SignUpButton mode="modal" fallbackRedirectUrl="/antrag">
             <Button
               type="button"
-              variant="default"
+              variant="bright"
               size="sm"
               className="hidden sm:inline-flex"
             >

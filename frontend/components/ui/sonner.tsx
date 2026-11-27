@@ -9,16 +9,18 @@ import {
   Loader2Icon,
 } from "lucide-react"
 
+import { useThemeState } from "@/components/site/theme-provider"
+
 /*
- * Sonner-Toaster für Secure4You.
- * Das Portal ist bewusst hell (Nutzungsszene: Büro & Zuhause bei Tageslicht),
- * deshalb ohne next-themes. Timing & Easing bleiben Sonner-Standard (400ms ease),
- * so wie Emil Kowalski es für die Kohärenz der Toasts vorsieht.
+ * Sonner-Toaster fuer Secure4You.
+ * Folgt dem aktiven CBS-Farbschema (Hell oder Dunkel) ueber ThemeProvider.
  */
 const Toaster = ({ ...props }: ToasterProps) => {
+  const { resolvedTheme } = useThemeState()
+
   return (
     <Sonner
-      theme="light"
+      theme={resolvedTheme}
       position="bottom-right"
       className="toaster group"
       icons={{

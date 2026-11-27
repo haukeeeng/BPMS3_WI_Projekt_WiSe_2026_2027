@@ -1,0 +1,126 @@
+/* ============================================================
+   CBS: Data-visualisation tokens
+   Guide: guidelines/data-viz-guide.md
+   Every mark colour meets 3:1 against --surface-card in its theme
+   (WCAG 1.4.11 non-text contrast). Exemption: --viz-context is below 3:1
+   by design; it never carries meaning alone and always sits next to a
+   labelled highlight. Read them at runtime with
+   getComputedStyle(document.documentElement) and re-render on theme change.
+   ============================================================ */
+:root,
+[data-theme="light"] {
+  /* Categorical: use in this order. Max 4 per chart is the default, 6 is the cap. */
+  --viz-1: #014D50; /* Tanne */
+  --viz-2: #12897A; /* Lagoon, deepened for contrast */
+  --viz-3: #5E3EA8; /* Veilchen */
+  --viz-4: #D93A55; /* Koralle, deepened. Skip if the view also shows status */
+  --viz-5: #0A7FD1; /* Ibiza, deepened */
+  --viz-6: #8A72E0; /* Flieder, deepened */
+
+  /* Focus + context: one highlighted series, everything else recedes */
+  --viz-highlight: var(--brand-primary);
+  --viz-context:   #BDB7CD;  /* never the only carrier of meaning */
+  --viz-target:    var(--cbs-ink-900);
+  --viz-band:      color-mix(in oklch, var(--viz-highlight) 16%, transparent); /* confidence / range bands */
+
+  /* Sequential (Tanne/Lagoon): low to high */
+  --viz-seq-1: #E6F6F1; --viz-seq-2: #BDEAD9; --viz-seq-3: #7FD3C2;
+  --viz-seq-4: #3BAE9B; --viz-seq-5: #12897A; --viz-seq-6: #014D50;
+  /* Sequential alt (Veilchen): second metric only */
+  --viz-seqb-1: #F1EDFC; --viz-seqb-2: #D6CBF7; --viz-seqb-3: #AE9BEE;
+  --viz-seqb-4: #8065D3; --viz-seqb-5: #5E3EA8; --viz-seqb-6: #370857;
+  /* Diverging (Koralle, neutral, Lagoon): Likert, deltas, correlations */
+  --viz-div-n3: #B42A45; --viz-div-n2: #E36D82; --viz-div-n1: #F5B8C2;
+  --viz-div-0:  #E4E1EC;
+  --viz-div-p1: #A6E0D3; --viz-div-p2: #3BAE9B; --viz-div-p3: #0F6E62;
+
+  /* Chart chrome */
+  --viz-grid:  var(--cbs-ink-100);
+  --viz-axis:  var(--cbs-ink-300);
+  --viz-label: var(--cbs-ink-500);
+  --viz-value: var(--cbs-ink-900);
+  --viz-tooltip-bg: var(--cbs-ink-900);
+  --viz-tooltip-fg: #FFFFFF;
+}
+
+[data-theme="dark"] {
+  --viz-1: #50C8B4; /* Lagoon */
+  --viz-2: #BDEAD9; /* Pistazie */
+  --viz-3: #B6A5F4; /* Flieder */
+  --viz-4: #FD536C; /* Koralle */
+  --viz-5: #4FB6FF; /* Ibiza, lifted */
+  --viz-6: #8E72E8; /* Veilchen, lifted */
+
+  --viz-highlight: var(--brand-primary-dark);
+  --viz-context:   #4A4068;
+  --viz-target:    #F6F4FB;
+  --viz-band:      color-mix(in oklch, var(--viz-highlight) 18%, transparent);
+
+  --viz-seq-1: #10302D; --viz-seq-2: #14524B; --viz-seq-3: #1F7A6D;
+  --viz-seq-4: #3BAE9B; --viz-seq-5: #50C8B4; --viz-seq-6: #BDEAD9;
+  --viz-seqb-1: #2A1F45; --viz-seqb-2: #3F2F6B; --viz-seqb-3: #5E47A0;
+  --viz-seqb-4: #8A72E0; --viz-seqb-5: #B6A5F4; --viz-seqb-6: #E4DCFF;
+  --viz-div-n3: #FD536C; --viz-div-n2: #B4435A; --viz-div-n1: #5A2434;
+  --viz-div-0:  #352C4D;
+  --viz-div-p1: #1C4F48; --viz-div-p2: #2E8E7F; --viz-div-p3: #50C8B4;
+
+  --viz-grid:  #2A2340;
+  --viz-axis:  #4A4068;
+  --viz-label: #A79DBF;
+  --viz-value: #F6F4FB;
+  --viz-tooltip-bg: #F6F4FB;
+  --viz-tooltip-fg: #15101F;
+}
+
+/* ------------------------------------------------------------
+   Brand overrides. Specificity: each light override (0,1,0) comes after
+   the base dark block and would win in dark mode, so every override has
+   a dark twin with [data-theme="dark"] (0,2,0).
+   ------------------------------------------------------------ */
+
+/* Veilchen-led brands: the v2.0.1 Veilchen-first values */
+[data-brand="matchmaker"],
+[data-brand="prep4uni"] {
+  --viz-1: #5E3EA8; --viz-2: #12897A; --viz-3: #D93A55;
+  --viz-4: #0A7FD1; --viz-5: #014D50; --viz-6: #8A72E0;
+  --viz-seq-1: #F1EDFC; --viz-seq-2: #D6CBF7; --viz-seq-3: #AE9BEE;
+  --viz-seq-4: #8065D3; --viz-seq-5: #5E3EA8; --viz-seq-6: #370857;
+  --viz-seqb-1: #E6F6F1; --viz-seqb-2: #BDEAD9; --viz-seqb-3: #7FD3C2;
+  --viz-seqb-4: #3BAE9B; --viz-seqb-5: #12897A; --viz-seqb-6: #014D50;
+}
+[data-brand="matchmaker"][data-theme="dark"],
+[data-brand="prep4uni"][data-theme="dark"] {
+  --viz-1: #B6A5F4; --viz-2: #50C8B4; --viz-3: #FD536C;
+  --viz-4: #4FB6FF; --viz-5: #BDEAD9; --viz-6: #8E72E8;
+  --viz-seq-1: #2A1F45; --viz-seq-2: #3F2F6B; --viz-seq-3: #5E47A0;
+  --viz-seq-4: #8A72E0; --viz-seq-5: #B6A5F4; --viz-seq-6: #E4DCFF;
+  --viz-seqb-1: #10302D; --viz-seqb-2: #14524B; --viz-seqb-3: #1F7A6D;
+  --viz-seqb-4: #3BAE9B; --viz-seqb-5: #50C8B4; --viz-seqb-6: #BDEAD9;
+}
+
+/* CBS International Business School */
+[data-brand-level="business-school"]:not([data-brand]),
+[data-brand="cbs"][data-brand-level="business-school"] {
+  --viz-1: #370857; /* Aubergine 15.73:1 */
+  --viz-3: #5E3EA8; /* Veilchen 7.69:1 */
+  --viz-6: #8A72E0; /* Flieder, deepened 3.77:1 */
+  --viz-highlight: var(--cbs-veilchen); /* 7.69:1 */
+  --viz-seq-1: #F1EDFC; --viz-seq-2: #D6CBF7; --viz-seq-3: #AE9BEE;
+  --viz-seq-4: #8065D3; --viz-seq-5: #5E3EA8; --viz-seq-6: #370857;
+  --viz-seqb-1: #E6F6F1; --viz-seqb-2: #BDEAD9; --viz-seqb-3: #7FD3C2;
+  --viz-seqb-4: #3BAE9B; --viz-seqb-5: #12897A; --viz-seqb-6: #014D50;
+}
+[data-brand-level="business-school"]:not([data-brand])[data-theme="dark"],
+[data-brand="cbs"][data-brand-level="business-school"][data-theme="dark"] {
+  --viz-1: #B6A5F4; /* Flieder 8.17:1 */
+  --viz-3: #8E72E8; /* Veilchen, lifted 4.83:1 */
+  --viz-6: #50C8B4; /* Lagoon 8.66:1 */
+  --viz-highlight: var(--cbs-flieder); /* 8.17:1 */
+  --viz-seq-1: #2A1F45; --viz-seq-2: #3F2F6B; --viz-seq-3: #5E47A0;
+  --viz-seq-4: #8A72E0; --viz-seq-5: #B6A5F4; --viz-seq-6: #E4DCFF;
+  --viz-seqb-1: #10302D; --viz-seqb-2: #14524B; --viz-seqb-3: #1F7A6D;
+  --viz-seqb-4: #3BAE9B; --viz-seqb-5: #50C8B4; --viz-seqb-6: #BDEAD9;
+}
+
+/* Numbers in charts, tables and KPIs always align */
+.cbs-num { font-variant-numeric: tabular-nums lining-nums; }

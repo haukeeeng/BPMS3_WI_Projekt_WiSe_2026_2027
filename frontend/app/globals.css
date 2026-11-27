@@ -2,91 +2,116 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* CBS Design System v2.0.1 (lokale Kopie, ohne Google-Fonts-Import) */
+@import "../styles/cbs-design/tokens/colors.css" layer(base);
+@import "../styles/cbs-design/tokens/typography.css" layer(base);
+@import "../styles/cbs-design/tokens/spacing.css" layer(base);
+@import "../styles/cbs-design/tokens/effects.css" layer(base);
+@import "../styles/cbs-design/tokens/layout.css" layer(base);
+@import "../styles/cbs-design/tokens/dataviz.css" layer(base);
+@import "../styles/cbs-design/tokens/base.css" layer(base);
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* -------------------------------------------------------------------------
-   Secure4You AG – Design-Tokens („Der Versicherungsschein“)
-   Normative Quelle für DESIGN.md. Alle Farben in OKLCH.
+   Secure4You AG, Design-Tokens auf Basis von CBS Design System v2.0.1
+   Normative Quelle fuer Farben, Abstaende, Typografie und Radien:
+   frontend/styles/cbs-design/ (keine hartcodierten Farbwerte).
    ------------------------------------------------------------------------- */
 
 :root {
-  /* Marke & Neutral */
-  --paper: oklch(0.984 0.004 247);
-  --surface: oklch(1 0 0);
-  --ink: oklch(0.235 0.04 257);
-  --navy: oklch(0.255 0.05 258);
-  --navy-raised: oklch(0.32 0.055 258);
-  --slate: oklch(0.46 0.025 257);
-  --slate-on-navy: oklch(0.8 0.02 257);
-  --line: oklch(0.905 0.01 257);
-  --line-strong: oklch(0.86 0.014 257);
-  --tint: oklch(0.958 0.008 257);
+  /* Selbst gehostete Fontsource-Stacks */
+  --s4y-font-sans: "Hanken Grotesk Variable", "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --s4y-font-serif: "EB Garamond", Georgia, "Times New Roman", serif;
+  --s4y-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Akzent */
-  --emerald: oklch(0.52 0.11 166);
-  --emerald-deep: oklch(0.44 0.095 166);
-  --emerald-bright: oklch(0.8 0.13 166);
-  --emerald-tint: oklch(0.956 0.03 166);
+  --font-sans: var(--s4y-font-sans);
+  --font-serif: var(--s4y-font-serif);
+  --font-display: var(--s4y-font-sans);
+  --font-mono: var(--s4y-font-mono);
 
-  /* Risiko-Ampel */
-  --risk-green: oklch(0.5 0.12 150);
-  --risk-green-tint: oklch(0.955 0.04 150);
-  --risk-amber: oklch(0.47 0.1 65);
-  --risk-amber-dot: oklch(0.76 0.15 75);
-  --risk-amber-tint: oklch(0.965 0.05 85);
-  --risk-red: oklch(0.52 0.18 27);
-  --risk-red-tint: oklch(0.955 0.03 27);
+  /* Radien-Aliase zur Vermeidung zirkulaerer Referenzen in @theme */
+  --s4y-radius-sm: var(--radius-sm);
+  --s4y-radius-md: var(--radius-md);
+  --s4y-radius-lg: var(--radius-lg);
+  --s4y-radius-xl: var(--radius-xl);
 
-  /* Bewegung */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* Semantische Secure4You-Aliase auf CBS-Rollen-Tokens */
+  --paper: var(--surface-page);
+  --surface: var(--surface-card);
+  --ink: var(--text-strong);
+  --navy: var(--tile-deep-bg);
+  --navy-raised: color-mix(in oklab, var(--tile-deep-bg) 82%, var(--surface-card));
+  --slate: var(--text-muted);
+  --slate-on-navy: color-mix(in oklab, var(--tile-deep-fg) 84%, transparent);
+  --line: var(--border-subtle);
+  --line-strong: var(--border-default);
+  --tint: var(--surface-sunken);
 
-  /* Tiefe */
-  --shadow-rest: 0 1px 2px oklch(0.235 0.04 257 / 0.06);
-  --shadow-raised: 0 8px 24px -8px oklch(0.235 0.04 257 / 0.18);
+  /* Primaer- & Marken-Akzente */
+  --emerald: var(--accent-primary);
+  --emerald-deep: color-mix(in oklab, var(--accent-primary) 82%, var(--text-strong));
+  --emerald-bright: var(--accent-secondary);
+  --emerald-tint: var(--tile-brand-bg);
+  --emerald-tint-fg: var(--tile-brand-fg);
+
+  /* Risiko-Ampel auf CBS-Status-Tokens (Textkontrast >= 4.5:1) */
+  --risk-green: var(--status-success);
+  --risk-green-tint: var(--status-success-surface);
+  --risk-amber: color-mix(in oklab, var(--status-warning) 75%, var(--text-strong));
+  --risk-amber-dot: var(--status-warning);
+  --risk-amber-tint: var(--status-warning-surface);
+  --risk-red: color-mix(in oklab, var(--status-danger) 62%, var(--text-strong));
+  --risk-red-tint: var(--status-danger-surface);
+
+  /* Bewegung & Tiefe */
+  --ease-out: var(--ease-standard);
+  --ease-in-out: var(--ease-emphasis);
+  --shadow-rest: var(--shadow-xs);
+  --shadow-raised: var(--shadow-md);
 
   /* shadcn/ui-Rollen */
-  --background: var(--paper);
-  --foreground: var(--ink);
-  --card: var(--surface);
-  --card-foreground: var(--ink);
-  --popover: var(--surface);
-  --popover-foreground: var(--ink);
-  --primary: var(--emerald);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: var(--tint);
-  --secondary-foreground: var(--ink);
-  --muted: var(--tint);
-  --muted-foreground: var(--slate);
-  --accent: var(--tint);
-  --accent-foreground: var(--ink);
+  --background: var(--surface-page);
+  --foreground: var(--text-strong);
+  --card: var(--surface-card);
+  --card-foreground: var(--text-strong);
+  --popover: var(--surface-card);
+  --popover-foreground: var(--text-strong);
+  --primary: var(--accent-primary);
+  --primary-foreground: var(--accent-primary-ink);
+  --secondary: var(--surface-sunken);
+  --secondary-foreground: var(--text-strong);
+  --muted: var(--surface-sunken);
+  --muted-foreground: var(--text-muted);
+  --accent: var(--surface-sunken);
+  --accent-foreground: var(--text-strong);
   --destructive: var(--risk-red);
-  --border: var(--line);
-  --input: var(--line-strong);
-  --ring: var(--emerald);
-  --radius: 0.5rem;
+  --border: var(--border-subtle);
+  --input: var(--border-control);
+  --ring: var(--focus-ring);
+  --radius: var(--s4y-radius-md);
 
-  --chart-1: var(--emerald);
-  --chart-2: var(--navy-raised);
-  --chart-3: var(--risk-amber-dot);
-  --chart-4: var(--risk-red);
-  --chart-5: var(--slate);
+  --chart-1: var(--viz-1);
+  --chart-2: var(--viz-2);
+  --chart-3: var(--viz-3);
+  --chart-4: var(--viz-4);
+  --chart-5: var(--viz-5);
 
-  --sidebar: var(--navy);
+  --sidebar: var(--tile-deep-bg);
   --sidebar-foreground: var(--slate-on-navy);
-  --sidebar-primary: var(--emerald-bright);
-  --sidebar-primary-foreground: var(--navy);
+  --sidebar-primary: var(--accent-secondary);
+  --sidebar-primary-foreground: var(--tile-deep-bg);
   --sidebar-accent: var(--navy-raised);
-  --sidebar-accent-foreground: oklch(1 0 0);
-  --sidebar-border: oklch(1 0 0 / 12%);
-  --sidebar-ring: var(--emerald-bright);
+  --sidebar-accent-foreground: var(--tile-deep-fg);
+  --sidebar-border: color-mix(in oklab, var(--tile-deep-fg) 14%, transparent);
+  --sidebar-ring: var(--accent-secondary);
 }
 
 @theme inline {
-  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-newsreader), Georgia, serif;
-  --font-serif: var(--font-newsreader), Georgia, serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-sans: var(--s4y-font-sans);
+  --font-heading: var(--s4y-font-sans);
+  --font-serif: var(--s4y-font-serif);
+  --font-mono: var(--s4y-font-mono);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -120,7 +145,14 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  /* Markenfarben als Utilities: bg-navy, text-slate, border-line … */
+  /* CBS Spot- & Deep-Utilities */
+  --color-spot: var(--accent-spot);
+  --color-spot-ink: var(--accent-spot-ink);
+  --color-spot-soft: var(--accent-spot-soft);
+  --color-deep: var(--tile-deep-bg);
+  --color-deep-fg: var(--tile-deep-fg);
+
+  /* Semantische Utilities fuer bestehende Klassen */
   --color-paper: var(--paper);
   --color-surface: var(--surface);
   --color-ink: var(--ink);
@@ -135,6 +167,7 @@
   --color-emerald-deep: var(--emerald-deep);
   --color-emerald-bright: var(--emerald-bright);
   --color-emerald-tint: var(--emerald-tint);
+  --color-emerald-tint-fg: var(--emerald-tint-fg);
   --color-risk-green: var(--risk-green);
   --color-risk-green-tint: var(--risk-green-tint);
   --color-risk-amber: var(--risk-amber);
@@ -143,19 +176,23 @@
   --color-risk-red: var(--risk-red);
   --color-risk-red-tint: var(--risk-red-tint);
 
-  --ease-out-strong: var(--ease-out);
-  --ease-in-out-strong: var(--ease-in-out);
+  --ease-out-strong: var(--ease-standard);
+  --ease-in-out-strong: var(--ease-emphasis);
 
-  --shadow-rest: var(--shadow-rest);
-  --shadow-raised: var(--shadow-raised);
+  --shadow-rest: var(--shadow-xs);
+  --shadow-raised: var(--shadow-md);
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* CBS-Radienleiter (max. 3 Stufen + Kapsel) */
+  --radius-sm: var(--s4y-radius-sm);
+  --radius-md: var(--s4y-radius-md);
+  --radius-lg: var(--s4y-radius-lg);
+  --radius-xl: var(--s4y-radius-lg);
+  --radius-2xl: var(--s4y-radius-xl);
+}
+
+[data-theme="dark"] {
+  --shadow-rest: none;
+  --shadow-raised: 0 0 0 1px var(--border-default);
 }
 
 @layer base {
@@ -164,38 +201,51 @@
   }
   html {
     @apply font-sans;
-    color-scheme: light;
-    scrollbar-color: var(--line-strong) transparent;
+    scroll-padding-top: var(--header-h);
+    scrollbar-color: var(--border-default) transparent;
+    hyphens: auto;
     -webkit-text-size-adjust: 100%;
   }
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: "ss01" 1;
+    margin: 0;
+    line-height: var(--lh-body);
     text-rendering: optimizeLegibility;
   }
   h1,
   h2,
-  h3 {
+  h3,
+  h4,
+  h5,
+  h6 {
+    margin: 0;
+    font-family: var(--font-display);
+    color: var(--text-strong);
     text-wrap: balance;
   }
   p {
+    margin: 0;
     text-wrap: pretty;
   }
+  a {
+    color: inherit;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+  a:hover {
+    text-decoration: none;
+  }
   ::selection {
-    background: var(--emerald-tint);
-    color: var(--ink);
+    background: var(--tile-brand-bg);
+    color: var(--tile-brand-fg);
   }
   input,
   textarea {
-    caret-color: var(--emerald);
+    caret-color: var(--accent-primary);
   }
   :focus-visible {
-    outline: 2px solid var(--emerald);
+    outline: var(--border-width-strong) solid var(--focus-ring);
     outline-offset: 2px;
-  }
-  a {
-    text-underline-offset: 0.2em;
-    text-decoration-thickness: 1px;
   }
   button,
   a,
@@ -206,36 +256,51 @@
 }
 
 /* -------------------------------------------------------------------------
-   Komponenten-Utilities
+   Komponenten-Utilities (CBS Layout, Typo & ruhige Bewegung)
    ------------------------------------------------------------------------- */
 
 @utility wrap {
   width: 100%;
-  max-width: 1200px;
+  max-width: calc(var(--container-content) + 2 * var(--page-margin));
   margin-inline: auto;
-  padding-inline: 1.25rem;
-  @media (width >= 48rem) {
-    padding-inline: 2rem;
-  }
+  padding-inline: max(var(--page-margin), var(--safe-left)) max(var(--page-margin), var(--safe-right));
 }
 
 @utility font-display {
-  font-family: var(--font-newsreader), Georgia, serif;
-  font-optical-sizing: auto;
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-heading);
+  line-height: var(--lh-heading);
+}
+
+@utility font-accent-serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: var(--fw-regular);
+}
+
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  letter-spacing: var(--ls-overline);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+@utility brand-bar {
+  background: var(--brand-gradient) border-box;
 }
 
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }
 
-/* Verlinkte Karte: hebt sich 2px – nur mit echter Maus. */
+/* Verlinkte Karte: hebt sich 2px, nur mit echter Maus. */
 @utility lift {
   transition:
-    transform 200ms var(--ease-out),
-    box-shadow 200ms var(--ease-out),
-    border-color 200ms ease;
+    transform var(--dur-base) var(--ease-standard),
+    box-shadow var(--dur-base) var(--ease-standard),
+    border-color var(--dur-base) ease;
   @media (hover: hover) and (pointer: fine) {
     &:hover {
       transform: translateY(-2px);
@@ -245,13 +310,13 @@
   }
 }
 
-/* Gezeichneter Unterstrich für Textlinks. */
+/* Gezeichneter Unterstrich fuer Textlinks. */
 @utility link-draw {
   background-image: linear-gradient(currentColor, currentColor);
   background-size: 0% 1px;
   background-position: 0 100%;
   background-repeat: no-repeat;
-  transition: background-size 250ms var(--ease-out);
+  transition: background-size var(--dur-base) var(--ease-standard);
   @media (hover: hover) and (pointer: fine) {
     &:hover {
       background-size: 100% 1px;
@@ -259,12 +324,10 @@
   }
 }
 
-/* Hero-Eintritt: einmalig beim Laden, gestaffelt über --i. */
 @keyframes s4y-enter {
   from {
     opacity: 0;
-    transform: translateY(12px);
-    filter: blur(4px);
+    transform: translateY(10px);
   }
 }
 
@@ -275,24 +338,22 @@
 }
 
 @utility enter {
-  animation: s4y-enter 700ms var(--ease-out) both;
-  animation-delay: calc(var(--i, 0) * 70ms);
+  animation: s4y-enter 520ms var(--ease-standard) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
   @media (prefers-reduced-motion: reduce) {
-    animation: s4y-fade 300ms ease both;
+    animation: s4y-fade 240ms ease both;
   }
 }
 
-/* Wizard-Schrittwechsel: kurzer Crossfade, unterbrechbar genug für 200ms. */
 @utility step-in {
-  animation: s4y-enter 260ms var(--ease-out) both;
+  animation: s4y-enter 220ms var(--ease-standard) both;
   @media (prefers-reduced-motion: reduce) {
-    animation: s4y-fade 200ms ease both;
+    animation: s4y-fade 180ms ease both;
   }
 }
 
-/* Tracker-Fortschritt: Transition statt Keyframes → unterbrechbar beim Zustandswechsel. */
 @utility track-fill {
-  transition: transform 700ms var(--ease-in-out);
+  transition: transform 600ms var(--ease-emphasis);
   @starting-style {
     transform: scaleX(0);
   }
@@ -302,7 +363,7 @@
 }
 
 @utility track-fill-y {
-  transition: transform 700ms var(--ease-in-out);
+  transition: transform 600ms var(--ease-emphasis);
   @starting-style {
     transform: scaleY(0);
   }

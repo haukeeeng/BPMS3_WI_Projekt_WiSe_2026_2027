@@ -7,6 +7,7 @@ import { MenuIcon } from "lucide-react"
 
 import { Logo } from "@/components/brand/logo"
 import { CustomerAuthControls } from "@/components/site/customer-auth-controls"
+import { ThemeToggle } from "@/components/site/theme-toggle"
 import {
   Sheet,
   SheetContent,
@@ -34,7 +35,7 @@ export function SiteHeader() {
         <Link
           href="/"
           className="rounded-md outline-none focus-visible:ring-3 focus-visible:ring-emerald-bright/50"
-          aria-label="Secure4You AG – Startseite"
+          aria-label="Secure4You AG, Startseite"
         >
           <Logo />
         </Link>
@@ -69,7 +70,7 @@ export function SiteHeader() {
           <Suspense
             fallback={
               <div
-                className="h-8 w-28 rounded-md bg-navy-raised/70"
+                className="h-8 w-28 rounded-full bg-navy-raised/70"
                 aria-hidden="true"
               />
             }
@@ -77,9 +78,11 @@ export function SiteHeader() {
             <CustomerAuthControls surface="header" />
           </Suspense>
 
+          <ThemeToggle surface="header" />
+
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger
-              className="grid size-10 cursor-pointer place-items-center rounded-lg border border-white/15 text-white transition-[background-color,transform] duration-150 ease-out-strong outline-none hover:bg-white/6 focus-visible:ring-3 focus-visible:ring-emerald-bright/50 active:scale-[0.97] md:hidden"
+              className="grid size-11 cursor-pointer place-items-center rounded-full border border-white/20 text-white transition-[background-color,transform] duration-150 ease-out-strong outline-none hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-emerald-bright/50 active:scale-[0.97] md:hidden"
               aria-label={menuOpen ? "Menü schließen" : "Menü öffnen"}
               aria-expanded={menuOpen}
             >
@@ -124,7 +127,7 @@ export function SiteHeader() {
                 <Suspense
                   fallback={
                     <div
-                      className="h-9 w-full rounded-lg bg-tint"
+                      className="h-11 w-full rounded-full bg-tint"
                       aria-hidden="true"
                     />
                   }
@@ -139,6 +142,7 @@ export function SiteHeader() {
           </Sheet>
         </div>
       </div>
+      <div className="brand-bar h-[3px] w-full" aria-hidden="true" />
     </header>
   )
 }
