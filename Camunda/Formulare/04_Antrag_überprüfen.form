@@ -1,0 +1,163 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.9.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "ffe380b"
+  },
+  "schemaVersion": 19,
+  "id": "Form_mpp9ddo",
+  "components": [
+    {
+      "text": "Antragsprüfung",
+      "type": "text",
+      "layout": {
+        "row": "Row_0ehqa47",
+        "columns": null
+      },
+      "id": "Field_0zwcmpj"
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_1tn4f5a",
+        "columns": null
+      },
+      "id": "Field_1nswyi4"
+    },
+    {
+      "label": "Zu prüfende Antragsdaten",
+      "components": [
+        {
+          "label": "Vorname",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0wm9yzg",
+            "columns": null
+          },
+          "id": "Field_1r4iftg",
+          "key": "vorname",
+          "readonly": true
+        },
+        {
+          "label": "Nachname",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0wm9yzg",
+            "columns": null
+          },
+          "id": "Field_0fa0x9l",
+          "key": "nachname",
+          "readonly": true
+        },
+        {
+          "label": "Anschrift",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0oubqa0",
+            "columns": null
+          },
+          "id": "Field_0co67t1",
+          "key": "anschrift",
+          "readonly": true
+        },
+        {
+          "label": "E-Mail Adresse",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0677bop",
+            "columns": null
+          },
+          "id": "Field_0ypstzl",
+          "key": "email",
+          "readonly": true
+        },
+        {
+          "subtype": "date",
+          "dateLabel": "Date",
+          "type": "datetime",
+          "layout": {
+            "row": "Row_0677bop",
+            "columns": null
+          },
+          "id": "Field_1btj3yv",
+          "key": "geburtsdatum",
+          "readonly": true
+        },
+        {
+          "label": "Zugeordneter Mitarbeiter",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0fm59af",
+            "columns": null
+          },
+          "id": "Field_1a0lahm",
+          "key": "mitarbeiter",
+          "readonly": true
+        },
+        {
+          "label": "Versicherungssparte",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0fm59af",
+            "columns": null
+          },
+          "id": "Field_0h1654q",
+          "key": "sparte",
+          "readonly": true
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_1uc4i4b",
+        "columns": null
+      },
+      "id": "Field_1d15gvu"
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_0rx3oj0",
+        "columns": null
+      },
+      "id": "Field_14klvwi"
+    },
+    {
+      "label": "Prüfergebnis",
+      "components": [
+        {
+          "label": "Antrag vollständig Korrekt?",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_0z1icw7",
+            "columns": null
+          },
+          "id": "Field_0vzyv0f",
+          "key": "antrag_pruefen"
+        },
+        {
+          "label": "Fehlerbeschreibung - Bitte Anmerkungen für den Vertrieb",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0l0jkh4",
+            "columns": null
+          },
+          "id": "Field_04gnbld",
+          "key": "fehlerbeschreibung",
+          "conditional": {
+            "hide": "=antrag_pruefen != false"
+          }
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_1aka50r",
+        "columns": null
+      },
+      "id": "Field_015pzw7"
+    }
+  ],
+  "type": "default"
+}

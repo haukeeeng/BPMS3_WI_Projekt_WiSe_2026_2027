@@ -1,0 +1,121 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.9.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "ffe380b"
+  },
+  "schemaVersion": 19,
+  "id": "Form_mqnseuj",
+  "components": [
+    {
+      "text": "Neukunden-Stammdaten erfassen",
+      "type": "text",
+      "layout": {
+        "row": "Row_1ddypbc",
+        "columns": 15
+      },
+      "id": "Field_0xg1s5x"
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_1chpomu",
+        "columns": null
+      },
+      "id": "Field_1x7o08y"
+    },
+    {
+      "label": "Erfassung Kundenprofil",
+      "components": [
+        {
+          "label": "Vorname",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1gkc8t7",
+            "columns": null
+          },
+          "id": "Field_0yio90k",
+          "key": "vorname"
+        },
+        {
+          "label": "Nachname",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1gkc8t7",
+            "columns": null
+          },
+          "id": "Field_0hz6ffg",
+          "key": "nachname",
+          "readonly": false
+        },
+        {
+          "label": "Anschrift",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_15h31s8",
+            "columns": null
+          },
+          "id": "Field_1857w0e",
+          "key": "anschrift",
+          "validate": {
+            "required": true
+          }
+        },
+        {
+          "label": "Email",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0pzkbj8",
+            "columns": null
+          },
+          "id": "Field_1illug6",
+          "key": "email"
+        },
+        {
+          "subtype": "date",
+          "dateLabel": "Geburtsdatum",
+          "type": "datetime",
+          "layout": {
+            "row": "Row_0pzkbj8",
+            "columns": null
+          },
+          "id": "Field_069mniw",
+          "key": "geburtsdatum"
+        },
+        {
+          "label": "Mitarbeiter",
+          "type": "select",
+          "layout": {
+            "row": "Row_0lwy98n",
+            "columns": null
+          },
+          "id": "Field_1sj4ess",
+          "key": "mitarbeiter",
+          "valuesKey": "mitarbeiterSource",
+          "readonly": true
+        },
+        {
+          "label": "Versicherungssparte",
+          "type": "select",
+          "layout": {
+            "row": "Row_0lwy98n",
+            "columns": null
+          },
+          "id": "Field_0pn13kp",
+          "key": "sparte",
+          "valuesKey": "versicherungssparteSource",
+          "readonly": true
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_0ccza7l",
+        "columns": null
+      },
+      "id": "Field_1s5ye03"
+    }
+  ],
+  "type": "default"
+}

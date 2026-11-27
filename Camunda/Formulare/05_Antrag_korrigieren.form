@@ -1,0 +1,134 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.9.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "ffe380b"
+  },
+  "schemaVersion": 19,
+  "id": "Form_lp4byfc",
+  "components": [
+    {
+      "text": "Antrags-Korrektur",
+      "type": "text",
+      "layout": {
+        "row": "Row_0znvybu",
+        "columns": null
+      },
+      "id": "Field_09di5xs"
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_0za8wd6",
+        "columns": null
+      },
+      "id": "Field_1ogi73k"
+    },
+    {
+      "label": "Fehlerbeschreibung - Bitte Anmerkungen für den Vertrieb",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_0ht3f7i",
+        "columns": null
+      },
+      "id": "Field_04gnbld",
+      "key": "fehlerbeschreibung",
+      "properties": {
+        "key1": "value"
+      },
+      "readonly": true
+    },
+    {
+      "label": "Zu korrigierende Antrags- und Stammdaten",
+      "components": [
+        {
+          "label": "Vorname",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_01oh41d",
+            "columns": null
+          },
+          "id": "Field_1r4iftg",
+          "key": "vorname",
+          "readonly": false
+        },
+        {
+          "label": "Nachname",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_01oh41d",
+            "columns": null
+          },
+          "id": "Field_0fa0x9l",
+          "key": "nachname",
+          "readonly": false
+        },
+        {
+          "label": "Anschrift",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0kijrp7",
+            "columns": null
+          },
+          "id": "Field_0co67t1",
+          "key": "anschrift",
+          "readonly": false
+        },
+        {
+          "label": "E-Mail Adresse",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0sdjk0g",
+            "columns": null
+          },
+          "id": "Field_0ypstzl",
+          "key": "email",
+          "readonly": false
+        },
+        {
+          "subtype": "date",
+          "dateLabel": "Date",
+          "type": "datetime",
+          "layout": {
+            "row": "Row_0sdjk0g",
+            "columns": null
+          },
+          "id": "Field_1btj3yv",
+          "key": "geburtsdatum",
+          "readonly": false
+        },
+        {
+          "label": "Versicherungssparte",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1gjbqak",
+            "columns": null
+          },
+          "id": "Field_0h1654q",
+          "key": "sparte",
+          "readonly": false
+        },
+        {
+          "label": "Zugeordneter Mitarbeiter",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1gjbqak",
+            "columns": null
+          },
+          "id": "Field_1a0lahm",
+          "key": "mitarbeiter",
+          "readonly": true
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_1uc4i4b",
+        "columns": null
+      },
+      "id": "Field_15ie1pb"
+    }
+  ],
+  "type": "default"
+}

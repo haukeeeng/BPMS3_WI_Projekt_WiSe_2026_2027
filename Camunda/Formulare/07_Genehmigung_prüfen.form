@@ -1,0 +1,192 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.9.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "ffe380b"
+  },
+  "schemaVersion": 19,
+  "id": "Form_zhqo3sy",
+  "components": [
+    {
+      "text": "Vertrag genehmigen",
+      "type": "text",
+      "layout": {
+        "row": "Row_0p6v2he",
+        "columns": null
+      },
+      "id": "Field_1sj9es1"
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_1c9rk6k",
+        "columns": null
+      },
+      "id": "Field_0oet72t"
+    },
+    {
+      "label": "Antragsdetails",
+      "components": [
+        {
+          "label": "Vorname",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1uwkrov",
+            "columns": null
+          },
+          "id": "Field_1r4iftg",
+          "key": "vorname",
+          "readonly": true
+        },
+        {
+          "label": "Nachname",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1uwkrov",
+            "columns": null
+          },
+          "id": "Field_0fa0x9l",
+          "key": "nachname",
+          "readonly": true
+        },
+        {
+          "label": "Anschrift",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0mfjx2b",
+            "columns": null
+          },
+          "id": "Field_0co67t1",
+          "key": "anschrift",
+          "readonly": true
+        },
+        {
+          "label": "E-Mail Adresse",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_055x77k",
+            "columns": null
+          },
+          "id": "Field_0ypstzl",
+          "key": "email",
+          "readonly": true
+        },
+        {
+          "subtype": "date",
+          "dateLabel": "Date",
+          "type": "datetime",
+          "layout": {
+            "row": "Row_055x77k",
+            "columns": null
+          },
+          "id": "Field_1btj3yv",
+          "key": "geburtsdatum",
+          "readonly": true
+        },
+        {
+          "label": "Zugeordneter Mitarbeiter",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0idx2al",
+            "columns": null
+          },
+          "id": "Field_1a0lahm",
+          "key": "mitarbeiter",
+          "readonly": true
+        },
+        {
+          "label": "Versicherungssparte",
+          "type": "select",
+          "layout": {
+            "row": "Row_0idx2al",
+            "columns": null
+          },
+          "id": "Field_1fd19ax",
+          "key": "sparte",
+          "readonly": true,
+          "valuesKey": "versicherungssparteSource"
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_015pg4a",
+        "columns": null
+      },
+      "id": "Field_0h29t1x"
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_1xe65v5",
+        "columns": null
+      },
+      "id": "Field_05ekqeh"
+    },
+    {
+      "label": "Entscheidung & Votierung",
+      "components": [
+        {
+          "label": "Text field",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1fr5gwi",
+            "columns": null
+          },
+          "id": "Field_1pjwmzq",
+          "key": "spart3e",
+          "readonly": true
+        },
+        {
+          "label": "Genehmigung erteilen?",
+          "values": [
+            {
+              "label": "Ja",
+              "value": "true"
+            },
+            {
+              "label": "Nein",
+              "value": "false"
+            }
+          ],
+          "type": "radio",
+          "layout": {
+            "row": "Row_1t6bv2q",
+            "columns": null
+          },
+          "id": "Field_0kgpt3p",
+          "key": "genehmigung_erteilt",
+          "validate": {
+            "required": true
+          }
+        },
+        {
+          "label": "Begründung der Ablehnung:",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0v20yxg",
+            "columns": null
+          },
+          "id": "Field_04w7sou",
+          "key": "textfield_wxhxkh",
+          "description": "Bitte geben Sie hier die Begründung an, falls der Vertrag keine Genehmigung erhält.",
+          "conditional": {
+            "hide": "=string(genehmigung_erteilt) = \"true\""
+          },
+          "validate": {
+            "required": true
+          }
+        }
+      ],
+      "showOutline": false,
+      "type": "group",
+      "layout": {
+        "row": "Row_0o8q2me",
+        "columns": null
+      },
+      "id": "Field_0gdlhkq"
+    }
+  ],
+  "type": "default"
+}

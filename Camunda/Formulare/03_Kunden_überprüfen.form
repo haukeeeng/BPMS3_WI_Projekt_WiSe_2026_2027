@@ -1,0 +1,139 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.9.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "ffe380b"
+  },
+  "schemaVersion": 19,
+  "id": "Form_0e7cwu2",
+  "components": [
+    {
+      "text": "Kundenprüfung",
+      "type": "text",
+      "layout": {
+        "row": "Row_1mpz65f",
+        "columns": null
+      },
+      "id": "Field_1hj03bz"
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_1ef90re",
+        "columns": null
+      },
+      "id": "Field_1b42030"
+    },
+    {
+      "label": "Eingereichte Kundenstammdaten",
+      "components": [
+        {
+          "label": "Vorname",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0uj28ww",
+            "columns": null
+          },
+          "id": "Field_1r4iftg",
+          "key": "vorname",
+          "readonly": true
+        },
+        {
+          "label": "Nachname",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0uj28ww",
+            "columns": null
+          },
+          "id": "Field_0fa0x9l",
+          "key": "nachname",
+          "readonly": true
+        },
+        {
+          "label": "Anschrift",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_19bgh0t",
+            "columns": null
+          },
+          "id": "Field_0co67t1",
+          "key": "anschrift",
+          "readonly": true
+        },
+        {
+          "label": "E-Mail Adresse",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_001ogmi",
+            "columns": null
+          },
+          "id": "Field_0ypstzl",
+          "key": "email",
+          "readonly": true
+        },
+        {
+          "subtype": "date",
+          "dateLabel": "Date",
+          "type": "datetime",
+          "layout": {
+            "row": "Row_001ogmi",
+            "columns": null
+          },
+          "id": "Field_1btj3yv",
+          "key": "geburtsdatum",
+          "readonly": true
+        },
+        {
+          "label": "Zugeordneter Mitarbeiter",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0l7r8t2",
+            "columns": null
+          },
+          "id": "Field_1a0lahm",
+          "key": "mitarbeiter",
+          "readonly": true
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_09p7qpw",
+        "columns": null
+      },
+      "id": "Field_0jpc9es"
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_1nybufg",
+        "columns": null
+      },
+      "id": "Field_0xkiswv"
+    },
+    {
+      "label": "Prüferergebnis",
+      "components": [
+        {
+          "label": "Überprüfung erfolgreich?",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_0g1v724",
+            "columns": null
+          },
+          "id": "Field_05t3xk0",
+          "key": "check_kunde"
+        }
+      ],
+      "showOutline": false,
+      "type": "group",
+      "layout": {
+        "row": "Row_132glp2",
+        "columns": null
+      },
+      "id": "Field_0si821n"
+    }
+  ],
+  "type": "default"
+}

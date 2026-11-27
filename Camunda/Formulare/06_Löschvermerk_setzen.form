@@ -1,0 +1,155 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.9.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "ffe380b"
+  },
+  "schemaVersion": 19,
+  "id": "Form_zhysn32",
+  "components": [
+    {
+      "text": "Bestätigung der Kündigung - Nur Nutzen, wenn der Kunde fristgerecht kündigt.",
+      "type": "text",
+      "layout": {
+        "row": "Row_00ecb46",
+        "columns": null
+      },
+      "id": "Field_1uxu9yh"
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_18qknbk",
+        "columns": null
+      },
+      "id": "Field_0zmkzgs"
+    },
+    {
+      "label": "Stammdaten",
+      "components": [
+        {
+          "label": "Vorname",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0ff5tks",
+            "columns": null
+          },
+          "id": "Field_0yio90k",
+          "key": "vorname",
+          "readonly": true
+        },
+        {
+          "label": "Nachname",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0ff5tks",
+            "columns": null
+          },
+          "id": "Field_0hz6ffg",
+          "key": "nachname",
+          "readonly": true
+        },
+        {
+          "label": "Anschrift",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1xgum6o",
+            "columns": null
+          },
+          "id": "Field_1857w0e",
+          "key": "anschrift",
+          "readonly": true
+        },
+        {
+          "label": "Email",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_15e8kcy",
+            "columns": null
+          },
+          "id": "Field_1illug6",
+          "key": "email",
+          "readonly": true
+        },
+        {
+          "subtype": "date",
+          "dateLabel": "Geburtsdatum",
+          "type": "datetime",
+          "layout": {
+            "row": "Row_15e8kcy",
+            "columns": null
+          },
+          "id": "Field_069mniw",
+          "key": "geburtsdatum",
+          "readonly": true
+        },
+        {
+          "label": "Mitarbeiter",
+          "values": [],
+          "type": "select",
+          "layout": {
+            "row": "Row_1iw3u3h",
+            "columns": null
+          },
+          "id": "Field_0ydoopb",
+          "key": "mitarbeiter",
+          "readonly": true
+        },
+        {
+          "label": "Versicherungssparte",
+          "values": [],
+          "type": "select",
+          "layout": {
+            "row": "Row_1iw3u3h",
+            "columns": null
+          },
+          "id": "Field_076dkxx",
+          "key": "sparte",
+          "readonly": true
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_13zzshl",
+        "columns": null
+      },
+      "id": "Field_1skd6y9"
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_057b5mv",
+        "columns": null
+      },
+      "id": "Field_0pto944"
+    },
+    {
+      "label": "Erforderliche Systemaktion",
+      "components": [
+        {
+          "label": "Eingang der Kündigung bestätigen",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_197np43",
+            "columns": null
+          },
+          "id": "Field_0n3isjf",
+          "key": "loeschvermerk",
+          "validate": {
+            "required": true
+          }
+        }
+      ],
+      "showOutline": false,
+      "type": "group",
+      "layout": {
+        "row": "Row_0qbebnd",
+        "columns": null
+      },
+      "id": "Field_0ebjq42"
+    }
+  ],
+  "type": "default"
+}

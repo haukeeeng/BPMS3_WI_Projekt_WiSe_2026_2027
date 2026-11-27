@@ -1,0 +1,145 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.9.0",
+  "exporter": {
+    "name": "Camunda Web Modeler",
+    "version": "ffe380b"
+  },
+  "schemaVersion": 19,
+  "id": "Form_lwg5hat",
+  "components": [
+    {
+      "text": "Kundendaten & Versicherungsdaten erfassen",
+      "type": "text",
+      "layout": {
+        "row": "Row_0xraked",
+        "columns": null
+      },
+      "id": "Field_19fleu2"
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_1qni9kq",
+        "columns": null
+      },
+      "id": "Field_0y6t0yk"
+    },
+    {
+      "label": "Kunden-Stammdaten",
+      "components": [
+        {
+          "label": "Vorname",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1oqd9q0",
+            "columns": null
+          },
+          "id": "Field_0yio90k",
+          "key": "vorname",
+          "appearance": { },
+          "validate": {
+            "required": true
+          }
+        },
+        {
+          "label": "Nachname",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1oqd9q0",
+            "columns": null
+          },
+          "id": "Field_0hz6ffg",
+          "key": "nachname",
+          "validate": {
+            "required": true
+          }
+        },
+        {
+          "subtype": "date",
+          "dateLabel": "Geburtsdatum",
+          "type": "datetime",
+          "layout": {
+            "row": "Row_0gztlqc",
+            "columns": null
+          },
+          "id": "Field_069mniw",
+          "key": "geburtsdatum",
+          "validate": {
+            "required": true
+          }
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_14ndoiz",
+        "columns": null
+      },
+      "id": "Field_1ctv7bj"
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_18l979d",
+        "columns": null
+      },
+      "id": "Field_0aoc6wz"
+    },
+    {
+      "label": "Vertragsdetails",
+      "components": [
+        {
+          "label": "Versicherungssparte",
+          "type": "select",
+          "layout": {
+            "row": "Row_16twf26",
+            "columns": null
+          },
+          "id": "Field_076dkxx",
+          "key": "sparte",
+          "valuesKey": "versicherungssparteSource",
+          "validate": {
+            "required": true
+          }
+        },
+        {
+          "label": "Mitarbeiter",
+          "type": "select",
+          "layout": {
+            "row": "Row_16twf26",
+            "columns": null
+          },
+          "id": "Field_0ydoopb",
+          "key": "mitarbeiter",
+          "valuesKey": "mitarbeiterSource",
+          "validate": {
+            "required": true
+          }
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_1t81xgv",
+        "columns": null
+      },
+      "id": "Field_0v0xio9",
+      "properties": { }
+    },
+    {
+      "label": "Alle Einträge löschen",
+      "action": "reset",
+      "type": "button",
+      "layout": {
+        "row": "Row_124ii72",
+        "columns": 14
+      },
+      "id": "Field_0ddhl3v",
+      "properties": {
+        "allowSubmit": "true"
+      }
+    }
+  ],
+  "type": "default"
+}
