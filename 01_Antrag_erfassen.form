@@ -1,0 +1,435 @@
+{
+  "components": [
+    {
+      "text": "Kundendaten & Versicherungsdaten erfassen",
+      "type": "text",
+      "layout": {
+        "row": "Row_0xraked",
+        "columns": null
+      },
+      "id": "Field_19fleu2"
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_1qni9kq",
+        "columns": null
+      },
+      "id": "Field_0y6t0yk"
+    },
+    {
+      "label": "Kunden-Stammdaten",
+      "components": [
+        {
+          "label": "Vorname",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1oqd9q0",
+            "columns": null
+          },
+          "id": "Field_0yio90k",
+          "key": "vorname",
+          "appearance": {},
+          "validate": {
+            "required": true
+          }
+        },
+        {
+          "label": "Nachname",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1oqd9q0",
+            "columns": null
+          },
+          "id": "Field_0hz6ffg",
+          "key": "nachname",
+          "validate": {
+            "required": true
+          }
+        },
+        {
+          "label": "Bestandskunde",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_0gztlqc",
+            "columns": null
+          },
+          "id": "Field_1hcs55h",
+          "key": "bestandskunde"
+        },
+        {
+          "label": "Kundennummer",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0gztlqc",
+            "columns": null
+          },
+          "id": "Field_16x7uu1",
+          "key": "kundennummer",
+          "conditional": {
+            "hide": "= bestandskunde != true"
+          }
+        },
+        {
+          "label": "Email Adresse",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0gztlqc",
+            "columns": null
+          },
+          "id": "Field_1oiupes",
+          "key": "email"
+        },
+        {
+          "subtype": "date",
+          "dateLabel": "Geburtsdatum",
+          "type": "datetime",
+          "layout": {
+            "row": "Row_0gztlqc",
+            "columns": null
+          },
+          "id": "Field_069mniw",
+          "key": "geburtsdatum",
+          "validate": {
+            "required": true
+          }
+        },
+        {
+          "label": "Straße",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_09f3l58",
+            "columns": null
+          },
+          "id": "Field_0g08ysh",
+          "key": "strasse"
+        },
+        {
+          "label": "Telefonnummer",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_09f3l58",
+            "columns": null
+          },
+          "id": "Field_01zsact",
+          "key": "telefonnummer"
+        },
+        {
+          "label": "PLZ",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_078o9q7",
+            "columns": null
+          },
+          "id": "Field_0u1pf89",
+          "key": "plz"
+        },
+        {
+          "label": "Hausnumer",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_078o9q7",
+            "columns": null
+          },
+          "id": "Field_0rjqnbr",
+          "key": "hausnummer"
+        },
+        {
+          "label": "Ort",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1wf9c02",
+            "columns": null
+          },
+          "id": "Field_1vpkg92",
+          "key": "ort"
+        },
+        {
+          "label": "Berufsgruppe",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0rgwk9y",
+            "columns": null
+          },
+          "id": "Field_0hdxvf2",
+          "key": "berufsgruppe"
+        },
+        {
+          "label": "Iban",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1otmmtn",
+            "columns": null
+          },
+          "id": "Field_14klxv5",
+          "key": "iban"
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_14ndoiz",
+        "columns": null
+      },
+      "id": "Field_1ctv7bj"
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_18l979d",
+        "columns": null
+      },
+      "id": "Field_0aoc6wz"
+    },
+    {
+      "label": "Vertragsdetails",
+      "components": [
+        {
+          "label": "Versicherungssparte",
+          "type": "select",
+          "layout": {
+            "row": "Row_16twf26",
+            "columns": null
+          },
+          "id": "Field_076dkxx",
+          "key": "sparte",
+          "validate": {
+            "required": true
+          },
+          "values": [
+            {
+              "label": "Gesundheit",
+              "value": "Gesundheit"
+            }
+          ]
+        },
+        {
+          "label": "Tarif",
+          "values": [
+            {
+              "label": "Zahnzusatz",
+              "value": "Zahnzusatz"
+            },
+            {
+              "label": "Pflegezusatz",
+              "value": "Pflegezusatz"
+            }
+          ],
+          "type": "select",
+          "layout": {
+            "row": "Row_16twf26",
+            "columns": null
+          },
+          "id": "Field_0m9igce",
+          "key": "tarifName",
+          "properties": {}
+        },
+        {
+          "label": "Tarifvariante",
+          "values": [
+            {
+              "label": "Basis",
+              "value": "Basis"
+            },
+            {
+              "label": "Komfort",
+              "value": "Komfort"
+            },
+            {
+              "label": "Premium",
+              "value": "Premium"
+            }
+          ],
+          "type": "select",
+          "layout": {
+            "row": "Row_16twf26",
+            "columns": null
+          },
+          "id": "Field_14sdlzx",
+          "key": "tarifvariante"
+        },
+        {
+          "label": "Mitarbeiter",
+          "type": "select",
+          "layout": {
+            "row": "Row_16twf26",
+            "columns": null
+          },
+          "id": "Field_0ydoopb",
+          "key": "mitarbeiter",
+          "valuesKey": "mitarbeiterSource",
+          "validate": {
+            "required": true
+          }
+        },
+        {
+          "label": "Zahlungsweise",
+          "values": [
+            {
+              "label": "Monatlich",
+              "value": "MONATLICH"
+            },
+            {
+              "label": "Vierteljährlich",
+              "value": "VIERTELJAEHRLICH"
+            },
+            {
+              "label": "Jährlich",
+              "value": "JAEHRLICH"
+            }
+          ],
+          "type": "select",
+          "layout": {
+            "row": "Row_125l6yf",
+            "columns": null
+          },
+          "id": "Field_0k29690",
+          "key": "zahlungsweise"
+        },
+        {
+          "label": "Selbstbeteiligung",
+          "type": "number",
+          "layout": {
+            "row": "Row_125l6yf",
+            "columns": null
+          },
+          "id": "Field_16kc2lg",
+          "key": "selbstbeteiligung",
+          "decimalDigits": 2,
+          "increment": "1",
+          "validate": {
+            "required": true,
+            "min": "0"
+          }
+        },
+        {
+          "subtype": "date",
+          "dateLabel": "Versicherungsbeginn",
+          "type": "datetime",
+          "layout": {
+            "row": "Row_045znpl",
+            "columns": null
+          },
+          "id": "Field_1m1vsjm",
+          "key": "versicherungsbeginn"
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_1t81xgv",
+        "columns": null
+      },
+      "id": "Field_0v0xio9",
+      "properties": {}
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_0sdrt2l",
+        "columns": null
+      },
+      "id": "Field_1txqz60"
+    },
+    {
+      "label": "Gesundheitsangaben",
+      "components": [
+        {
+          "label": "Körpergröße",
+          "type": "number",
+          "layout": {
+            "row": "Row_1sd6xq3",
+            "columns": null
+          },
+          "id": "Field_13o7pyo",
+          "key": "koerpergroesseCm",
+          "decimalDigits": 0,
+          "increment": "1",
+          "validate": {
+            "required": true,
+            "min": "0"
+          }
+        },
+        {
+          "label": "Raucher",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_1sd6xq3",
+            "columns": null
+          },
+          "id": "Field_1njxym4",
+          "key": "raucher"
+        },
+        {
+          "label": "Körpergewicht",
+          "type": "number",
+          "layout": {
+            "row": "Row_1sd6xq3",
+            "columns": null
+          },
+          "id": "Field_0ffuav6",
+          "key": "koerpergewichtKg",
+          "decimalDigits": 1,
+          "increment": "0.5",
+          "validate": {
+            "required": true,
+            "min": "0"
+          }
+        },
+        {
+          "label": "Vorerkrankungen vorhanden?",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_0getx1z",
+            "columns": null
+          },
+          "id": "Field_0iwswpv",
+          "key": "vorerkrankungen"
+        },
+        {
+          "label": "Details zu Vorerkrankungen",
+          "type": "textarea",
+          "layout": {
+            "row": "Row_0getx1z",
+            "columns": null
+          },
+          "id": "Field_1firbx7",
+          "key": "vorerkrankungenDetails",
+          "conditional": {
+            "hide": "=vorerkrankungen != true"
+          }
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_0369c2w",
+        "columns": null
+      },
+      "id": "Field_0ni1n4a"
+    },
+    {
+      "label": "Alle Einträge löschen",
+      "action": "reset",
+      "type": "button",
+      "layout": {
+        "row": "Row_124ii72",
+        "columns": 14
+      },
+      "id": "Field_0ddhl3v",
+      "properties": {
+        "allowSubmit": "true",
+        "key2": "value"
+      }
+    }
+  ],
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.52.0"
+  },
+  "schemaVersion": 19,
+  "id": "Form_lwg5hat",
+  "type": "default"
+}
