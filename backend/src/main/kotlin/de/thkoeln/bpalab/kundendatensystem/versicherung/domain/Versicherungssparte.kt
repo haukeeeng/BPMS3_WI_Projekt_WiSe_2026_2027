@@ -38,8 +38,14 @@ class Versicherungssparte {
     @Column
     var genehmigungspflichtig: Boolean? = null
 
+    @Column
+    var gesundheitspruefungErforderlich: Boolean? = null
+
+    /*
     @OneToMany(mappedBy = "vertragssparte")
     var vertraege = mutableSetOf<Vertrag>()
+
+     */
 
     @OneToOne(
         mappedBy = "vertragssparte",

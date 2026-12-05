@@ -9,13 +9,18 @@ class VertragDTO {
 
     var status: VertragsStatus? = null
 
+    var zahlungsweise: Zahlungsweise? = null
+
     @NotNull
     var kundennummer: String? = null
 
-    @NotNull
-    var vertragssparte: Long? = null
+    var tarifID: Long? = null
+
+    var tarifName: String? = null
 
     var versicherungssparteName: String? = null
 
     var versicherungssparteGenehmigungPflicht: Boolean? = false
+
+    var gesundheitspruefungserforderlich: Boolean? = false
 }

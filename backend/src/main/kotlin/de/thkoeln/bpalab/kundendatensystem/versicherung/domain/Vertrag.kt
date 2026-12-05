@@ -1,6 +1,7 @@
 package de.thkoeln.bpalab.kundendatensystem.versicherung.domain
 
 import de.thkoeln.bpalab.kundendatensystem.versicherung.model.VertragsStatus
+import de.thkoeln.bpalab.kundendatensystem.versicherung.model.Zahlungsweise
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
@@ -38,6 +39,10 @@ class Vertrag {
     @Enumerated(EnumType.STRING)
     var status: VertragsStatus? = null
 
+    @Column
+    @Enumerated(EnumType.STRING)
+    var zahlungsweise: Zahlungsweise? = null
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
         name = "kundennummer_id",
@@ -47,9 +52,17 @@ class Vertrag {
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(
-        name = "vertragssparte_id",
-        nullable = false
+        name = "tarif_id"
     )
-    var vertragssparte: Versicherungssparte? = null
+    var tarif: Tarif? = null
 
+    /*
+   @ManyToOne(fetch = FetchType.EAGER)
+   @JoinColumn(
+       name = "vertragssparte_id",
+       nullable = false
+   )
+   var vertragssparte: Versicherungssparte? = null
+   */
 }
+

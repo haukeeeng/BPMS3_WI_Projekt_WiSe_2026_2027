@@ -19,7 +19,27 @@ class KundeDTO(var kundennummer: String? = null)
     @Size(max = 255)
     var anschrift: String? = null
 
+    @Size(max = 255)
+    var strasse: String? = null
+
+    @Size(max = 50)
+    var hausnummer: String? = null
+
+    @Size(max = 15)
+    var plz: String? = null
+
+    @Size(max = 255)
+    var ort: String? = null
+
     var loeschvermerk: Boolean? = false
+
+    var bonitaetsScore: Int? = null
+
+    @Size(max = 255)
+    var berufsgruppe: String? = null
+
+    @Size(max = 34)
+    var iban: String? = null
 
     @Email(message = "Must be a valid email")
     var email: String? = null

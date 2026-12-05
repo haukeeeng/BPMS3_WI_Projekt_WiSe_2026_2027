@@ -5,6 +5,7 @@ enum class VertragsStatus {
 
     IN_PRUEFUNG,
     DEAKTIVIERT,
-    AKTIVIERT
+    AKTIVIERT,
+    ABGELEHNT
 
 }

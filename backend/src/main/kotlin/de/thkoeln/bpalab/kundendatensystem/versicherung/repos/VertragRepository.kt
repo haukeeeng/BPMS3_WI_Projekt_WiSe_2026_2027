@@ -8,6 +8,4 @@ interface VertragRepository : JpaRepository<Vertrag, Long> {
 
     fun findFirstByKundennummerKundennummer(kundennummer: String): Vertrag?
 
-    fun findFirstByVertragssparteId(id: Long): Vertrag?
-
 }
