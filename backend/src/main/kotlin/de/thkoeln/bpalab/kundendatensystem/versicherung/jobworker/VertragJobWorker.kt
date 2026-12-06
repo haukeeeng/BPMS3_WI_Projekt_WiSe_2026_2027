@@ -4,6 +4,7 @@ import de.thkoeln.bpalab.kundendatensystem.versicherung.model.VertragDTO
 import de.thkoeln.bpalab.kundendatensystem.versicherung.model.VertragsStatus
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.MitarbeiterService
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.VersicherungssparteService
+import de.thkoeln.bpalab.kundendatensystem.versicherung.model.Zahlungsweise
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.VertragService
 import io.camunda.client.CamundaClient
 import io.camunda.client.api.response.ActivatedJob
@@ -21,8 +22,9 @@ class VertragJobWorker(val camundaClient: CamundaClient,
                       val versicherungssparteService: VersicherungssparteService,
                      @Value("\${jobworker.createVertragJobType}") val jobCreateVertragName: String,
                      @Value("\${jobworker.getAllVersicherungssparteJobType}") val jobAllVersicherungsssparteName: String,
-                       @Value("\${jobworker.updateVertragsstatusJobType}") val jobUpdateVertragsstatusName: String
 
+                       //Neuer Job Worker Vertrag Update
+                       @Value("\${jobworker.updateVertragsstatusJobType}") val jobUpdateVertragsstatusName: String
 ) {
     val logger = LoggerFactory.getLogger(MitarbeiterJobWorker::class.java)
     init {
@@ -51,6 +53,7 @@ class VertragJobWorker(val camundaClient: CamundaClient,
             .timeout(Duration.ofSeconds(10).toMillis())
             .open()
         logger.info("Worker <{}> opened", jobUpdateVertragsstatusName)
+
     }
 }
 
@@ -94,11 +97,39 @@ class CreateVertragJobHandler(val vertragService: VertragService
         var variablesOut = job.variablesAsMap
 
         var vertragDTO = VertragDTO()
+
         vertragDTO.kundennummer = variablesOut.getOrDefault("kundennummer", "").toString()
+
+        val tarifRaw = (variablesOut["tarifID"] ?: variablesOut["tarifId"] ?: variablesOut["tarif"])
+            ?.toString()?.trim()
+        if (!tarifRaw.isNullOrEmpty()) {
+            vertragDTO.tarifID = tarifRaw.toLongOrNull()
+        }
+        /*
         vertragDTO.vertragssparte = Long.valueOf(
                                 variablesOut.getOrDefault("sparte", "")
                                     .toString())
-        vertragDTO.status = VertragsStatus.IN_PRUEFUNG
+
+         */
+
+        // Zahlungsweise optional aus Prozessvariable "zahlungsweise" übernehmen
+        val zahlungsweiseRaw = variablesOut["zahlungsweise"]?.toString()?.trim()?.uppercase()
+        if (!zahlungsweiseRaw.isNullOrEmpty()) {
+            vertragDTO.zahlungsweise = runCatching { Zahlungsweise.valueOf(zahlungsweiseRaw) }
+                .getOrNull()
+        }
+
+        //vertragDTO.status = VertragsStatus.IN_PRUEFUNG
+
+        if (variablesOut.containsKey("Vertrag")) {
+            val bestehenderVertrag = variablesOut.get("Vertrag") as? Map<*, *>
+            if (bestehenderVertrag != null && bestehenderVertrag.containsKey("id")) {
+                vertragDTO.id = Long.valueOf(bestehenderVertrag.get("id").toString())
+            }
+        }
+
+        val statusInput = variablesOut.getOrDefault("vertragsstatus", "IN_PRUEFUNG").toString()
+        vertragDTO.status = VertragsStatus.valueOf(statusInput)
 
         val vertragId = vertragService.create(vertragDTO)
         vertragDTO = vertragService.get(vertragId)

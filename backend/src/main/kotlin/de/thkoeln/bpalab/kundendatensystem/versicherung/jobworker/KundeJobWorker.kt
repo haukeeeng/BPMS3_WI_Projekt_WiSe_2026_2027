@@ -112,12 +112,51 @@ class CreateKundeJobHandler(val kundeService: KundeService
         logger.info("Variables In {}", job.variables)
         var variablesOut = job.variablesAsMap // copy variables
         var kundeDTO = KundeDTO(null)
+
+
+
+        if (variablesOut.containsKey("kundennummerBackup") && variablesOut.get("kundennummerBackup") != null) {
+            kundeDTO.kundennummer = variablesOut.get("kundennummerBackup").toString()
+        } else if (variablesOut.containsKey("Kunde")) {
+            val bestehenderKunde = variablesOut.get("Kunde") as? Map<*, *>
+            if (bestehenderKunde != null && bestehenderKunde.containsKey("kundennummer")) {
+                kundeDTO.kundennummer = bestehenderKunde.get("kundennummer").toString()
+            }
+        } else if (variablesOut.containsKey("kundennummer")) {
+            kundeDTO.kundennummer = variablesOut.get("kundennummer").toString()
+        }
+
+        val loeschvermerkInput = variablesOut.getOrDefault("loeschvermerk", false)
+        if (loeschvermerkInput is Boolean) {
+            kundeDTO.loeschvermerk = loeschvermerkInput
+        } else {
+            kundeDTO.loeschvermerk = java.lang.Boolean.parseBoolean(loeschvermerkInput.toString())
+        }
+
+
+        // Kundenstammdaten
         kundeDTO.vorname = variablesOut.getOrDefault("vorname", "").toString()
         kundeDTO.nachname = variablesOut.getOrDefault("nachname", "").toString()
-        kundeDTO.anschrift = variablesOut.getOrDefault("anschrift", "").toString()
         kundeDTO.geburtsdatum = variablesOut.getOrDefault("geburtsdatum", "").toString()
         kundeDTO.email = variablesOut.getOrDefault("email", "").toString()
         kundeDTO.vertriebsmitarbeiter = Long.valueOf(variablesOut.get("mitarbeiter").toString())
+
+        // Anschrift Informationen
+        kundeDTO.strasse = variablesOut.getOrDefault("strasse", "").toString()
+        kundeDTO.hausnummer = variablesOut.getOrDefault("hausnummer", "").toString()
+        kundeDTO.plz = variablesOut.getOrDefault("plz", "").toString()
+        kundeDTO.ort = variablesOut.getOrDefault("ort", "").toString()
+        kundeDTO.anschrift = variablesOut.getOrDefault("anschrift", "").toString()
+
+        //
+        kundeDTO.berufsgruppe = variablesOut.getOrDefault("berufsgruppe", "").toString()
+        kundeDTO.iban = variablesOut.getOrDefault("iban", "").toString()
+
+        val boniRaw = variablesOut["bonitaetsScore"]?.toString()?.trim()
+        kundeDTO.bonitaetsScore = if (!boniRaw.isNullOrEmpty()) boniRaw.toIntOrNull() else null
+
+
+
         val kundennumer = kundeService.create(kundeDTO)
         kundeDTO = kundeService.get(kundennumer)
         variablesOut.put("Kunde", kundeDTO)
@@ -184,6 +223,10 @@ class FindKundeJobHandler(val kundeService: KundeService
 
     }
 }
+
+// =========================================================================
+// NEUER HANDLER: Aktualisiert NUR den Löschvermerk eines bestehenden Kunden
+// =========================================================================
 class UpdateKundeLoeschvermerkJobHandler(val kundeService: KundeService) : JobHandler {
     val logger = LoggerFactory.getLogger(UpdateKundeLoeschvermerkJobHandler::class.java)
 

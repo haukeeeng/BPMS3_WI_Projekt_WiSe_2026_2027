@@ -1,10 +1,12 @@
 package de.thkoeln.bpalab.kundendatensystem.versicherung.service
 
+import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Versicherungssparte
 import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Vertrag
 import de.thkoeln.bpalab.kundendatensystem.versicherung.events.BeforeDeleteKunde
 import de.thkoeln.bpalab.kundendatensystem.versicherung.events.BeforeDeleteVersicherungssparte
 import de.thkoeln.bpalab.kundendatensystem.versicherung.model.VertragDTO
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.KundeRepository
+import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.TarifRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VersicherungssparteRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VertragRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.util.CustomCollectors
@@ -19,7 +21,8 @@ import org.springframework.stereotype.Service
 class VertragService(
     private val vertragRepository: VertragRepository,
     private val kundeRepository: KundeRepository,
-    private val versicherungssparteRepository: VersicherungssparteRepository
+    private val versicherungssparteRepository: VersicherungssparteRepository,
+    private val tarifRepository: TarifRepository
 ) {
 
     fun findAll(): List<VertragDTO> {
@@ -54,15 +57,29 @@ class VertragService(
         vertragDTO.id = vertrag.id
         vertragDTO.status = vertrag.status
         vertragDTO.kundennummer = vertrag.kundennummer?.kundennummer
+        vertragDTO.zahlungsweise = vertrag.zahlungsweise
+        vertragDTO.tarifID = vertrag.tarif?.id
+        vertragDTO.tarifName = vertrag.tarif?.tarifName
+
+        val versicherungssparte = vertrag.tarif?.versicherungssparte
+        vertragDTO.versicherungssparteName = versicherungssparte?.name
+        vertragDTO.versicherungssparteGenehmigungPflicht = versicherungssparte?.genehmigungspflichtig
+        vertragDTO.gesundheitspruefungserforderlich = versicherungssparte?.gesundheitspruefungErforderlich
+
+        /*
         vertragDTO.vertragssparte = vertrag.vertragssparte?.id
         val versicherungssparte = versicherungssparteRepository
             .findById(vertragDTO.vertragssparte!!)
             .get()
         vertragDTO.versicherungssparteName = versicherungssparte.name
         vertragDTO.versicherungssparteGenehmigungPflicht = versicherungssparte.genehmigungspflichtig
+         */
+
         return vertragDTO
     }
 
+    //Alt mapToEntity:
+    /*
     private fun mapToEntity(vertragDTO: VertragDTO, vertrag: Vertrag): Vertrag {
         vertrag.status = vertragDTO.status
         val kundennummer = if (vertragDTO.kundennummer == null) null else
@@ -76,6 +93,28 @@ class VertragService(
         return vertrag
     }
 
+     */
+
+
+
+    //NEU mapToEntity:
+
+    private fun mapToEntity(vertragDTO: VertragDTO, vertrag: Vertrag): Vertrag {
+        vertrag.status = vertragDTO.status
+        vertrag.zahlungsweise = vertragDTO.zahlungsweise
+        val kundennummer = if (vertragDTO.kundennummer == null) null else
+            kundeRepository.findById(vertragDTO.kundennummer!!)
+                .orElseThrow { NotFoundException("kundennummer not found") }
+        vertrag.kundennummer = kundennummer
+
+        val tarif = if (vertragDTO.tarifID == null) null else
+            tarifRepository.findById(vertragDTO.tarifID!!)
+                .orElseThrow { NotFoundException("tarif not found") }
+        vertrag.tarif = tarif
+        return vertrag
+    }
+
+
     @EventListener(BeforeDeleteKunde::class)
     fun on(event: BeforeDeleteKunde) {
         val referencedException = ReferencedException()
@@ -88,10 +127,13 @@ class VertragService(
         }
     }
 
+
+
     fun getVertragValues(): Map<Long, Long> = vertragRepository.findAll(Sort.by("id"))
         .stream()
         .collect(CustomCollectors.toSortedMap(Vertrag::id, Vertrag::id))
 
+    /*
     @EventListener(BeforeDeleteVersicherungssparte::class)
     fun on(event: BeforeDeleteVersicherungssparte) {
         val referencedException = ReferencedException()
@@ -102,5 +144,7 @@ class VertragService(
             throw referencedException
         }
     }
+
+     */
 
 }

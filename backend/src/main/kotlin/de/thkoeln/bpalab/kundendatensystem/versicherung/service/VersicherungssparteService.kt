@@ -58,6 +58,7 @@ class VersicherungssparteService(
         versicherungssparteDTO.name = versicherungssparte.name
         versicherungssparteDTO.genehmigungspflichtig = versicherungssparte.genehmigungspflichtig
         versicherungssparteDTO.verantwortlich = versicherungssparte.verantwortlich?.id
+        versicherungssparteDTO.gesundheitspruefungErforderlich = versicherungssparte.gesundheitspruefungErforderlich
         return versicherungssparteDTO
     }
 
@@ -65,6 +66,7 @@ class VersicherungssparteService(
             versicherungssparte: Versicherungssparte): Versicherungssparte {
         versicherungssparte.name = versicherungssparteDTO.name
         versicherungssparte.genehmigungspflichtig = versicherungssparteDTO.genehmigungspflichtig
+        versicherungssparte.gesundheitspruefungErforderlich = versicherungssparteDTO.gesundheitspruefungErforderlich
         val verantwortlich = if (versicherungssparteDTO.verantwortlich == null) null else
                 mitarbeiterRepository.findById(versicherungssparteDTO.verantwortlich!!)
                 .orElseThrow { NotFoundException("verantwortlich not found") }
