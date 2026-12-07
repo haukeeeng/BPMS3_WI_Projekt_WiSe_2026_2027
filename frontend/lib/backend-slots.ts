@@ -22,6 +22,8 @@ export const DEMO_CUSTOMER = {
   weightKg: "64",
 } as const
 
+export const RECENT_INSTANCES_STORAGE_KEY = "s4y-recent-instances"
+
 export const BACKEND_SLOTS = {
   baseUrl:
     process.env.NEXT_PUBLIC_API_URL ??
@@ -29,9 +31,11 @@ export const BACKEND_SLOTS = {
     "http://localhost:9090",
   displayHost: "localhost:9090",
   startAntragPath: "/api/antrag/start",
+  statusPath: "/api/antrag/status",
+  contractsPath: "/api/antrag/vertraege",
   endpoints: {
     createApplication: "POST /api/antrag/start",
-    listOwnProcesses: "GET /api/customers/me/processes",
+    listOwnProcesses: "GET /api/antrag/vertraege",
     revokeProcess: "POST /api/processes/{processInstanceKey}/revoke",
   },
 } as const

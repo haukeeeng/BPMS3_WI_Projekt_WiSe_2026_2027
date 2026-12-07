@@ -1,6 +1,7 @@
 package de.thkoeln.bpalab.kundendatensystem.versicherung.model
 
 import jakarta.validation.constraints.NotNull
+import java.math.BigDecimal
 
 
 class VertragDTO {
@@ -23,4 +24,12 @@ class VertragDTO {
     var versicherungssparteGenehmigungPflicht: Boolean? = false
 
     var gesundheitspruefungserforderlich: Boolean? = false
+
+    var processInstanceKey: Long? = null
+
+    var tarifvariante: String? = null
+
+    var grundpraemieMonatlich: BigDecimal? = null
+
+    var deckungssumme: BigDecimal? = null
 }

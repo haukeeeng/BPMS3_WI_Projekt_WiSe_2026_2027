@@ -20,7 +20,7 @@
                             <th scope="col">[[#{vertrag.id.label}]]</th>
                             <th scope="col">[[#{vertrag.status.label}]]</th>
                             <th scope="col">[[#{vertrag.kundennummer.label}]]</th>
-                            <th scope="col">[[#{vertrag.vertragssparte.label}]]</th>
+                            <th scope="col">Tarif / Sparte</th>
                             <th><!-- --></th>
                         </tr>
                     </thead>
@@ -29,7 +29,7 @@
                             <td>[[${vertrag.id}]]</td>
                             <td>[[${vertrag.status}]]</td>
                             <td>[[${vertrag.kundennummer}]]</td>
-                            <td>[[${vertrag.vertragssparte}]]</td>
+                            <td>[[${vertrag.tarifName}]] ([[${vertrag.versicherungssparteName}]])</td>
                             <td>
                                 <div class="float-end text-nowrap">
                                     <a th:href="@{/vertrags/edit/{id}(id=${vertrag.id})}" class="btn btn-sm btn-secondary">[[#{vertrag.list.edit}]]</a>

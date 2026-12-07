@@ -60,6 +60,10 @@ class VertragService(
         vertragDTO.zahlungsweise = vertrag.zahlungsweise
         vertragDTO.tarifID = vertrag.tarif?.id
         vertragDTO.tarifName = vertrag.tarif?.tarifName
+        vertragDTO.tarifvariante = vertrag.tarif?.tarifvariante
+        vertragDTO.grundpraemieMonatlich = vertrag.tarif?.grundpraemieMonatlich
+        vertragDTO.deckungssumme = vertrag.tarif?.deckungssumme
+        vertragDTO.processInstanceKey = vertrag.processInstanceKey
 
         val versicherungssparte = vertrag.tarif?.versicherungssparte
         vertragDTO.versicherungssparteName = versicherungssparte?.name
@@ -102,6 +106,9 @@ class VertragService(
     private fun mapToEntity(vertragDTO: VertragDTO, vertrag: Vertrag): Vertrag {
         vertrag.status = vertragDTO.status
         vertrag.zahlungsweise = vertragDTO.zahlungsweise
+        if (vertragDTO.processInstanceKey != null) {
+            vertrag.processInstanceKey = vertragDTO.processInstanceKey
+        }
         val kundennummer = if (vertragDTO.kundennummer == null) null else
             kundeRepository.findById(vertragDTO.kundennummer!!)
                 .orElseThrow { NotFoundException("kundennummer not found") }

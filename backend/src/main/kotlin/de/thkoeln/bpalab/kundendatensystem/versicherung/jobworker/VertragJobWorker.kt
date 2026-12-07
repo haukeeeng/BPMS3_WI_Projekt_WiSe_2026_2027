@@ -98,6 +98,7 @@ class CreateVertragJobHandler(val vertragService: VertragService
 
         var vertragDTO = VertragDTO()
 
+        vertragDTO.processInstanceKey = job.processInstanceKey
         vertragDTO.kundennummer = variablesOut.getOrDefault("kundennummer", "").toString()
 
         val tarifRaw = (variablesOut["tarifID"] ?: variablesOut["tarifId"] ?: variablesOut["tarif"])

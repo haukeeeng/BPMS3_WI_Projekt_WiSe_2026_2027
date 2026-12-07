@@ -2,18 +2,33 @@ package de.thkoeln.bpalab.kundendatensystem.versicherung.api
 
 import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Tarif
 import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Versicherungssparte
+import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Vertrag
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.TarifRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VersicherungssparteRepository
+import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VertragRepository
 import io.camunda.client.CamundaClient
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.boot.json.JsonParserFactory
+import org.springframework.data.domain.Sort
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.*
+import java.math.BigDecimal
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.nio.charset.StandardCharsets
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.Period
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
+import java.util.Base64
+import java.util.concurrent.ConcurrentHashMap
 
 class AntragRequest {
     var vorname: String? = null
@@ -67,6 +82,64 @@ data class AntragErrorResponse(
     val message: String = error
 )
 
+data class AntragLiveStatusResponse(
+    val processInstanceKey: Long,
+    val processState: String,
+    val hasIncident: Boolean = false,
+    val startDate: String? = null,
+    val endDate: String? = null,
+    val vertragsId: Long? = null,
+    val vertragsstatus: String,
+    val kundennummer: String? = null,
+    val vorname: String? = null,
+    val nachname: String? = null,
+    val email: String? = null,
+    val sparteName: String? = null,
+    val tarifId: Long? = null,
+    val tarifName: String? = null,
+    val tarifvariante: String? = null,
+    val grundpraemieMonatlich: BigDecimal? = null,
+    val deckungssumme: BigDecimal? = null,
+    val zahlungsweise: String? = null
+)
+
+data class VertragUebersichtItem(
+    val vertragsId: Long,
+    val processInstanceKey: Long? = null,
+    val vertragsstatus: String,
+    val kundennummer: String? = null,
+    val vorname: String? = null,
+    val nachname: String? = null,
+    val email: String? = null,
+    val sparteName: String? = null,
+    val tarifName: String? = null,
+    val tarifvariante: String? = null,
+    val grundpraemieMonatlich: BigDecimal? = null,
+    val deckungssumme: BigDecimal? = null,
+    val zahlungsweise: String? = null
+)
+
+private data class PendingAntragSnapshot(
+    val vorname: String,
+    val nachname: String,
+    val email: String?,
+    val sparteName: String?,
+    val tarifId: Long?,
+    val tarifName: String?,
+    val tarifvariante: String?,
+    val grundpraemieMonatlich: BigDecimal?,
+    val deckungssumme: BigDecimal?,
+    val zahlungsweise: String,
+    val startedAt: String
+)
+
+private data class CamundaInstanceInfo(
+    val state: String,
+    val hasIncident: Boolean,
+    val startDate: String?,
+    val endDate: String?
+)
+
 @RestController
 @RequestMapping("/api/antrag")
 @CrossOrigin(origins = ["http://localhost:3000", "http://localhost:5173"])
@@ -74,10 +147,18 @@ class AntragRestController(
     private val camundaClient: CamundaClient,
     private val versicherungssparteRepository: VersicherungssparteRepository,
     private val tarifRepository: TarifRepository,
+    private val vertragRepository: VertragRepository,
     @Value("\${camunda.process.onboarding-id:BPA-C-Online-Gesundheit}")
-    private val onboardingProcessId: String
+    private val onboardingProcessId: String,
+    @Value("\${camunda.client.rest-address:http://localhost:8080}")
+    private val camundaRestAddress: String
 ) {
     private val logger = LoggerFactory.getLogger(AntragRestController::class.java)
+    private val jsonParser = JsonParserFactory.getJsonParser()
+    private val httpClient: HttpClient = HttpClient.newBuilder()
+        .connectTimeout(Duration.ofSeconds(2))
+        .build()
+    private val pendingSnapshots = ConcurrentHashMap<Long, PendingAntragSnapshot>()
 
     @PostMapping("/start")
     fun starteAntrag(@RequestBody request: AntragRequest): ResponseEntity<Any> {
@@ -184,6 +265,20 @@ class AntragRestController(
                 .send()
                 .join()
 
+            pendingSnapshots[result.processInstanceKey] = PendingAntragSnapshot(
+                vorname = vorname,
+                nachname = nachname,
+                email = request.email?.trim()?.ifBlank { null },
+                sparteName = sparteEntity.name,
+                tarifId = tarifEntity?.id,
+                tarifName = effectiveTarifName.ifBlank { null },
+                tarifvariante = effectiveTarifVariante.ifBlank { null },
+                grundpraemieMonatlich = tarifEntity?.grundpraemieMonatlich,
+                deckungssumme = tarifEntity?.deckungssumme,
+                zahlungsweise = effectiveZahlungsweise,
+                startedAt = Instant.now().toString()
+            )
+
             ResponseEntity.ok(
                 AntragResponse(
                     processInstanceKey = result.processInstanceKey,
@@ -205,6 +300,188 @@ class AntragRestController(
                 )
             )
         }
+    }
+
+    @GetMapping("/status/{processInstanceKey}")
+    @Transactional(readOnly = true)
+    fun getLiveStatus(@PathVariable processInstanceKey: Long): ResponseEntity<Any> {
+        val camundaInfo = fetchCamundaInstance(processInstanceKey)
+        var vertrag = vertragRepository.findFirstByProcessInstanceKey(processInstanceKey)
+
+        if (vertrag == null) {
+            val fallbackVertragId = fetchVertragIdFromCamundaVariables(processInstanceKey)
+            if (fallbackVertragId != null) {
+                vertrag = vertragRepository.findById(fallbackVertragId).orElse(null)
+            }
+        }
+
+        if (vertrag != null) {
+            val statusName = vertrag.status?.name ?: "EINGEGANGEN"
+            val derivedProcessState = camundaInfo?.state ?: if (statusName == "IN_PRUEFUNG") "ACTIVE" else "COMPLETED"
+            return ResponseEntity.ok(
+                AntragLiveStatusResponse(
+                    processInstanceKey = processInstanceKey,
+                    processState = derivedProcessState,
+                    hasIncident = camundaInfo?.hasIncident ?: false,
+                    startDate = camundaInfo?.startDate,
+                    endDate = camundaInfo?.endDate,
+                    vertragsId = vertrag.id,
+                    vertragsstatus = statusName,
+                    kundennummer = vertrag.kundennummer?.kundennummer,
+                    vorname = vertrag.kundennummer?.vorname,
+                    nachname = vertrag.kundennummer?.nachname,
+                    email = vertrag.kundennummer?.email,
+                    sparteName = vertrag.tarif?.versicherungssparte?.name,
+                    tarifId = vertrag.tarif?.id,
+                    tarifName = vertrag.tarif?.tarifName,
+                    tarifvariante = vertrag.tarif?.tarifvariante,
+                    grundpraemieMonatlich = vertrag.tarif?.grundpraemieMonatlich,
+                    deckungssumme = vertrag.tarif?.deckungssumme,
+                    zahlungsweise = vertrag.zahlungsweise?.name
+                )
+            )
+        }
+
+        val snapshot = pendingSnapshots[processInstanceKey]
+        if (snapshot != null || camundaInfo != null) {
+            return ResponseEntity.ok(
+                AntragLiveStatusResponse(
+                    processInstanceKey = processInstanceKey,
+                    processState = camundaInfo?.state ?: "ACTIVE",
+                    hasIncident = camundaInfo?.hasIncident ?: false,
+                    startDate = camundaInfo?.startDate ?: snapshot?.startedAt,
+                    endDate = camundaInfo?.endDate,
+                    vertragsId = null,
+                    vertragsstatus = "EINGEGANGEN",
+                    kundennummer = null,
+                    vorname = snapshot?.vorname,
+                    nachname = snapshot?.nachname,
+                    email = snapshot?.email,
+                    sparteName = snapshot?.sparteName,
+                    tarifId = snapshot?.tarifId,
+                    tarifName = snapshot?.tarifName,
+                    tarifvariante = snapshot?.tarifvariante,
+                    grundpraemieMonatlich = snapshot?.grundpraemieMonatlich,
+                    deckungssumme = snapshot?.deckungssumme,
+                    zahlungsweise = snapshot?.zahlungsweise
+                )
+            )
+        }
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+            AntragErrorResponse("Kein Vorgang mit der Vorgangs-ID $processInstanceKey gefunden.")
+        )
+    }
+
+    @GetMapping("/vertraege")
+    @Transactional(readOnly = true)
+    fun listVertraege(
+        @RequestParam(required = false) email: String?,
+        @RequestParam(required = false) kundennummer: String?,
+        @RequestParam(required = false) keys: String?
+    ): List<VertragUebersichtItem> {
+        val cleanEmail = email?.trim()?.ifBlank { null }
+        val cleanKundennr = kundennummer?.trim()?.ifBlank { null }
+        val keySet = keys
+            ?.split(",")
+            ?.mapNotNull { it.trim().toLongOrNull() }
+            ?.toSet()
+            ?: emptySet()
+
+        val hasFilter = cleanEmail != null || cleanKundennr != null || keySet.isNotEmpty()
+        val alleVertraege = vertragRepository.findAll(Sort.by(Sort.Direction.DESC, "id"))
+
+        val gefiltert = if (!hasFilter) {
+            alleVertraege
+        } else {
+            alleVertraege.filter { vertrag ->
+                val kunde = vertrag.kundennummer
+                (cleanEmail != null && kunde?.email?.equals(cleanEmail, ignoreCase = true) == true) ||
+                    (cleanKundennr != null && kunde?.kundennummer == cleanKundennr) ||
+                    (vertrag.processInstanceKey != null && keySet.contains(vertrag.processInstanceKey))
+            }
+        }
+
+        return gefiltert.map { it.toUebersichtItem() }
+    }
+
+    private fun Vertrag.toUebersichtItem(): VertragUebersichtItem = VertragUebersichtItem(
+        vertragsId = id ?: 0L,
+        processInstanceKey = processInstanceKey,
+        vertragsstatus = status?.name ?: "IN_PRUEFUNG",
+        kundennummer = kundennummer?.kundennummer,
+        vorname = kundennummer?.vorname,
+        nachname = kundennummer?.nachname,
+        email = kundennummer?.email,
+        sparteName = tarif?.versicherungssparte?.name,
+        tarifName = tarif?.tarifName,
+        tarifvariante = tarif?.tarifvariante,
+        grundpraemieMonatlich = tarif?.grundpraemieMonatlich,
+        deckungssumme = tarif?.deckungssumme,
+        zahlungsweise = zahlungsweise?.name
+    )
+
+    private fun fetchCamundaInstance(processInstanceKey: Long): CamundaInstanceInfo? {
+        return try {
+            val base = camundaRestAddress.trimEnd('/')
+            val request = HttpRequest.newBuilder()
+                .uri(URI.create("$base/v2/process-instances/$processInstanceKey"))
+                .timeout(Duration.ofSeconds(2))
+                .header("Authorization", camundaBasicAuthHeader())
+                .GET()
+                .build()
+            val response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
+            if (response.statusCode() !in 200..299 || response.body().isNullOrBlank()) {
+                return null
+            }
+            val map = jsonParser.parseMap(response.body())
+            CamundaInstanceInfo(
+                state = map["state"]?.toString() ?: "ACTIVE",
+                hasIncident = map["hasIncident"] as? Boolean ?: false,
+                startDate = map["startDate"]?.toString(),
+                endDate = map["endDate"]?.toString()
+            )
+        } catch (ex: Exception) {
+            logger.debug("Camunda v2 Instanzabfrage fuer {} fehlgeschlagen: {}", processInstanceKey, ex.message)
+            null
+        }
+    }
+
+    private fun fetchVertragIdFromCamundaVariables(processInstanceKey: Long): Long? {
+        return try {
+            val base = camundaRestAddress.trimEnd('/')
+            val payload = """{"filter":{"processInstanceKey":"$processInstanceKey"}}"""
+            val request = HttpRequest.newBuilder()
+                .uri(URI.create("$base/v2/variables/search"))
+                .timeout(Duration.ofSeconds(2))
+                .header("Authorization", camundaBasicAuthHeader())
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(payload, StandardCharsets.UTF_8))
+                .build()
+            val response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
+            if (response.statusCode() !in 200..299 || response.body().isNullOrBlank()) {
+                return null
+            }
+            val parsed = jsonParser.parseMap(response.body())
+            val items = parsed["items"] as? List<*> ?: return null
+            for (item in items) {
+                val entry = item as? Map<*, *> ?: continue
+                if (entry["name"]?.toString() != "Vertrag") continue
+                val rawValue = entry["value"]?.toString() ?: continue
+                val vertragMap = jsonParser.parseMap(rawValue)
+                val idNum = vertragMap["id"]?.toString()?.toLongOrNull()
+                if (idNum != null) return idNum
+            }
+            null
+        } catch (ex: Exception) {
+            logger.debug("Camunda v2 Variablenabfrage fuer {} fehlgeschlagen: {}", processInstanceKey, ex.message)
+            null
+        }
+    }
+
+    private fun camundaBasicAuthHeader(): String {
+        val token = Base64.getEncoder().encodeToString("demo:demo".toByteArray(StandardCharsets.UTF_8))
+        return "Basic $token"
     }
 
     private fun calculateAge(rawDate: String): Int? {

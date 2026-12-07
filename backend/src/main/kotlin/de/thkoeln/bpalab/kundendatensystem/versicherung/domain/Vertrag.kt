@@ -43,6 +43,9 @@ class Vertrag {
     @Enumerated(EnumType.STRING)
     var zahlungsweise: Zahlungsweise? = null
 
+    @Column(name = "process_instance_key")
+    var processInstanceKey: Long? = null
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
         name = "kundennummer_id",

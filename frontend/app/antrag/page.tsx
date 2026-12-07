@@ -1,59 +1,124 @@
 "use client"
 
-import Link from "next/link"
-import { useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { Suspense, useState } from "react"
-import {
-  AlertCircleIcon,
-  ArrowRightIcon,
-  CheckCircle2Icon,
-} from "lucide-react"
+import { AlertCircleIcon, ArrowRightIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
-import { BACKEND_SLOTS, DEMO_CUSTOMER } from "@/lib/backend-slots"
+import {
+  BACKEND_SLOTS,
+  DEMO_CUSTOMER,
+  RECENT_INSTANCES_STORAGE_KEY,
+} from "@/lib/backend-slots"
 import { cn } from "@/lib/utils"
 
 type TarifName = "Zahnzusatz" | "Pflegezusatz"
 type TarifVariante = "Basis" | "Komfort" | "Premium"
 type Zahlungsweise = "MONATLICH" | "VIERTELJAEHRLICH" | "JAEHRLICH"
 
-const TARIFE: Record<TarifName, Record<TarifVariante, string>> = {
+interface VarianteOption {
+  monthlyEur: number
+  coverageEur: number
+  scope: string
+}
+
+const TARIFE: Record<TarifName, Record<TarifVariante, VarianteOption>> = {
   Zahnzusatz: {
-    Basis: "14,90 €",
-    Komfort: "24,90 €",
-    Premium: "39,90 €",
+    Basis: {
+      monthlyEur: 14.9,
+      coverageEur: 2500,
+      scope: "Zahnbehandlung und Prophylaxe",
+    },
+    Komfort: {
+      monthlyEur: 24.9,
+      coverageEur: 5000,
+      scope: "Inklusive Zahnersatz und Inlays",
+    },
+    Premium: {
+      monthlyEur: 39.9,
+      coverageEur: 10000,
+      scope: "Zahnbehandlung, Zahnersatz und Kieferorthopädie",
+    },
   },
   Pflegezusatz: {
-    Basis: "29,90 €",
-    Komfort: "49,90 €",
-    Premium: "74,90 €",
+    Basis: {
+      monthlyEur: 29.9,
+      coverageEur: 1500,
+      scope: "Pflegetagegeld ab Pflegegrad 2",
+    },
+    Komfort: {
+      monthlyEur: 49.9,
+      coverageEur: 2500,
+      scope: "Ambulante und stationäre Pflege",
+    },
+    Premium: {
+      monthlyEur: 74.9,
+      coverageEur: 4000,
+      scope: "Pflegeschutz ab Pflegegrad 1 ohne Wartezeit",
+    },
   },
 }
 
 const VARIANTEN: TarifVariante[] = ["Basis", "Komfort", "Premium"]
 
-const ZAHLUNGSWEISEN: { label: string; value: Zahlungsweise }[] = [
-  { label: "Monatlich", value: "MONATLICH" },
-  { label: "Vierteljährlich", value: "VIERTELJAEHRLICH" },
-  { label: "Jährlich", value: "JAEHRLICH" },
+const ZAHLUNGSWEISEN: {
+  label: string
+  unitLabel: string
+  factor: number
+  value: Zahlungsweise
+}[] = [
+  { label: "Monatlich", unitLabel: "Monat", factor: 1, value: "MONATLICH" },
+  {
+    label: "Vierteljährlich",
+    unitLabel: "Quartal",
+    factor: 3,
+    value: "VIERTELJAEHRLICH",
+  },
+  { label: "Jährlich", unitLabel: "Jahr", factor: 12, value: "JAEHRLICH" },
 ]
 
-interface AntragStartResult {
-  processInstanceKey: number
-  status: string
-  tarifName?: string | null
-  tarifvariante?: string | null
-}
+const EUR_FORMATTER = new Intl.NumberFormat("de-DE", {
+  style: "currency",
+  currency: "EUR",
+})
+
+const EUR_INTEGER_FORMATTER = new Intl.NumberFormat("de-DE", {
+  style: "currency",
+  currency: "EUR",
+  maximumFractionDigits: 0,
+})
 
 function parseInitialTarif(raw: string | null): TarifName {
   return raw?.toLowerCase() === "pflegezusatz" ? "Pflegezusatz" : "Zahnzusatz"
+}
+
+function rememberRecentInstance(instanceKey: number) {
+  try {
+    const raw = window.localStorage.getItem(RECENT_INSTANCES_STORAGE_KEY)
+    const parsed = raw ? (JSON.parse(raw) as unknown) : []
+    const existing = Array.isArray(parsed)
+      ? parsed.filter((entry): entry is number => typeof entry === "number")
+      : []
+    const next = [instanceKey, ...existing.filter((k) => k !== instanceKey)].slice(
+      0,
+      20
+    )
+    window.localStorage.setItem(
+      RECENT_INSTANCES_STORAGE_KEY,
+      JSON.stringify(next)
+    )
+  } catch {
+    // localStorage kann im privaten Modus deaktiviert sein
+  }
 }
 
 const INPUT_CLASS =
   "mt-1.5 min-h-11 w-full rounded-md border border-[var(--border-control)] bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
 
 function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
+  const router = useRouter()
+
   const [tarifName, setTarifName] = useState<TarifName>(initialTarif)
   const [tarifvariante, setTarifvariante] = useState<TarifVariante>("Komfort")
   const [zahlungsweise, setZahlungsweise] =
@@ -85,10 +150,11 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
 
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
-  const [submittedResult, setSubmittedResult] =
-    useState<AntragStartResult | null>(null)
 
-  const monthlyPrice = TARIFE[tarifName][tarifvariante]
+  const selectedOption = TARIFE[tarifName][tarifvariante]
+  const selectedZahlung =
+    ZAHLUNGSWEISEN.find((z) => z.value === zahlungsweise) ?? ZAHLUNGSWEISEN[0]
+  const intervalEur = selectedOption.monthlyEur * selectedZahlung.factor
 
   function fillDemoData() {
     setVorname(DEMO_CUSTOMER.firstName)
@@ -126,7 +192,6 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
     setVorerkrankungen(false)
     setVorerkrankungenDetails("")
     setSubmitError(null)
-    setSubmittedResult(null)
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -139,7 +204,9 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
     const parsedWeight = Number.parseFloat(gewichtKg.replace(",", "."))
 
     if (!cleanVorname || !cleanNachname || !cleanGeburtsdatum) {
-      setSubmitError("Bitte Vorname, Nachname und Geburtsdatum angeben.")
+      setSubmitError(
+        "Bitte geben Sie Vorname, Nachname und Geburtsdatum an."
+      )
       return
     }
     if (
@@ -147,7 +214,9 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
       parsedHeight < 50 ||
       parsedHeight > 250
     ) {
-      setSubmitError("Bitte eine gültige Körpergröße in cm (50–250) angeben.")
+      setSubmitError(
+        "Bitte geben Sie eine gültige Körpergröße von 50 bis 250 cm an."
+      )
       return
     }
     if (
@@ -155,7 +224,9 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
       parsedWeight < 20 ||
       parsedWeight > 300
     ) {
-      setSubmitError("Bitte ein gültiges Gewicht in kg (20–300) angeben.")
+      setSubmitError(
+        "Bitte geben Sie ein gültiges Gewicht von 20 bis 300 kg an."
+      )
       return
     }
 
@@ -228,34 +299,23 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
               : detailText
             : `Fehler beim Absenden (HTTP ${response.status}).`)
         setSubmitError(message)
-        toast.error("Antrag nicht gestartet", { description: message })
+        toast.error("Antrag wurde nicht übermittelt", { description: message })
         return
       }
 
       const instanceKey = Number(payload?.processInstanceKey)
       if (!Number.isFinite(instanceKey) || instanceKey <= 0) {
-        setSubmitError("Antwort enthält keine gültige Vorgangs-ID.")
+        setSubmitError("Die Antwort enthält keine gültige Vorgangsnummer.")
         return
       }
 
-      const result: AntragStartResult = {
-        processInstanceKey: instanceKey,
-        status:
-          typeof payload?.status === "string" ? payload.status : "EINGEGANGEN",
-        tarifName:
-          typeof payload?.tarifName === "string" ? payload.tarifName : tarifName,
-        tarifvariante:
-          typeof payload?.tarifvariante === "string"
-            ? payload.tarifvariante
-            : tarifvariante,
-      }
-
-      setSubmittedResult(result)
+      rememberRecentInstance(instanceKey)
       toast.success("Antrag übermittelt", {
-        description: `Vorgangs-ID ${result.processInstanceKey}`,
+        description: `Vorgangsnummer ${instanceKey}`,
       })
+      router.push(`/status?instanceKey=${instanceKey}`)
     } catch {
-      const message = `Backend unter ${BACKEND_SLOTS.displayHost} nicht erreichbar.`
+      const message = "Der Antragsservice ist derzeit nicht erreichbar."
       setSubmitError(message)
       toast.error("Verbindung fehlgeschlagen", { description: message })
     } finally {
@@ -263,31 +323,43 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
     }
   }
 
-  const statusHref = submittedResult
-    ? `/status?instanceKey=${submittedResult.processInstanceKey}&tarif=${encodeURIComponent(submittedResult.tarifName ?? tarifName)}&variante=${encodeURIComponent(submittedResult.tarifvariante ?? tarifvariante)}`
-    : "/status"
-
   return (
     <div className="wrap py-10 md:py-14">
-      <div className="mx-auto max-w-3xl">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
+        <div>
           <h1 className="font-display text-[length:var(--fs-fluid-h1)] leading-[var(--lh-heading)] text-ink">
             Gesundheitstarif beantragen
           </h1>
-          <div className="flex items-center gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={fillDemoData}>
-              Demo-Daten füllen
-            </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={clearForm}>
-              Leeren
-            </Button>
-          </div>
+          <p className="mt-1.5 text-sm text-slate">
+            Wählen Sie Ihren Tarif und prüfen Sie Ihre Angaben vor dem
+            Absenden.
+          </p>
         </div>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={fillDemoData}
+          >
+            Demo-Daten füllen
+          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={clearForm}>
+            Leeren
+          </Button>
+        </div>
+      </div>
 
-        <form onSubmit={handleSubmit} className="mt-8 space-y-6">
-          {/* 1. Tarif */}
-          <section className="rounded-lg border border-line bg-surface p-6 shadow-rest">
-            <h2 className="text-base font-semibold text-ink">1. Tarif</h2>
+      <form
+        onSubmit={handleSubmit}
+        className="mt-8 grid items-start gap-8 lg:grid-cols-12"
+      >
+        <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface shadow-rest lg:col-span-8">
+          {/* Abschnitt 1: Tarif und Zahlungsweise */}
+          <section className="p-6">
+            <h2 className="text-base font-semibold text-ink">
+              Tarif und Zahlungsweise
+            </h2>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {(Object.keys(TARIFE) as TarifName[]).map((name) => {
@@ -309,69 +381,80 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
                       {name}
                     </span>
                     <span className="font-mono text-xs tabular text-slate">
-                      ab {TARIFE[name].Basis}
+                      ab {EUR_FORMATTER.format(TARIFE[name].Basis.monthlyEur)}
                     </span>
                   </button>
                 )
               })}
             </div>
 
-            <div className="mt-5 grid gap-5 sm:grid-cols-2">
-              <div>
-                <p className="text-xs font-medium text-slate">Tarifvariante</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {VARIANTEN.map((variante) => {
-                    const active = tarifvariante === variante
-                    return (
-                      <button
-                        key={variante}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setTarifvariante(variante)}
-                        className={cn(
-                          "min-h-10 cursor-pointer rounded-full border px-3.5 text-xs font-medium transition-colors",
-                          active
-                            ? "border-emerald bg-primary text-primary-foreground"
-                            : "border-line-strong bg-surface text-ink hover:bg-tint"
-                        )}
-                      >
-                        {variante} · {TARIFE[tarifName][variante]}
-                      </button>
-                    )
-                  })}
-                </div>
+            <div className="mt-5">
+              <p className="text-xs font-medium text-slate">Leistungsstufe</p>
+              <div className="mt-2 grid gap-2.5 sm:grid-cols-3">
+                {VARIANTEN.map((variante) => {
+                  const option = TARIFE[tarifName][variante]
+                  const active = tarifvariante === variante
+                  return (
+                    <button
+                      key={variante}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setTarifvariante(variante)}
+                      className={cn(
+                        "flex min-h-11 cursor-pointer flex-col justify-between rounded-md border p-3.5 text-left transition-colors duration-150",
+                        active
+                          ? "border-emerald bg-emerald-tint/55"
+                          : "border-line bg-paper hover:border-line-strong"
+                      )}
+                    >
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-sm font-semibold text-ink">
+                          {variante}
+                        </span>
+                        <span className="font-mono text-xs font-semibold tabular text-emerald">
+                          {EUR_FORMATTER.format(option.monthlyEur)}
+                        </span>
+                      </div>
+                      <span className="mt-1.5 text-xs leading-snug text-slate">
+                        {option.scope}
+                      </span>
+                    </button>
+                  )
+                })}
               </div>
+            </div>
 
-              <div>
-                <p className="text-xs font-medium text-slate">Zahlungsweise</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {ZAHLUNGSWEISEN.map((z) => {
-                    const active = zahlungsweise === z.value
-                    return (
-                      <button
-                        key={z.value}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setZahlungsweise(z.value)}
-                        className={cn(
-                          "min-h-10 cursor-pointer rounded-full border px-3.5 text-xs font-medium transition-colors",
-                          active
-                            ? "border-emerald bg-primary text-primary-foreground"
-                            : "border-line-strong bg-surface text-ink hover:bg-tint"
-                        )}
-                      >
-                        {z.label}
-                      </button>
-                    )
-                  })}
-                </div>
+            <div className="mt-5">
+              <p className="text-xs font-medium text-slate">Zahlungsweise</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {ZAHLUNGSWEISEN.map((z) => {
+                  const active = zahlungsweise === z.value
+                  return (
+                    <button
+                      key={z.value}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setZahlungsweise(z.value)}
+                      className={cn(
+                        "min-h-11 cursor-pointer rounded-full border px-4 text-xs font-medium transition-colors lg:min-h-9",
+                        active
+                          ? "border-emerald bg-primary text-primary-foreground"
+                          : "border-line-strong bg-surface text-ink hover:bg-tint"
+                      )}
+                    >
+                      {z.label}
+                    </button>
+                  )
+                })}
               </div>
             </div>
           </section>
 
-          {/* 2. Kundendaten */}
-          <section className="rounded-lg border border-line bg-surface p-6 shadow-rest">
-            <h2 className="text-base font-semibold text-ink">2. Kundendaten</h2>
+          {/* Abschnitt 2: Angaben zur versicherten Person */}
+          <section className="p-6">
+            <h2 className="text-base font-semibold text-ink">
+              Angaben zur versicherten Person
+            </h2>
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
@@ -383,7 +466,9 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
                 </label>
                 <input
                   id="vorname"
+                  name="vorname"
                   type="text"
+                  autoComplete="given-name"
                   required
                   value={vorname}
                   onChange={(e) => setVorname(e.target.value)}
@@ -399,7 +484,9 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
                 </label>
                 <input
                   id="nachname"
+                  name="nachname"
                   type="text"
+                  autoComplete="family-name"
                   required
                   value={nachname}
                   onChange={(e) => setNachname(e.target.value)}
@@ -415,7 +502,9 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
                 </label>
                 <input
                   id="geburtsdatum"
+                  name="geburtsdatum"
                   type="date"
+                  autoComplete="bday"
                   required
                   value={geburtsdatum}
                   onChange={(e) => setGeburtsdatum(e.target.value)}
@@ -431,7 +520,9 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
                 </label>
                 <input
                   id="email"
+                  name="email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -440,8 +531,8 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
               </div>
             </div>
 
-            <div className="mt-4 grid gap-4 sm:grid-cols-6">
-              <div className="sm:col-span-3">
+            <div className="mt-4 grid gap-4 sm:grid-cols-12">
+              <div className="sm:col-span-8">
                 <label
                   htmlFor="strasse"
                   className="block text-xs font-medium text-slate"
@@ -450,43 +541,49 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
                 </label>
                 <input
                   id="strasse"
+                  name="strasse"
                   type="text"
+                  autoComplete="address-line1"
                   value={strasse}
                   onChange={(e) => setStrasse(e.target.value)}
                   className={INPUT_CLASS}
                 />
               </div>
-              <div className="sm:col-span-1">
+              <div className="sm:col-span-4">
                 <label
                   htmlFor="hausnummer"
                   className="block text-xs font-medium text-slate"
                 >
-                  Nr.
+                  Hausnummer
                 </label>
                 <input
                   id="hausnummer"
+                  name="hausnummer"
                   type="text"
                   value={hausnummer}
                   onChange={(e) => setHausnummer(e.target.value)}
                   className={INPUT_CLASS}
                 />
               </div>
-              <div className="sm:col-span-1">
+              <div className="sm:col-span-4">
                 <label
                   htmlFor="plz"
                   className="block text-xs font-medium text-slate"
                 >
-                  PLZ
+                  Postleitzahl
                 </label>
                 <input
                   id="plz"
+                  name="plz"
                   type="text"
+                  inputMode="numeric"
+                  autoComplete="postal-code"
                   value={plz}
                   onChange={(e) => setPlz(e.target.value)}
                   className={cn(INPUT_CLASS, "font-mono tabular")}
                 />
               </div>
-              <div className="sm:col-span-1">
+              <div className="sm:col-span-8">
                 <label
                   htmlFor="ort"
                   className="block text-xs font-medium text-slate"
@@ -495,7 +592,9 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
                 </label>
                 <input
                   id="ort"
+                  name="ort"
                   type="text"
+                  autoComplete="address-level2"
                   value={ort}
                   onChange={(e) => setOrt(e.target.value)}
                   className={INPUT_CLASS}
@@ -513,6 +612,7 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
                 </label>
                 <input
                   id="berufsgruppe"
+                  name="berufsgruppe"
                   type="text"
                   value={berufsgruppe}
                   onChange={(e) => setBerufsgruppe(e.target.value)}
@@ -528,6 +628,7 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
                 </label>
                 <input
                   id="iban"
+                  name="iban"
                   type="text"
                   value={iban}
                   onChange={(e) => setIban(e.target.value)}
@@ -537,10 +638,10 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
             </div>
           </section>
 
-          {/* 3. Gesundheitsangaben */}
-          <section className="rounded-lg border border-line bg-surface p-6 shadow-rest">
+          {/* Abschnitt 3: Gesundheitsangaben */}
+          <section className="p-6">
             <h2 className="text-base font-semibold text-ink">
-              3. Gesundheitsangaben
+              Gesundheitsangaben
             </h2>
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -549,11 +650,13 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
                   htmlFor="koerpergroesseCm"
                   className="block text-xs font-medium text-slate"
                 >
-                  Körpergröße (cm) *
+                  Körpergröße in cm *
                 </label>
                 <input
                   id="koerpergroesseCm"
+                  name="koerpergroesseCm"
                   type="number"
+                  inputMode="numeric"
                   min={50}
                   max={250}
                   required
@@ -567,11 +670,13 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
                   htmlFor="gewichtKg"
                   className="block text-xs font-medium text-slate"
                 >
-                  Gewicht (kg) *
+                  Gewicht in kg *
                 </label>
                 <input
                   id="gewichtKg"
+                  name="gewichtKg"
                   type="number"
+                  inputMode="decimal"
                   min={20}
                   max={300}
                   step="0.5"
@@ -623,70 +728,76 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
               </div>
             )}
           </section>
+        </div>
 
-          {submitError && (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-md border border-[var(--status-danger)] bg-risk-red-tint/60 p-4 text-sm text-ink"
-            >
-              <AlertCircleIcon
-                className="mt-0.5 size-4 shrink-0 text-[var(--status-danger)]"
-                aria-hidden="true"
-              />
-              <span>{submitError}</span>
-            </div>
-          )}
+        {/* Rechte Spalte: Zusammenfassung & Absenden */}
+        <aside className="lg:sticky lg:top-22 lg:col-span-4">
+          <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-rest">
+            <div className="brand-bar h-[3px] w-full" aria-hidden="true" />
+            <div className="p-6">
+              <h2 className="text-base font-semibold text-ink">Ihre Auswahl</h2>
 
-          {submittedResult && (
-            <div className="flex flex-col justify-between gap-4 rounded-lg border border-emerald bg-surface p-5 shadow-rest sm:flex-row sm:items-center">
-              <div className="flex items-start gap-3">
-                <CheckCircle2Icon
-                  className="mt-0.5 size-5 shrink-0 text-emerald"
-                  aria-hidden="true"
-                />
-                <div>
-                  <p className="text-sm font-semibold text-ink">
-                    Antrag gestartet ({submittedResult.tarifName} ·{" "}
-                    {submittedResult.tarifvariante})
-                  </p>
-                  <p className="mt-0.5 font-mono text-xs tabular text-slate">
-                    Vorgangs-ID: {submittedResult.processInstanceKey}
-                  </p>
+              <dl className="mt-4 divide-y divide-line border-y border-line text-sm">
+                <div className="flex items-baseline justify-between gap-3 py-3">
+                  <dt className="text-xs text-slate">Tarif</dt>
+                  <dd className="font-semibold text-ink">{tarifName}</dd>
                 </div>
-              </div>
+                <div className="flex items-baseline justify-between gap-3 py-3">
+                  <dt className="text-xs text-slate">Leistungsstufe</dt>
+                  <dd className="font-medium text-ink">{tarifvariante}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-3 py-3">
+                  <dt className="text-xs text-slate">Deckungssumme</dt>
+                  <dd className="font-mono text-xs font-semibold tabular text-ink">
+                    {EUR_INTEGER_FORMATTER.format(selectedOption.coverageEur)}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-3 py-3">
+                  <dt className="text-xs text-slate">Zahlungsweise</dt>
+                  <dd className="text-ink">{selectedZahlung.label}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-3 py-3">
+                  <dt className="text-xs text-slate">Beitrag</dt>
+                  <dd className="font-mono text-sm font-semibold tabular text-emerald">
+                    {EUR_FORMATTER.format(intervalEur)} /{" "}
+                    {selectedZahlung.unitLabel}
+                  </dd>
+                </div>
+              </dl>
+
+              <p className="mt-3 text-xs leading-relaxed text-slate">
+                {selectedOption.scope}
+              </p>
+
+              {submitError && (
+                <div
+                  role="alert"
+                  className="mt-4 flex items-start gap-2.5 rounded-md border border-[var(--status-danger)] bg-risk-red-tint/60 p-3.5 text-xs leading-relaxed text-ink"
+                >
+                  <AlertCircleIcon
+                    className="mt-0.5 size-4 shrink-0 text-[var(--status-danger)]"
+                    aria-hidden="true"
+                  />
+                  <span>{submitError}</span>
+                </div>
+              )}
+
               <Button
-                variant="outline"
-                size="sm"
-                nativeButton={false}
-                render={<Link href={statusHref} />}
+                type="submit"
+                variant="spot"
+                size="lg"
+                disabled={isSubmitting}
+                className="mt-5 w-full"
               >
-                Status öffnen
+                {isSubmitting
+                  ? "Antrag wird übermittelt"
+                  : "Antrag verbindlich absenden"}
                 <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
               </Button>
             </div>
-          )}
-
-          <div className="flex flex-col justify-between gap-4 rounded-lg border border-line bg-surface p-5 shadow-rest sm:flex-row sm:items-center">
-            <div>
-              <p className="text-sm font-semibold text-ink">
-                {tarifName} · {tarifvariante}
-              </p>
-              <p className="font-mono text-xs tabular text-emerald">
-                {monthlyPrice} / Monat
-              </p>
-            </div>
-            <Button
-              type="submit"
-              variant="spot"
-              size="lg"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? "Wird gesendet..." : "Antrag absenden"}
-              <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
-            </Button>
           </div>
-        </form>
-      </div>
+        </aside>
+      </form>
     </div>
   )
 }
@@ -702,7 +813,7 @@ export default function AntragPage() {
     <Suspense
       fallback={
         <div className="wrap py-10 md:py-14">
-          <div className="mx-auto h-10 max-w-3xl rounded-md bg-tint" />
+          <div className="h-10 max-w-md rounded-md bg-tint" />
         </div>
       }
     >
