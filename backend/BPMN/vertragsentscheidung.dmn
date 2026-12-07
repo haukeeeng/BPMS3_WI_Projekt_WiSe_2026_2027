@@ -22,9 +22,9 @@
           <text>raucher</text>
         </inputExpression>
       </input>
-      <input id="InputClause_07x9bq2">
+      <input id="InputClause_07x9bq2" label="alter">
         <inputExpression id="LiteralExpression_0rwvobl" typeRef="number">
-          <text>alter</text>
+          <text>years and months duration(date(geburtsdatum), today()).years</text>
         </inputExpression>
       </input>
       <output id="Output_1" name="risikostufe" typeRef="string" />
@@ -37,7 +37,7 @@
           <text></text>
         </inputEntry>
         <inputEntry id="UnaryTests_05kncpb">
-          <text>&gt;=65</text>
+          <text>&gt;60</text>
         </inputEntry>
         <outputEntry id="LiteralExpression_16u0fdc">
           <text>"hoch"</text>
@@ -123,9 +123,9 @@
           <text>bonitaetsScore</text>
         </inputExpression>
       </input>
-      <input id="InputClause_06tctoo">
+      <input id="InputClause_06tctoo" label="alter">
         <inputExpression id="LiteralExpression_12ry0je" typeRef="number">
-          <text>alter</text>
+          <text>years and months duration(date(geburtsdatum), today()).years</text>
         </inputExpression>
       </input>
       <input id="InputClause_0tipgzb" label="risikostufe">
@@ -282,8 +282,8 @@
   <inputData id="InputData_1gnlugl" name="tarifName">
     <variable id="InformationItem_1lz9e9j" name="tarifName" typeRef="string" />
   </inputData>
-  <inputData id="InputData_0g0si6j" name="alter">
-    <variable id="InformationItem_116nwmo" name="alter" typeRef="number" />
+  <inputData id="InputData_0g0si6j" name="geburtsdatum">
+    <variable id="InformationItem_116nwmo" name="geburtsdatum" typeRef="date" />
   </inputData>
   <inputData id="InputData_073mdwj" name="vorerkrankungen">
     <variable id="InformationItem_0wc3gte" name="vorerkrankungen" typeRef="boolean" />
