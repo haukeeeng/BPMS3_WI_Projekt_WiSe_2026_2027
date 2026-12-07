@@ -1,10 +1,12 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
+import { useSearchParams } from "next/navigation"
+import { Suspense, useState } from "react"
 import {
   ArrowRightIcon,
   CalendarClockIcon,
+  CheckCircle2Icon,
   CheckIcon,
   ClockIcon,
   RotateCcwIcon,
@@ -252,7 +254,14 @@ function RiskBadge({ risk, label }: { risk: DemoInstance["risk"]; label: string 
   )
 }
 
-export default function StatusPage() {
+function StatusPageInner() {
+  const searchParams = useSearchParams()
+  const rawInstanceKey = searchParams.get("instanceKey")?.trim() ?? ""
+  const liveInstanceKey = /^\d+$/.test(rawInstanceKey) ? rawInstanceKey : null
+  const liveSparte =
+    searchParams.get("sparte")?.trim() || "Gesundheit & Zusatz"
+  const liveTarif = searchParams.get("tarif")?.trim() || null
+
   const [selectedId, setSelectedId] = useState<string>(DEMO_INSTANCES[0].id)
   const instance =
     DEMO_INSTANCES.find((d) => d.id === selectedId) ?? DEMO_INSTANCES[0]
@@ -281,6 +290,73 @@ export default function StatusPage() {
           {BACKEND_SLOTS.displayHost} ({BACKEND_SLOTS.endpoints.listOwnProcesses})
         </p>
       </div>
+
+      {liveInstanceKey && (
+        <section
+          aria-label="Live gestarteter Vorgang"
+          className="mt-8 rounded-lg border border-emerald bg-surface p-5 shadow-rest"
+        >
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-tint px-2.5 py-0.5 text-xs font-semibold text-emerald-tint-fg">
+                  <CheckCircle2Icon className="size-3.5" aria-hidden="true" />
+                  Live gestartet
+                </span>
+                <span className="font-mono text-xs text-slate">
+                  Prozess: {CAMUNDA_SLOTS.onboardingProcessId}
+                </span>
+              </div>
+              <h2 className="mt-2.5 text-base font-semibold text-ink">
+                Prozessinstanz erfolgreich in Camunda 8 gestartet
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-slate">
+                Ihr Antrag wurde über{" "}
+                <code className="font-mono">{BACKEND_SLOTS.displayHost}</code>{" "}
+                live an die Engine übergeben. Die drei Vorgänge darunter bleiben
+                unverändert als Beispielszenarien zur Veranschaulichung
+                eingeblendet.
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="shrink-0"
+              nativeButton={false}
+              render={<Link href="/status" />}
+            >
+              Hinweis ausblenden
+            </Button>
+          </div>
+
+          <dl className="mt-4 grid gap-4 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <dt className="text-xs text-slate">Process Instance Key</dt>
+              <dd className="mt-1 font-mono text-xs font-semibold tabular text-ink">
+                {liveInstanceKey}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate">Status</dt>
+              <dd className="mt-1 font-mono text-xs font-medium text-ink">
+                Eingegangen
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate">Sparte</dt>
+              <dd className="mt-1 text-xs font-medium text-ink">
+                {liveTarif ? `${liveSparte}, ${liveTarif}` : liveSparte}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate">Übergabe-Endpunkt</dt>
+              <dd className="mt-1 font-mono text-xs text-ink">
+                {BACKEND_SLOTS.endpoints.createApplication}
+              </dd>
+            </div>
+          </dl>
+        </section>
+      )}
 
       {/* Kompakte 3-spaltige Vorgangs-Auswahlleiste mit Haarlinien */}
       <section aria-label="Meine eigenen Vorgänge" className="mt-8">
@@ -704,5 +780,19 @@ export default function StatusPage() {
         </aside>
       </div>
     </div>
+  )
+}
+
+export default function StatusPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="wrap py-10 md:py-14">
+          <div className="h-10 w-72 rounded-md bg-tint" />
+        </div>
+      }
+    >
+      <StatusPageInner />
+    </Suspense>
   )
 }

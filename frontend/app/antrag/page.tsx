@@ -4,9 +4,11 @@ import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { Suspense, useState } from "react"
 import {
+  AlertCircleIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
   CarFrontIcon,
+  CheckCircle2Icon,
   CheckIcon,
   FileCode2Icon,
   HeartPulseIcon,
@@ -44,6 +46,7 @@ const STEPS = [
 const SPARTEN_CONFIG = {
   sach: {
     id: "sach",
+    backendName: "Sach",
     label: "Sach & Hausrat",
     icon: HomeIcon,
     startingPrice: "ab 12,90 € / Monat",
@@ -86,6 +89,7 @@ const SPARTEN_CONFIG = {
   },
   kfz: {
     id: "kfz",
+    backendName: "KFZ",
     label: "KFZ-Versicherung",
     icon: CarFrontIcon,
     startingPrice: "ab 39,50 € / Monat",
@@ -128,6 +132,7 @@ const SPARTEN_CONFIG = {
   },
   gesundheit: {
     id: "gesundheit",
+    backendName: "Gesundheit",
     label: "Gesundheit & Zusatz",
     icon: HeartPulseIcon,
     startingPrice: "ab 19,90 € / Monat",
@@ -177,21 +182,129 @@ function isSparteKey(value: string | null): value is SparteKey {
 }
 
 const PERSONAL_PLACEHOLDERS = [
-  { label: "Vor- und Nachname", key: "antragstellerName", type: "Text", sample: DEMO_CUSTOMER.name },
   { label: "E-Mail-Adresse für Status-Link", key: "antragstellerEmail", type: "E-Mail", sample: DEMO_CUSTOMER.email },
   { label: "Anschrift (Straße & Ort)", key: "anschrift", type: "Text", sample: DEMO_CUSTOMER.address },
   { label: "Gewünschter Versicherungsbeginn", key: "vertragsbeginnDatum", type: "Datum", sample: "01.12.2026" },
   { label: "Zahlweise & IBAN-Mandat", key: "zahlweiseIban", type: "Auswahl + IBAN", sample: "Monatlich, DE89 XXXX XXXX 01" },
 ] as const
 
+interface AntragStartResult {
+  processInstanceKey: number
+  status: string
+  sparteId?: number | null
+  sparteName?: string | null
+}
+
 function AntragWizard({ initialSparte }: { initialSparte: SparteKey }) {
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const [sparte, setSparte] = useState<SparteKey>(initialSparte)
   const [tariffIndex, setTariffIndex] = useState<number>(1)
+  const [vorname, setVorname] = useState<string>(DEMO_CUSTOMER.firstName)
+  const [nachname, setNachname] = useState<string>(DEMO_CUSTOMER.lastName)
+  const [geburtsdatum, setGeburtsdatum] = useState<string>(DEMO_CUSTOMER.birthDate)
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [submittedResult, setSubmittedResult] = useState<AntragStartResult | null>(null)
 
   const currentSparte = SPARTEN_CONFIG[sparte]
   const currentTariff =
     currentSparte.tariffs[tariffIndex] ?? currentSparte.tariffs[0]
+
+  const trimmedVorname = vorname.trim()
+  const trimmedNachname = nachname.trim()
+  const trimmedGeburtsdatum = geburtsdatum.trim()
+  const applicantDisplayName =
+    [trimmedVorname, trimmedNachname].filter(Boolean).join(" ") ||
+    DEMO_CUSTOMER.name
+
+  const statusHref = submittedResult
+    ? `/status?instanceKey=${submittedResult.processInstanceKey}&sparte=${encodeURIComponent(currentSparte.label)}&tarif=${encodeURIComponent(currentTariff.name)}`
+    : "/status"
+
+  async function handleSubmit() {
+    if (!trimmedVorname || !trimmedNachname || !trimmedGeburtsdatum) {
+      const message =
+        "Bitte ergänzen Sie in Schritt 2 Vorname, Nachname und Geburtsdatum."
+      setSubmitError(message)
+      toast.error("Angaben unvollständig", { description: message })
+      return
+    }
+
+    setIsSubmitting(true)
+    setSubmitError(null)
+
+    const targetUrl = `${BACKEND_SLOTS.baseUrl}${BACKEND_SLOTS.startAntragPath}`
+
+    try {
+      const response = await fetch(targetUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          vorname: trimmedVorname,
+          nachname: trimmedNachname,
+          geburtsdatum: trimmedGeburtsdatum,
+          sparte: currentSparte.backendName,
+          mitarbeiter: "SELF_SERVICE",
+        }),
+      })
+
+      const rawText = await response.text()
+      let payload: Record<string, unknown> | null = null
+      if (rawText) {
+        try {
+          payload = JSON.parse(rawText) as Record<string, unknown>
+        } catch {
+          payload = null
+        }
+      }
+
+      if (!response.ok) {
+        const backendError =
+          typeof payload?.error === "string"
+            ? payload.error
+            : `Backend antwortete mit HTTP ${response.status}.`
+        setSubmitError(backendError)
+        toast.error("Antrag konnte nicht gestartet werden", {
+          description: backendError,
+        })
+        return
+      }
+
+      const instanceKey = Number(payload?.processInstanceKey)
+      if (!Number.isFinite(instanceKey) || instanceKey <= 0) {
+        const message =
+          "Backend-Antwort enthält keinen gültigen processInstanceKey."
+        setSubmitError(message)
+        toast.error("Unerwartete Backend-Antwort", { description: message })
+        return
+      }
+
+      const result: AntragStartResult = {
+        processInstanceKey: instanceKey,
+        status:
+          typeof payload?.status === "string" ? payload.status : "EINGEGANGEN",
+        sparteId:
+          typeof payload?.sparteId === "number" ? payload.sparteId : null,
+        sparteName:
+          typeof payload?.sparteName === "string" ? payload.sparteName : null,
+      }
+
+      setSubmittedResult(result)
+      toast.success("Antrag übermittelt", {
+        description: `Camunda-Prozessinstanz ${result.processInstanceKey} (${CAMUNDA_SLOTS.onboardingProcessId}) gestartet.`,
+      })
+    } catch {
+      const message = `Backend unter ${BACKEND_SLOTS.baseUrl} nicht erreichbar. Bitte prüfen Sie, ob Spring Boot (Port 9090) und Camunda 8 laufen.`
+      setSubmitError(message)
+      toast.error("Verbindung zum Backend fehlgeschlagen", {
+        description: message,
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
 
   return (
     <div className="wrap py-10 md:py-14">
@@ -215,7 +328,7 @@ function AntragWizard({ initialSparte }: { initialSparte: SparteKey }) {
             Prozess: {CAMUNDA_SLOTS.onboardingProcessId}
           </Badge>
           <Badge variant="secondary" className="text-xs">
-            Entwurf, Beispieldaten
+            Live-Start: Happy Path
           </Badge>
         </div>
       </div>
@@ -442,44 +555,134 @@ function AntragWizard({ initialSparte }: { initialSparte: SparteKey }) {
           )}
 
           {step === 2 && (
-            <div className="cbs-cq rounded-lg border border-dashed border-line-strong bg-tint/75 p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <FileCode2Icon className="size-5 text-emerald" aria-hidden="true" />
+            <div className="space-y-6">
+              {/* Aktive Kernfelder für den Live-Start über Spring Boot & Camunda 8 */}
+              <div className="rounded-lg border border-line bg-surface p-6 shadow-rest">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-lg font-semibold text-ink">
-                    2. Camunda-Formular-Slot: Persönliche Daten & Zahlweise
+                    2. Antragstellerdaten für den Prozessstart
                   </h2>
+                  <Badge variant="outline" className="font-mono text-xs">
+                    {BACKEND_SLOTS.endpoints.createApplication}
+                  </Badge>
                 </div>
-                <Badge variant="outline" className="bg-surface font-mono text-xs">
-                  {STEPS[1].formKey}
-                </Badge>
-              </div>
-              <p className="mt-2 text-sm text-slate">
-                Hier werden die Stammdaten des Antragstellers sowie der
-                gewünschte Vertragsbeginn erfasst. Alle Felder sind vorerst als
-                statische Vorschau-Slots ohne Validierungslogik angelegt.
-              </p>
+                <p className="mt-1.5 text-sm text-slate">
+                  Diese drei Angaben werden an Spring Boot (
+                  <code className="font-mono">{BACKEND_SLOTS.displayHost}</code>)
+                  und Camunda 8 übermittelt. Mit{" "}
+                  <strong className="font-medium text-ink">
+                    {DEMO_CUSTOMER.name}
+                  </strong>{" "}
+                  (Geburtsdatum{" "}
+                  <code className="font-mono">{DEMO_CUSTOMER.birthDate}</code>)
+                  greift die Bestandskunden-Suche (
+                  <code className="font-mono">findeKundeBPA-C</code>) direkt auf
+                  den Demo-Seed in der Datenbank zu.
+                </p>
 
-              <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                {PERSONAL_PLACEHOLDERS.map((field) => (
-                  <div
-                    key={field.key}
-                    className="rounded-md border border-line bg-surface p-3.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-slate">
-                        {field.label}
-                      </span>
-                      <span className="font-mono text-[0.6875rem] text-slate">
-                        {field.key}
-                      </span>
-                    </div>
-                    <div className="mt-2 flex h-9 items-center justify-between border-t border-dashed border-line pt-2 text-sm">
-                      <span className="text-ink">{field.sample}</span>
-                      <span className="text-xs text-slate">{field.type}</span>
-                    </div>
+                <div className="mt-5 grid gap-4 sm:grid-cols-3">
+                  <div>
+                    <label
+                      htmlFor="antrag-vorname"
+                      className="block text-xs font-medium text-slate"
+                    >
+                      Vorname
+                    </label>
+                    <input
+                      id="antrag-vorname"
+                      name="vorname"
+                      type="text"
+                      required
+                      value={vorname}
+                      onChange={(e) => {
+                        setVorname(e.target.value)
+                        setSubmitError(null)
+                      }}
+                      className="mt-1.5 min-h-11 w-full rounded-md border border-[var(--border-control)] bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                    />
                   </div>
-                ))}
+                  <div>
+                    <label
+                      htmlFor="antrag-nachname"
+                      className="block text-xs font-medium text-slate"
+                    >
+                      Nachname
+                    </label>
+                    <input
+                      id="antrag-nachname"
+                      name="nachname"
+                      type="text"
+                      required
+                      value={nachname}
+                      onChange={(e) => {
+                        setNachname(e.target.value)
+                        setSubmitError(null)
+                      }}
+                      className="mt-1.5 min-h-11 w-full rounded-md border border-[var(--border-control)] bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="antrag-geburtsdatum"
+                      className="block text-xs font-medium text-slate"
+                    >
+                      Geburtsdatum
+                    </label>
+                    <input
+                      id="antrag-geburtsdatum"
+                      name="geburtsdatum"
+                      type="date"
+                      required
+                      value={geburtsdatum}
+                      onChange={(e) => {
+                        setGeburtsdatum(e.target.value)
+                        setSubmitError(null)
+                      }}
+                      className="mt-1.5 min-h-11 w-full rounded-md border border-[var(--border-control)] bg-surface px-3 py-2 font-mono text-sm tabular text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Weitere Camunda-Formular-Slots */}
+              <div className="cbs-cq rounded-lg border border-dashed border-line-strong bg-tint/75 p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <FileCode2Icon className="size-5 text-emerald" aria-hidden="true" />
+                    <h3 className="text-base font-semibold text-ink">
+                      Camunda-Formular-Slot: Kontakt & Zahlweise (Vorschau)
+                    </h3>
+                  </div>
+                  <Badge variant="outline" className="bg-surface font-mono text-xs">
+                    {STEPS[1].formKey}
+                  </Badge>
+                </div>
+                <p className="mt-2 text-sm text-slate">
+                  Ergänzende Stammdaten und Zahlungsangaben bleiben für den
+                  1-Pfad-Durchstich vorerst statische Platzhalter-Slots.
+                </p>
+
+                <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                  {PERSONAL_PLACEHOLDERS.map((field) => (
+                    <div
+                      key={field.key}
+                      className="rounded-md border border-line bg-surface p-3.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-slate">
+                          {field.label}
+                        </span>
+                        <span className="font-mono text-[0.6875rem] text-slate">
+                          {field.key}
+                        </span>
+                      </div>
+                      <div className="mt-2 flex h-9 items-center justify-between border-t border-dashed border-line pt-2 text-sm">
+                        <span className="text-ink">{field.sample}</span>
+                        <span className="text-xs text-slate">{field.type}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           )}
@@ -490,11 +693,11 @@ function AntragWizard({ initialSparte }: { initialSparte: SparteKey }) {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
                   <div>
                     <h2 className="text-lg font-semibold text-ink">
-                      3. Prüfung & Prozess-Übergabe (Vorschau)
+                      3. Prüfung & Prozess-Übergabe
                     </h2>
                     <p className="mt-0.5 text-sm text-slate">
-                      Zusammenfassung der Beispielwerte vor dem späteren REST-Call
-                      an das Backend.
+                      Zusammenfassung Ihrer Angaben vor dem Start der
+                      Camunda-8-Prozessinstanz über Spring Boot.
                     </p>
                   </div>
                   <Badge variant="outline" className="font-mono text-xs">
@@ -510,52 +713,122 @@ function AntragWizard({ initialSparte }: { initialSparte: SparteKey }) {
                     </dd>
                   </div>
                   <div className="flex flex-col justify-between gap-1 py-3 sm:flex-row sm:items-center">
+                    <dt className="text-xs text-slate">Backend-Sparte (Mapping)</dt>
+                    <dd className="font-mono text-xs font-medium text-ink">
+                      {currentSparte.backendName}
+                    </dd>
+                  </div>
+                  <div className="flex flex-col justify-between gap-1 py-3 sm:flex-row sm:items-center">
                     <dt className="text-xs text-slate">Richtbeitrag (Beispiel)</dt>
                     <dd className="font-mono text-xs font-semibold tabular text-ink">
                       {currentTariff.monthlyPrice}
                     </dd>
                   </div>
                   <div className="flex flex-col justify-between gap-1 py-3 sm:flex-row sm:items-center">
-                    <dt className="text-xs text-slate">Versicherungsbeginn</dt>
-                    <dd className="font-mono text-xs tabular text-ink">
-                      01.12.2026
-                    </dd>
-                  </div>
-                  <div className="flex flex-col justify-between gap-1 py-3 sm:flex-row sm:items-center">
-                    <dt className="text-xs text-slate">Antragstellerin (Beispiel)</dt>
+                    <dt className="text-xs text-slate">Antragsteller</dt>
                     <dd className="font-semibold text-ink">
-                      {DEMO_CUSTOMER.name}, {DEMO_CUSTOMER.city}
+                      {applicantDisplayName}
                     </dd>
                   </div>
                   <div className="flex flex-col justify-between gap-1 py-3 sm:flex-row sm:items-center">
-                    <dt className="text-xs text-slate">Risiko-Formular-Key</dt>
+                    <dt className="text-xs text-slate">Geburtsdatum</dt>
+                    <dd className="font-mono text-xs tabular text-ink">
+                      {trimmedGeburtsdatum || DEMO_CUSTOMER.birthDate}
+                    </dd>
+                  </div>
+                  <div className="flex flex-col justify-between gap-1 py-3 sm:flex-row sm:items-center">
+                    <dt className="text-xs text-slate">Camunda-Prozess</dt>
                     <dd className="font-mono text-xs text-ink">
-                      {currentSparte.formKey}
+                      {CAMUNDA_SLOTS.onboardingProcessId}
                     </dd>
                   </div>
                   <div className="flex flex-col justify-between gap-1 py-3 sm:flex-row sm:items-center">
-                    <dt className="text-xs text-slate">Nachgelagerter Schritt</dt>
-                    <dd className="text-ink">
-                      DMN-Risikoprüfung (Grün, Gelb, Rot)
+                    <dt className="text-xs text-slate">Backend-Endpunkt</dt>
+                    <dd className="font-mono text-xs text-ink">
+                      {BACKEND_SLOTS.displayHost}, {BACKEND_SLOTS.endpoints.createApplication}
                     </dd>
                   </div>
                 </dl>
 
+                {submitError && (
+                  <div
+                    role="alert"
+                    className="mt-5 flex items-start gap-3 rounded-md border border-[var(--status-danger)] bg-risk-red-tint/60 p-4 text-sm text-ink"
+                  >
+                    <AlertCircleIcon
+                      className="mt-0.5 size-4 shrink-0 text-[var(--status-danger)]"
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <p className="font-semibold text-ink">
+                        Prozessstart fehlgeschlagen
+                      </p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-slate">
+                        {submitError}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {submittedResult && (
+                  <div className="mt-5 rounded-lg border border-emerald bg-tint/50 p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2Icon
+                          className="size-4 text-emerald"
+                          aria-hidden="true"
+                        />
+                        <p className="text-sm font-semibold text-ink">
+                          Antrag live in Camunda 8 gestartet
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center rounded-full bg-emerald-tint px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-tint-fg">
+                        {submittedResult.status}
+                      </span>
+                    </div>
+                    <dl className="mt-3 grid gap-3 border-t border-line pt-3 text-xs sm:grid-cols-2">
+                      <div>
+                        <dt className="text-slate">Camunda Process Instance Key</dt>
+                        <dd className="mt-0.5 font-mono text-sm font-semibold tabular text-ink">
+                          {submittedResult.processInstanceKey}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-slate">Aufgelöste Sparten-ID</dt>
+                        <dd className="mt-0.5 font-mono tabular text-ink">
+                          {submittedResult.sparteName ?? currentSparte.backendName} (ID{" "}
+                          {submittedResult.sparteId ?? "DB"})
+                        </dd>
+                      </div>
+                    </dl>
+                    <div className="mt-4">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        nativeButton={false}
+                        render={<Link href={statusHref} />}
+                      >
+                        Vorgang im Live-Status-Tracker öffnen
+                        <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
                 <div className="mt-5 pt-1 text-xs leading-relaxed text-slate">
                   <strong className="font-medium text-ink">
-                    Hinweis zur Backend-Anbindung ({BACKEND_SLOTS.displayHost}):
+                    Live-Anbindung ({BACKEND_SLOTS.displayHost}):
                   </strong>{" "}
-                  Die Übergabe an die Camunda-8-Prozessinstanz (
+                  Beim Klick auf Antrag absenden wird{" "}
+                  <code className="font-mono">
+                    {BACKEND_SLOTS.endpoints.createApplication}
+                  </code>{" "}
+                  aufgerufen. Das Backend löst die Sparte auf eine DB-ID auf und
+                  startet eine neue Instanz von{" "}
                   <code className="font-mono">
                     {CAMUNDA_SLOTS.onboardingProcessId}
                   </code>
-                  ) erfolgt über den Backend-Slot{" "}
-                  <code className="font-mono">
-                    {BACKEND_SLOTS.endpoints.createApplication}
-                  </code>
-                  , sobald die fachlichen Formulare eingebunden sind. Sie können
-                  den Vorgang jetzt als UI-Vorschau auslösen und im
-                  Live-Status-Tracker weiterverfolgen.
+                  .
                 </div>
               </div>
             </div>
@@ -565,7 +838,7 @@ function AntragWizard({ initialSparte }: { initialSparte: SparteKey }) {
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
             <Button
               variant="outline"
-              disabled={step === 1}
+              disabled={step === 1 || isSubmitting}
               onClick={() => setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3) : s))}
             >
               <ArrowLeftIcon data-icon="inline-start" aria-hidden="true" />
@@ -589,21 +862,18 @@ function AntragWizard({ initialSparte }: { initialSparte: SparteKey }) {
                     variant="outline"
                     size="lg"
                     nativeButton={false}
-                    render={<Link href="/status" />}
+                    render={<Link href={statusHref} />}
                   >
                     Zum Live-Status-Tracker
                   </Button>
                   <Button
                     variant="spot"
                     size="lg"
-                    onClick={() =>
-                      toast.success("Vorschau-Antrag vorgemerkt", {
-                        description: `Startet nach Anbindung über ${BACKEND_SLOTS.displayHost} (${BACKEND_SLOTS.endpoints.createApplication}) die Camunda-Prozessinstanz ${CAMUNDA_SLOTS.onboardingProcessId}.`,
-                      })
-                    }
+                    disabled={isSubmitting}
+                    onClick={handleSubmit}
                   >
                     <SendIcon data-icon="inline-start" aria-hidden="true" />
-                    Antrag absenden (UI-Vorschau)
+                    {isSubmitting ? "Wird übermittelt" : "Antrag absenden"}
                   </Button>
                 </>
               )}
@@ -617,10 +887,18 @@ function AntragWizard({ initialSparte }: { initialSparte: SparteKey }) {
             <h2 className="text-sm font-semibold text-ink">
               Antrags-Begleitschein
             </h2>
-            <span className="font-mono text-xs text-slate">S4Y-ENTWURF</span>
+            <span className="font-mono text-xs tabular text-slate">
+              {submittedResult
+                ? String(submittedResult.processInstanceKey)
+                : "S4Y-ENTWURF"}
+            </span>
           </div>
 
           <dl className="mt-2 divide-y divide-line text-sm">
+            <div className="flex items-baseline justify-between gap-2 py-2.5">
+              <dt className="text-xs text-slate">Antragsteller</dt>
+              <dd className="font-medium text-ink">{applicantDisplayName}</dd>
+            </div>
             <div className="flex items-baseline justify-between gap-2 py-2.5">
               <dt className="text-xs text-slate">Sparte</dt>
               <dd className="font-medium text-ink">{currentSparte.label}</dd>
@@ -670,7 +948,9 @@ function AntragWizard({ initialSparte }: { initialSparte: SparteKey }) {
 function AntragPageInner() {
   const searchParams = useSearchParams()
   const rawSparte = searchParams.get("sparte")
-  const initialSparte: SparteKey = isSparteKey(rawSparte) ? rawSparte : "sach"
+  const initialSparte: SparteKey = isSparteKey(rawSparte)
+    ? rawSparte
+    : "gesundheit"
 
   return <AntragWizard key={initialSparte} initialSparte={initialSparte} />
 }

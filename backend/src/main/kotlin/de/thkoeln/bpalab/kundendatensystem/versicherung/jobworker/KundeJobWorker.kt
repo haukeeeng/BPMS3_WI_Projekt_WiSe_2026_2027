@@ -12,7 +12,6 @@ import io.camunda.client.api.worker.JobHandler
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
-import java.lang.Long
 import java.time.Duration
 
 @Component
@@ -42,7 +41,7 @@ class KundeJobWorker(val camundaClient: CamundaClient,
 
         camundaClient.newWorker()
             .jobType(jobCreateKundeName)
-            .handler(CreateKundeJobHandler(kundeService))
+            .handler(CreateKundeJobHandler(kundeService, mitarbeiterService))
             .timeout(Duration.ofSeconds(10).toMillis())
             .open()
         logger.info("Worker <{}> opened", jobCreateKundeName)
@@ -101,7 +100,9 @@ class KundeJobHandler(val kundeService: KundeService,
 }
 
 // Handler for jobworker.createKundeJobType
-class CreateKundeJobHandler(val kundeService: KundeService
+class CreateKundeJobHandler(
+    val kundeService: KundeService,
+    val mitarbeiterService: MitarbeiterService
 ) : JobHandler
 {
     val logger = LoggerFactory.getLogger(CreateKundeJobHandler::class.java)
@@ -117,7 +118,31 @@ class CreateKundeJobHandler(val kundeService: KundeService
         kundeDTO.anschrift = variablesOut.getOrDefault("anschrift", "").toString()
         kundeDTO.geburtsdatum = variablesOut.getOrDefault("geburtsdatum", "").toString()
         kundeDTO.email = variablesOut.getOrDefault("email", "").toString()
-        kundeDTO.vertriebsmitarbeiter = Long.valueOf(variablesOut.get("mitarbeiter").toString())
+
+        val rawMitarbeiter = variablesOut["mitarbeiter"]?.toString()?.trim()
+        val parsedId = rawMitarbeiter?.toLongOrNull()
+        val verifiedId = if (parsedId != null) {
+            try {
+                mitarbeiterService.get(parsedId)
+                parsedId
+            } catch (_: NotFoundException) {
+                null
+            }
+        } else {
+            null
+        }
+        val resolvedMitarbeiterId = verifiedId ?: run {
+            val fallbackId = mitarbeiterService.findAll().firstOrNull()?.id
+                ?: throw IllegalStateException("Kein Vertriebsmitarbeiter in der Datenbank vorhanden.")
+            logger.info(
+                "CreateKundeJobHandler: Mitarbeiter '{}' nicht numerisch oder nicht gefunden, Fallback auf DB-Mitarbeiter ID {}",
+                rawMitarbeiter,
+                fallbackId
+            )
+            fallbackId
+        }
+
+        kundeDTO.vertriebsmitarbeiter = resolvedMitarbeiterId
         val kundennumer = kundeService.create(kundeDTO)
         kundeDTO = kundeService.get(kundennumer)
         variablesOut.put("Kunde", kundeDTO)

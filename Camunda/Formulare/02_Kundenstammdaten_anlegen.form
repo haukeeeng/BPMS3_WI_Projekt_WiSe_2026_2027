@@ -85,26 +85,24 @@
         },
         {
           "label": "Mitarbeiter",
-          "type": "select",
+          "type": "textfield",
           "layout": {
             "row": "Row_0lwy98n",
             "columns": null
           },
           "id": "Field_1sj4ess",
           "key": "mitarbeiter",
-          "valuesKey": "mitarbeiterSource",
           "readonly": true
         },
         {
           "label": "Versicherungssparte",
-          "type": "select",
+          "type": "textfield",
           "layout": {
             "row": "Row_0lwy98n",
             "columns": null
           },
           "id": "Field_0pn13kp",
           "key": "sparte",
-          "valuesKey": "versicherungssparteSource",
           "readonly": true
         }
       ],
