@@ -1,0 +1,27 @@
+<!DOCTYPE HTML>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title>[[#{tarif.add.headline}]]</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="d-flex flex-wrap mb-4">
+        <h1 class="flex-grow-1">[[#{tarif.add.headline}]]</h1>
+        <div>
+            <a th:href="@{/tarifs}" class="btn btn-secondary">[[#{tarif.add.back}]]</a>
+        </div>
+    </div>
+    <div th:replace="~{fragments/forms::globalErrors('tarif')}" />
+    <form th:action="${requestUri}" method="post" novalidate="">
+        <div th:replace="~{fragments/forms::inputRow(object='tarif', field='tarifName')}" />
+        <div th:replace="~{fragments/forms::inputRow(object='tarif', field='tarifvariante')}" />
+        <div th:replace="~{fragments/forms::inputRow(object='tarif', field='grundpraemieMonatlich', type='number')}" />
+        <div th:replace="~{fragments/forms::inputRow(object='tarif', field='deckungssumme', type='number')}" />
+        <div th:replace="~{fragments/forms::inputRow(object='tarif', field='beschreibung')}" />
+        <div th:replace="~{fragments/forms::inputRow(object='tarif', field='versicherungssparteId',required=true, type='select')}" />
+        <input type="submit" th:value="#{tarif.add.headline}" class="btn btn-primary mt-4" />
+    </form>
+</div>
+</body>
+</html>
