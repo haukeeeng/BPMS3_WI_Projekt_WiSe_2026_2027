@@ -25,6 +25,8 @@ camunda:
 #    rest-address: http://localhost:8088
 #    c8Run
     rest-address: http://localhost:8080
+  process:
+    onboarding-id: BPA-C-Online-Gesundheit
 
 # Job Types from Service Tasks
 jobworker:

@@ -1,0 +1,314 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Online_Gesundheit" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <bpmn:error id="Error_KundeNotFound" name="Kunde nicht gefunden" errorCode="kundeNotFound" />
+  <bpmn:process id="BPA-C-Online-Gesundheit" name="BPA-C Online Gesundheitstarif" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_Online" name="Online-Antrag eingegangen">
+      <bpmn:outgoing>Flow_start</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Task_FindKunde" name="Kundendaten suchen">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="findeKundeBPA-C" />
+        <zeebe:ioMapping>
+          <zeebe:output source="=Kunde.kundennummer" target="kundennummer" />
+          <zeebe:output source="=Kunde" target="Kunde" />
+          <zeebe:output source="=false" target="neukunde" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_start</bpmn:incoming>
+      <bpmn:outgoing>Flow_find_ok</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="BoundaryEvent_KundeNotFound" name="Kunde nicht gefunden" attachedToRef="Task_FindKunde">
+      <bpmn:outgoing>Flow_kunde_not_found</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="ErrorEventDef_KundeNotFound" errorRef="Error_KundeNotFound" />
+    </bpmn:boundaryEvent>
+    <bpmn:serviceTask id="Task_CreateKunde" name="Kundenstammdaten speichern">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="createKundeBPA-C" />
+        <zeebe:ioMapping>
+          <zeebe:output source="=Kunde.kundennummer" target="kundennummer" />
+          <zeebe:output source="=Kunde" target="Kunde" />
+          <zeebe:output source="=true" target="neukunde" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_kunde_not_found</bpmn:incoming>
+      <bpmn:outgoing>Flow_create_kunde</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_KundeMerge">
+      <bpmn:incoming>Flow_find_ok</bpmn:incoming>
+      <bpmn:incoming>Flow_create_kunde</bpmn:incoming>
+      <bpmn:outgoing>Flow_to_dmn</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:businessRuleTask id="Task_DmnEntscheidung" name="Vertragsentscheidung (DMN)">
+      <bpmn:extensionElements>
+        <zeebe:calledDecision decisionId="vertragsentscheidung" resultVariable="vertragsstatus" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_to_dmn</bpmn:incoming>
+      <bpmn:outgoing>Flow_dmn_to_vertrag</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:serviceTask id="Task_CreateVertrag" name="Vertrag anlegen">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="createVertragBPA-C" />
+        <zeebe:ioMapping>
+          <zeebe:output source="=Vertrag" target="Vertrag" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_dmn_to_vertrag</bpmn:incoming>
+      <bpmn:outgoing>Flow_vertrag_to_gw</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_DmnErgebnis" name="DMN-Ergebnis?" default="Flow_dmn_pruefung">
+      <bpmn:incoming>Flow_vertrag_to_gw</bpmn:incoming>
+      <bpmn:outgoing>Flow_dmn_aktiviert</bpmn:outgoing>
+      <bpmn:outgoing>Flow_dmn_pruefung</bpmn:outgoing>
+      <bpmn:outgoing>Flow_dmn_abgelehnt</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="Gateway_ActivateMerge">
+      <bpmn:incoming>Flow_dmn_aktiviert</bpmn:incoming>
+      <bpmn:incoming>Flow_pruefung_ja</bpmn:incoming>
+      <bpmn:outgoing>Flow_activate_to_clear</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_ClearLoeschvermerk" name="Löschvermerk löschen">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="updateKundeLoeschvermerkBPA-C" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=false" target="loeschvermerk" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_activate_to_clear</bpmn:incoming>
+      <bpmn:outgoing>Flow_clear_to_activate</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_ActivateVertrag" name="Vertrag aktivieren">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="updateVertragsstatusBPA-C" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=&#34;AKTIVIERT&#34;" target="vertragsstatus" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_clear_to_activate</bpmn:incoming>
+      <bpmn:outgoing>Flow_activate_to_end</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndEvent_Aktiviert" name="Vertrag aktiviert">
+      <bpmn:incoming>Flow_activate_to_end</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="Task_RisikoPruefung" name="Risikoprüfung / Genehmigung prüfen">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+        <zeebe:formDefinition formId="Form_zhqo3sy" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_dmn_pruefung</bpmn:incoming>
+      <bpmn:outgoing>Flow_pruefung_to_gw</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Gateway_PruefungErgebnis" name="Genehmigung erteilen?" default="Flow_pruefung_nein">
+      <bpmn:incoming>Flow_pruefung_to_gw</bpmn:incoming>
+      <bpmn:outgoing>Flow_pruefung_ja</bpmn:outgoing>
+      <bpmn:outgoing>Flow_pruefung_nein</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="Gateway_RejectMerge">
+      <bpmn:incoming>Flow_dmn_abgelehnt</bpmn:incoming>
+      <bpmn:incoming>Flow_pruefung_nein</bpmn:incoming>
+      <bpmn:outgoing>Flow_reject_merge_to_task</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_RejectVertrag" name="Vertrag ablehnen">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="updateVertragsstatusBPA-C" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=&#34;ABGELEHNT&#34;" target="vertragsstatus" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_reject_merge_to_task</bpmn:incoming>
+      <bpmn:outgoing>Flow_reject_to_end</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndEvent_Abgelehnt" name="Antrag abgelehnt">
+      <bpmn:incoming>Flow_reject_to_end</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_start" sourceRef="StartEvent_Online" targetRef="Task_FindKunde" />
+    <bpmn:sequenceFlow id="Flow_find_ok" sourceRef="Task_FindKunde" targetRef="Gateway_KundeMerge" />
+    <bpmn:sequenceFlow id="Flow_kunde_not_found" sourceRef="BoundaryEvent_KundeNotFound" targetRef="Task_CreateKunde" />
+    <bpmn:sequenceFlow id="Flow_create_kunde" sourceRef="Task_CreateKunde" targetRef="Gateway_KundeMerge" />
+    <bpmn:sequenceFlow id="Flow_to_dmn" sourceRef="Gateway_KundeMerge" targetRef="Task_DmnEntscheidung" />
+    <bpmn:sequenceFlow id="Flow_dmn_to_vertrag" sourceRef="Task_DmnEntscheidung" targetRef="Task_CreateVertrag" />
+    <bpmn:sequenceFlow id="Flow_vertrag_to_gw" sourceRef="Task_CreateVertrag" targetRef="Gateway_DmnErgebnis" />
+    <bpmn:sequenceFlow id="Flow_dmn_aktiviert" name="AKTIVIERT" sourceRef="Gateway_DmnErgebnis" targetRef="Gateway_ActivateMerge">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=vertragsstatus = "AKTIVIERT"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_dmn_pruefung" name="IN_PRUEFUNG" sourceRef="Gateway_DmnErgebnis" targetRef="Task_RisikoPruefung" />
+    <bpmn:sequenceFlow id="Flow_dmn_abgelehnt" name="ABGELEHNT" sourceRef="Gateway_DmnErgebnis" targetRef="Gateway_RejectMerge">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=vertragsstatus = "ABGELEHNT"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_pruefung_to_gw" sourceRef="Task_RisikoPruefung" targetRef="Gateway_PruefungErgebnis" />
+    <bpmn:sequenceFlow id="Flow_pruefung_ja" name="Ja" sourceRef="Gateway_PruefungErgebnis" targetRef="Gateway_ActivateMerge">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=string(genehmigung_erteilt) = "true"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_pruefung_nein" name="Nein" sourceRef="Gateway_PruefungErgebnis" targetRef="Gateway_RejectMerge" />
+    <bpmn:sequenceFlow id="Flow_activate_to_clear" sourceRef="Gateway_ActivateMerge" targetRef="Task_ClearLoeschvermerk" />
+    <bpmn:sequenceFlow id="Flow_clear_to_activate" sourceRef="Task_ClearLoeschvermerk" targetRef="Task_ActivateVertrag" />
+    <bpmn:sequenceFlow id="Flow_activate_to_end" sourceRef="Task_ActivateVertrag" targetRef="EndEvent_Aktiviert" />
+    <bpmn:sequenceFlow id="Flow_reject_merge_to_task" sourceRef="Gateway_RejectMerge" targetRef="Task_RejectVertrag" />
+    <bpmn:sequenceFlow id="Flow_reject_to_end" sourceRef="Task_RejectVertrag" targetRef="EndEvent_Abgelehnt" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Online">
+    <bpmndi:BPMNPlane id="BPMNPlane_Online" bpmnElement="BPA-C-Online-Gesundheit">
+      <bpmndi:BPMNShape id="StartEvent_Online_di" bpmnElement="StartEvent_Online">
+        <dc:Bounds x="180" y="222" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="163" y="265" width="71" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_FindKunde_di" bpmnElement="Task_FindKunde">
+        <dc:Bounds x="270" y="200" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CreateKunde_di" bpmnElement="Task_CreateKunde">
+        <dc:Bounds x="350" y="360" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_KundeMerge_di" bpmnElement="Gateway_KundeMerge" isMarkerVisible="true">
+        <dc:Bounds x="505" y="215" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_DmnEntscheidung_di" bpmnElement="Task_DmnEntscheidung">
+        <dc:Bounds x="610" y="200" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CreateVertrag_di" bpmnElement="Task_CreateVertrag">
+        <dc:Bounds x="765" y="200" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_DmnErgebnis_di" bpmnElement="Gateway_DmnErgebnis" isMarkerVisible="true">
+        <dc:Bounds x="925" y="215" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="910" y="185" width="80" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_ActivateMerge_di" bpmnElement="Gateway_ActivateMerge" isMarkerVisible="true">
+        <dc:Bounds x="1225" y="215" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ClearLoeschvermerk_di" bpmnElement="Task_ClearLoeschvermerk">
+        <dc:Bounds x="1330" y="200" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ActivateVertrag_di" bpmnElement="Task_ActivateVertrag">
+        <dc:Bounds x="1485" y="200" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Aktiviert_di" bpmnElement="EndEvent_Aktiviert">
+        <dc:Bounds x="1642" y="222" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1622" y="265" width="77" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RisikoPruefung_di" bpmnElement="Task_RisikoPruefung">
+        <dc:Bounds x="1010" y="340" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_PruefungErgebnis_di" bpmnElement="Gateway_PruefungErgebnis" isMarkerVisible="true">
+        <dc:Bounds x="1165" y="355" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1155" y="320" width="70" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_RejectMerge_di" bpmnElement="Gateway_RejectMerge" isMarkerVisible="true">
+        <dc:Bounds x="1225" y="495" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RejectVertrag_di" bpmnElement="Task_RejectVertrag">
+        <dc:Bounds x="1330" y="480" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Abgelehnt_di" bpmnElement="EndEvent_Abgelehnt">
+        <dc:Bounds x="1492" y="502" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1468" y="545" width="84" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BoundaryEvent_KundeNotFound_di" bpmnElement="BoundaryEvent_KundeNotFound">
+        <dc:Bounds x="302" y="262" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="240" y="295" width="60" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_start_di" bpmnElement="Flow_start">
+        <di:waypoint x="216" y="240" />
+        <di:waypoint x="270" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_find_ok_di" bpmnElement="Flow_find_ok">
+        <di:waypoint x="370" y="240" />
+        <di:waypoint x="505" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_kunde_not_found_di" bpmnElement="Flow_kunde_not_found">
+        <di:waypoint x="320" y="298" />
+        <di:waypoint x="320" y="400" />
+        <di:waypoint x="350" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_create_kunde_di" bpmnElement="Flow_create_kunde">
+        <di:waypoint x="450" y="400" />
+        <di:waypoint x="530" y="400" />
+        <di:waypoint x="530" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_to_dmn_di" bpmnElement="Flow_to_dmn">
+        <di:waypoint x="555" y="240" />
+        <di:waypoint x="610" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_dmn_to_vertrag_di" bpmnElement="Flow_dmn_to_vertrag">
+        <di:waypoint x="710" y="240" />
+        <di:waypoint x="765" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_vertrag_to_gw_di" bpmnElement="Flow_vertrag_to_gw">
+        <di:waypoint x="865" y="240" />
+        <di:waypoint x="925" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_dmn_aktiviert_di" bpmnElement="Flow_dmn_aktiviert">
+        <di:waypoint x="975" y="240" />
+        <di:waypoint x="1225" y="240" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1070" y="222" width="60" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_dmn_pruefung_di" bpmnElement="Flow_dmn_pruefung">
+        <di:waypoint x="950" y="265" />
+        <di:waypoint x="950" y="380" />
+        <di:waypoint x="1010" y="380" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="915" y="388" width="76" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_dmn_abgelehnt_di" bpmnElement="Flow_dmn_abgelehnt">
+        <di:waypoint x="950" y="265" />
+        <di:waypoint x="950" y="520" />
+        <di:waypoint x="1225" y="520" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1055" y="502" width="68" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_pruefung_to_gw_di" bpmnElement="Flow_pruefung_to_gw">
+        <di:waypoint x="1110" y="380" />
+        <di:waypoint x="1165" y="380" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_pruefung_ja_di" bpmnElement="Flow_pruefung_ja">
+        <di:waypoint x="1215" y="380" />
+        <di:waypoint x="1250" y="380" />
+        <di:waypoint x="1250" y="265" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1228" y="362" width="12" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_pruefung_nein_di" bpmnElement="Flow_pruefung_nein">
+        <di:waypoint x="1190" y="405" />
+        <di:waypoint x="1190" y="520" />
+        <di:waypoint x="1225" y="520" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1195" y="455" width="23" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_activate_to_clear_di" bpmnElement="Flow_activate_to_clear">
+        <di:waypoint x="1275" y="240" />
+        <di:waypoint x="1330" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_clear_to_activate_di" bpmnElement="Flow_clear_to_activate">
+        <di:waypoint x="1430" y="240" />
+        <di:waypoint x="1485" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_activate_to_end_di" bpmnElement="Flow_activate_to_end">
+        <di:waypoint x="1585" y="240" />
+        <di:waypoint x="1642" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_reject_merge_to_task_di" bpmnElement="Flow_reject_merge_to_task">
+        <di:waypoint x="1275" y="520" />
+        <di:waypoint x="1330" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_reject_to_end_di" bpmnElement="Flow_reject_to_end">
+        <di:waypoint x="1430" y="520" />
+        <di:waypoint x="1492" y="520" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -6,6 +6,7 @@ import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.TarifRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VersicherungssparteRepository
 import io.camunda.client.CamundaClient
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
@@ -52,6 +53,7 @@ data class AntragRequest(
 data class AntragResponse(
     val processInstanceKey: Long,
     val status: String,
+    val processId: String? = null,
     val sparteId: Long? = null,
     val sparteName: String? = null,
     val tarifId: Long? = null,
@@ -70,7 +72,9 @@ data class AntragErrorResponse(
 class AntragRestController(
     private val camundaClient: CamundaClient,
     private val versicherungssparteRepository: VersicherungssparteRepository,
-    private val tarifRepository: TarifRepository
+    private val tarifRepository: TarifRepository,
+    @Value("\${camunda.process.onboarding-id:BPA-C-Online-Gesundheit}")
+    private val onboardingProcessId: String
 ) {
     private val logger = LoggerFactory.getLogger(AntragRestController::class.java)
 
@@ -172,7 +176,7 @@ class AntragRestController(
         return try {
             val result = camundaClient
                 .newCreateInstanceCommand()
-                .bpmnProcessId("Uebung-BPA-C")
+                .bpmnProcessId(onboardingProcessId)
                 .latestVersion()
                 .variables(variablen)
                 .send()
@@ -182,6 +186,7 @@ class AntragRestController(
                 AntragResponse(
                     processInstanceKey = result.processInstanceKey,
                     status = "EINGEGANGEN",
+                    processId = onboardingProcessId,
                     sparteId = sparteId,
                     sparteName = sparteEntity.name,
                     tarifId = tarifEntity?.id,
@@ -191,10 +196,10 @@ class AntragRestController(
                 )
             )
         } catch (ex: Exception) {
-            logger.error("Fehler beim Starten von Uebung-BPA-C", ex)
+            logger.error("Fehler beim Starten von {}", onboardingProcessId, ex)
             ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(
                 AntragErrorResponse(
-                    "Camunda 8 konnte den Prozess Uebung-BPA-C nicht starten: ${ex.message ?: "Verbindungsfehler"}"
+                    "Camunda 8 konnte den Prozess $onboardingProcessId nicht starten: ${ex.message ?: "Verbindungsfehler"}"
                 )
             )
         }
