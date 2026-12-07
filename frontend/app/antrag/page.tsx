@@ -171,6 +171,7 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
           body: JSON.stringify({
             sparte: "Gesundheit",
             mitarbeiter: "SELF_SERVICE",
+            bestandskunde: false,
             tarifName,
             tarifvariante,
             zahlungsweise,
@@ -197,15 +198,35 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
       )
 
       const rawText = await response.text()
-      const payload = rawText
-        ? (JSON.parse(rawText) as Record<string, unknown>)
-        : null
+      let payload: Record<string, unknown> | null = null
+      if (rawText) {
+        try {
+          payload = JSON.parse(rawText) as Record<string, unknown>
+        } catch {
+          payload = null
+        }
+      }
 
       if (!response.ok) {
+        const errorText =
+          typeof payload?.error === "string" && payload.error.trim()
+            ? payload.error.trim()
+            : null
+        const detailText =
+          typeof payload?.message === "string" && payload.message.trim()
+            ? payload.message.trim()
+            : null
+        const codeText =
+          typeof payload?.code === "string" && payload.code.trim()
+            ? payload.code.trim()
+            : null
         const message =
-          typeof payload?.error === "string"
-            ? payload.error
-            : `Fehler beim Absenden (HTTP ${response.status}).`
+          errorText ??
+          (detailText
+            ? codeText
+              ? `${codeText}: ${detailText}`
+              : detailText
+            : `Fehler beim Absenden (HTTP ${response.status}).`)
         setSubmitError(message)
         toast.error("Antrag nicht gestartet", { description: message })
         return

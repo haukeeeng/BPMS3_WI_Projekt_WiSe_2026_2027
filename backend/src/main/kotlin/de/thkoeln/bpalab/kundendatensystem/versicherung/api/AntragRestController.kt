@@ -15,40 +15,40 @@ import java.time.Period
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 
-data class AntragRequest(
-    val vorname: String,
-    val nachname: String,
-    val geburtsdatum: String,
-    val sparte: String = "Gesundheit",
-    val mitarbeiter: String = "SELF_SERVICE",
+class AntragRequest {
+    var vorname: String? = null
+    var nachname: String? = null
+    var geburtsdatum: String? = null
+    var sparte: String? = null
+    var mitarbeiter: String? = null
     // Optionale Kunden-Stammdaten
-    val bestandskunde: Boolean = false,
-    val kundennummer: String? = null,
-    val email: String? = null,
-    val telefonnummer: String? = null,
-    val strasse: String? = null,
-    val hausnummer: String? = null,
-    val plz: String? = null,
-    val ort: String? = null,
-    val anschrift: String? = null,
-    val berufsgruppe: String? = null,
-    val iban: String? = null,
-    val bonitaetsScore: Int? = null,
+    var bestandskunde: Boolean? = null
+    var kundennummer: String? = null
+    var email: String? = null
+    var telefonnummer: String? = null
+    var strasse: String? = null
+    var hausnummer: String? = null
+    var plz: String? = null
+    var ort: String? = null
+    var anschrift: String? = null
+    var berufsgruppe: String? = null
+    var iban: String? = null
+    var bonitaetsScore: Int? = null
     // Optionale Vertrags- / Tarifdetails
-    val tarifID: Long? = null,
-    val tarifName: String? = null,
-    val tarifvariante: String? = null,
-    val zahlungsweise: String? = null,
-    val selbstbeteiligung: Double? = null,
-    val versicherungsbeginn: String? = null,
+    var tarifID: Long? = null
+    var tarifName: String? = null
+    var tarifvariante: String? = null
+    var zahlungsweise: String? = null
+    var selbstbeteiligung: Double? = null
+    var versicherungsbeginn: String? = null
     // Optionale Gesundheitsangaben (beide Gewicht-Keys unterstützt)
-    val koerpergroesseCm: Int? = null,
-    val koerpergewichtKg: Double? = null,
-    val gewichtKg: Double? = null,
-    val raucher: Boolean? = null,
-    val vorerkrankungen: Boolean? = null,
-    val vorerkrankungenDetails: String? = null
-)
+    var koerpergroesseCm: Int? = null
+    var koerpergewichtKg: Double? = null
+    var gewichtKg: Double? = null
+    var raucher: Boolean? = null
+    var vorerkrankungen: Boolean? = null
+    var vorerkrankungenDetails: String? = null
+}
 
 data class AntragResponse(
     val processInstanceKey: Long,
@@ -63,7 +63,8 @@ data class AntragResponse(
 )
 
 data class AntragErrorResponse(
-    val error: String
+    val error: String,
+    val message: String = error
 )
 
 @RestController
@@ -80,11 +81,12 @@ class AntragRestController(
 
     @PostMapping("/start")
     fun starteAntrag(@RequestBody request: AntragRequest): ResponseEntity<Any> {
-        val vorname = request.vorname.trim()
-        val nachname = request.nachname.trim()
-        val geburtsdatum = request.geburtsdatum.trim()
-        val sparteEingabe = request.sparte.trim().ifBlank { "Gesundheit" }
-        val mitarbeiter = request.mitarbeiter.trim().ifBlank { "SELF_SERVICE" }
+        val vorname = request.vorname?.trim().orEmpty()
+        val nachname = request.nachname?.trim().orEmpty()
+        val geburtsdatum = request.geburtsdatum?.trim().orEmpty()
+        val sparteEingabe = request.sparte?.trim()?.ifBlank { null } ?: "Gesundheit"
+        val mitarbeiter = request.mitarbeiter?.trim()?.ifBlank { null } ?: "SELF_SERVICE"
+        val bestandskunde = request.bestandskunde ?: false
 
         if (vorname.isBlank() || nachname.isBlank() || geburtsdatum.isBlank()) {
             return ResponseEntity.badRequest().body(
@@ -142,7 +144,7 @@ class AntragRestController(
             "sparte" to sparteId.toString(),
             "sparteName" to (sparteEntity.name ?: sparteEingabe),
             "mitarbeiter" to mitarbeiter,
-            "bestandskunde" to request.bestandskunde,
+            "bestandskunde" to bestandskunde,
             "bonitaetsScore" to effectiveBonitaet,
             "raucher" to (request.raucher ?: false),
             "vorerkrankungen" to (request.vorerkrankungen ?: false),
