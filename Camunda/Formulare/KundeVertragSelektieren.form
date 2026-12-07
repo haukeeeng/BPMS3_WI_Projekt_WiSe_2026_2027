@@ -70,9 +70,9 @@
   "executionPlatformVersion": "8.8.0",
   "exporter": {
     "name": "Camunda Modeler",
-    "version": "5.46.1"
+    "version": "5.42.0"
   },
   "schemaVersion": 19,
-  "id": "kundeVertragSelektierenUPFH",
+  "id": "kundeVertragSelektieren_Kuerzel_",
   "type": "default"
 }

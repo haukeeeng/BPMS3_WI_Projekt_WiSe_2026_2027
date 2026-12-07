@@ -1,28 +1,63 @@
 package de.thkoeln.bpalab.kundendatensystem.versicherung.api
 
+import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Tarif
 import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Versicherungssparte
+import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.TarifRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VersicherungssparteRepository
 import io.camunda.client.CamundaClient
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
+import java.time.LocalDate
+import java.time.Period
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 
-// 1. Das Datenpaket, das eure Website später als JSON schickt
 data class AntragRequest(
     val vorname: String,
     val nachname: String,
     val geburtsdatum: String,
-    val sparte: String,
-    val mitarbeiter: String = "SELF_SERVICE" // Default für Kunden-Self-Service
+    val sparte: String = "Gesundheit",
+    val mitarbeiter: String = "SELF_SERVICE",
+    // Optionale Kunden-Stammdaten
+    val bestandskunde: Boolean = false,
+    val kundennummer: String? = null,
+    val email: String? = null,
+    val telefonnummer: String? = null,
+    val strasse: String? = null,
+    val hausnummer: String? = null,
+    val plz: String? = null,
+    val ort: String? = null,
+    val anschrift: String? = null,
+    val berufsgruppe: String? = null,
+    val iban: String? = null,
+    val bonitaetsScore: Int? = null,
+    // Optionale Vertrags- / Tarifdetails
+    val tarifID: Long? = null,
+    val tarifName: String? = null,
+    val tarifvariante: String? = null,
+    val zahlungsweise: String? = null,
+    val selbstbeteiligung: Double? = null,
+    val versicherungsbeginn: String? = null,
+    // Optionale Gesundheitsangaben (beide Gewicht-Keys unterstützt)
+    val koerpergroesseCm: Int? = null,
+    val koerpergewichtKg: Double? = null,
+    val gewichtKg: Double? = null,
+    val raucher: Boolean? = null,
+    val vorerkrankungen: Boolean? = null,
+    val vorerkrankungenDetails: String? = null
 )
 
-// 2. Die Antwort, die an eure Website zurückgeht (für den Live-Tracker)
 data class AntragResponse(
     val processInstanceKey: Long,
     val status: String,
     val sparteId: Long? = null,
-    val sparteName: String? = null
+    val sparteName: String? = null,
+    val tarifId: Long? = null,
+    val tarifName: String? = null,
+    val tarifvariante: String? = null,
+    val alter: Int? = null
 )
 
 data class AntragErrorResponse(
@@ -31,11 +66,11 @@ data class AntragErrorResponse(
 
 @RestController
 @RequestMapping("/api/antrag")
-// Erlaubt eurer zukünftigen Website (z. B. Next.js auf Port 3000) den Zugriff ohne CORS-Blockade
 @CrossOrigin(origins = ["http://localhost:3000", "http://localhost:5173"])
 class AntragRestController(
     private val camundaClient: CamundaClient,
-    private val versicherungssparteRepository: VersicherungssparteRepository
+    private val versicherungssparteRepository: VersicherungssparteRepository,
+    private val tarifRepository: TarifRepository
 ) {
     private val logger = LoggerFactory.getLogger(AntragRestController::class.java)
 
@@ -44,14 +79,19 @@ class AntragRestController(
         val vorname = request.vorname.trim()
         val nachname = request.nachname.trim()
         val geburtsdatum = request.geburtsdatum.trim()
-        val sparteEingabe = request.sparte.trim()
+        val sparteEingabe = request.sparte.trim().ifBlank { "Gesundheit" }
         val mitarbeiter = request.mitarbeiter.trim().ifBlank { "SELF_SERVICE" }
 
-        if (vorname.isBlank() || nachname.isBlank() || geburtsdatum.isBlank() || sparteEingabe.isBlank()) {
+        if (vorname.isBlank() || nachname.isBlank() || geburtsdatum.isBlank()) {
             return ResponseEntity.badRequest().body(
-                AntragErrorResponse("Vorname, Nachname, Geburtsdatum und Sparte müssen ausgefüllt sein.")
+                AntragErrorResponse("Vorname, Nachname und Geburtsdatum müssen ausgefüllt sein.")
             )
         }
+
+        val alter = calculateAge(geburtsdatum)
+            ?: return ResponseEntity.badRequest().body(
+                AntragErrorResponse("Ungültiges Geburtsdatum '$geburtsdatum'. Erwartet wird YYYY-MM-DD oder DD.MM.YYYY.")
+            )
 
         val sparteEntity = resolveSparte(sparteEingabe)
         val sparteId = sparteEntity?.id
@@ -67,15 +107,67 @@ class AntragRestController(
             )
         }
 
-        // Prozessvariablen für Camunda zusammenbauen (exakt wie in eurem BPA-C-Prozess)
-        // Wichtig: CreateVertragJobHandler erwartet "sparte" als numerische DB-ID im String-Format.
-        val variablen = mapOf(
+        val tarifEntity = resolveTarif(sparteId, request.tarifID, request.tarifName, request.tarifvariante)
+        if (tarifEntity == null && (request.tarifID != null || !request.tarifName.isNullOrBlank())) {
+            return ResponseEntity.badRequest().body(
+                AntragErrorResponse("Kein passender Tarif gefunden (tarifID=${request.tarifID}, tarifName='${request.tarifName}').")
+            )
+        }
+
+        val effectiveTarifName = tarifEntity?.tarifName ?: request.tarifName?.trim().orEmpty()
+        val effectiveTarifVariante = tarifEntity?.tarifvariante ?: request.tarifvariante?.trim().orEmpty()
+        val effectiveZahlungsweise = request.zahlungsweise?.trim()?.uppercase()?.ifBlank { null } ?: "MONATLICH"
+        val effectiveBonitaet = request.bonitaetsScore ?: DEFAULT_BONITAET_SCORE
+        val effectiveGewicht = request.gewichtKg ?: request.koerpergewichtKg
+
+        val strasse = request.strasse?.trim().orEmpty()
+        val hausnummer = request.hausnummer?.trim().orEmpty()
+        val plz = request.plz?.trim().orEmpty()
+        val ort = request.ort?.trim().orEmpty()
+        val anschriftComposed = listOf(
+            listOf(strasse, hausnummer).filter { it.isNotBlank() }.joinToString(" "),
+            listOf(plz, ort).filter { it.isNotBlank() }.joinToString(" ")
+        ).filter { it.isNotBlank() }.joinToString(", ")
+        val effectiveAnschrift = request.anschrift?.trim()?.ifBlank { null } ?: anschriftComposed
+
+        val variablen = mutableMapOf<String, Any>(
             "vorname" to vorname,
             "nachname" to nachname,
             "geburtsdatum" to geburtsdatum,
+            "alter" to alter,
             "sparte" to sparteId.toString(),
-            "mitarbeiter" to mitarbeiter
+            "sparteName" to (sparteEntity.name ?: sparteEingabe),
+            "mitarbeiter" to mitarbeiter,
+            "bestandskunde" to request.bestandskunde,
+            "bonitaetsScore" to effectiveBonitaet,
+            "raucher" to (request.raucher ?: false),
+            "vorerkrankungen" to (request.vorerkrankungen ?: false),
+            "zahlungsweise" to effectiveZahlungsweise
         )
+
+        tarifEntity?.id?.let { variablen["tarifID"] = it }
+        if (effectiveTarifName.isNotBlank()) variablen["tarifName"] = effectiveTarifName
+        if (effectiveTarifVariante.isNotBlank()) variablen["tarifvariante"] = effectiveTarifVariante
+
+        putIfNotBlank(variablen, "kundennummer", request.kundennummer)
+        putIfNotBlank(variablen, "email", request.email)
+        putIfNotBlank(variablen, "telefonnummer", request.telefonnummer)
+        putIfNotBlank(variablen, "strasse", strasse)
+        putIfNotBlank(variablen, "hausnummer", hausnummer)
+        putIfNotBlank(variablen, "plz", plz)
+        putIfNotBlank(variablen, "ort", ort)
+        putIfNotBlank(variablen, "anschrift", effectiveAnschrift)
+        putIfNotBlank(variablen, "berufsgruppe", request.berufsgruppe)
+        putIfNotBlank(variablen, "iban", request.iban)
+        putIfNotBlank(variablen, "versicherungsbeginn", request.versicherungsbeginn)
+        putIfNotBlank(variablen, "vorerkrankungenDetails", request.vorerkrankungenDetails)
+
+        request.selbstbeteiligung?.let { variablen["selbstbeteiligung"] = it }
+        request.koerpergroesseCm?.let { variablen["koerpergroesseCm"] = it }
+        effectiveGewicht?.let {
+            variablen["gewichtKg"] = it
+            variablen["koerpergewichtKg"] = it
+        }
 
         return try {
             val result = camundaClient
@@ -91,7 +183,11 @@ class AntragRestController(
                     processInstanceKey = result.processInstanceKey,
                     status = "EINGEGANGEN",
                     sparteId = sparteId,
-                    sparteName = sparteEntity.name
+                    sparteName = sparteEntity.name,
+                    tarifId = tarifEntity?.id,
+                    tarifName = effectiveTarifName.ifBlank { null },
+                    tarifvariante = effectiveTarifVariante.ifBlank { null },
+                    alter = alter
                 )
             )
         } catch (ex: Exception) {
@@ -102,6 +198,25 @@ class AntragRestController(
                 )
             )
         }
+    }
+
+    private fun calculateAge(rawDate: String): Int? {
+        val parsed = listOf(
+            DateTimeFormatter.ISO_LOCAL_DATE,
+            DateTimeFormatter.ofPattern("dd.MM.yyyy")
+        ).firstNotNullOfOrNull { formatter ->
+            try {
+                LocalDate.parse(rawDate, formatter)
+            } catch (_: DateTimeParseException) {
+                null
+            }
+        } ?: return null
+
+        val today = LocalDate.now()
+        if (parsed.isAfter(today)) {
+            return null
+        }
+        return Period.between(parsed, today).years
     }
 
     private fun resolveSparte(eingabe: String): Versicherungssparte? {
@@ -125,5 +240,50 @@ class AntragRestController(
                     candidate.contains(eingabe, ignoreCase = true)
                 )
         }
+    }
+
+    private fun resolveTarif(
+        sparteId: Long,
+        tarifID: Long?,
+        tarifName: String?,
+        tarifvariante: String?
+    ): Tarif? {
+        if (tarifID != null) {
+            return tarifRepository.findById(tarifID).orElse(null)
+        }
+
+        val spartenTarife = tarifRepository.findByVersicherungssparteId(sparteId)
+            .ifEmpty { tarifRepository.findAll() }
+
+        val cleanName = tarifName?.trim().orEmpty()
+        val cleanVariante = tarifvariante?.trim().orEmpty()
+
+        if (cleanName.isNotBlank() && cleanVariante.isNotBlank()) {
+            val exactBoth = spartenTarife.firstOrNull {
+                it.tarifName.equals(cleanName, ignoreCase = true) &&
+                    it.tarifvariante.equals(cleanVariante, ignoreCase = true)
+            }
+            if (exactBoth != null) return exactBoth
+        }
+
+        if (cleanName.isNotBlank()) {
+            val byName = spartenTarife.firstOrNull {
+                it.tarifName.equals(cleanName, ignoreCase = true)
+            }
+            if (byName != null) return byName
+        }
+
+        return if (cleanName.isBlank()) spartenTarife.firstOrNull() else null
+    }
+
+    private fun putIfNotBlank(map: MutableMap<String, Any>, key: String, value: String?) {
+        val trimmed = value?.trim()
+        if (!trimmed.isNullOrBlank()) {
+            map[key] = trimmed
+        }
+    }
+
+    companion object {
+        private const val DEFAULT_BONITAET_SCORE = 80
     }
 }

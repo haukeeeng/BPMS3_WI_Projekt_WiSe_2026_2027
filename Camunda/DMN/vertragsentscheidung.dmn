@@ -1,0 +1,351 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" id="Definitions_06hykq1" name="DRD" namespace="http://camunda.org/schema/1.0/dmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <decision id="Decision_0pcpc57" name="Risikobewertung">
+    <variable id="Variable_1" name="Risikobewertung" typeRef="Any" />
+    <informationRequirement id="InformationRequirement_0cal2mn">
+      <requiredInput href="#InputData_0boje28" />
+    </informationRequirement>
+    <informationRequirement id="InformationRequirement_0s6numf">
+      <requiredInput href="#InputData_073mdwj" />
+    </informationRequirement>
+    <informationRequirement id="InformationRequirement_1irptib">
+      <requiredInput href="#InputData_0g0si6j" />
+    </informationRequirement>
+    <decisionTable id="DecisionTable_03iqjbe" hitPolicy="FIRST">
+      <input id="Input_1">
+        <inputExpression id="InputExpression_1" typeRef="boolean">
+          <text>vorerkrankungen</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_0ogmqmb">
+        <inputExpression id="LiteralExpression_0xpaxhk" typeRef="boolean">
+          <text>raucher</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_07x9bq2">
+        <inputExpression id="LiteralExpression_0rwvobl" typeRef="number">
+          <text>alter</text>
+        </inputExpression>
+      </input>
+      <output id="Output_1" name="risikostufe" typeRef="string" />
+      <output id="OutputClause_0sn58ui" name="risikozuschlagProzent" typeRef="number" />
+      <rule id="DecisionRule_07lqtvj">
+        <inputEntry id="UnaryTests_0xvthrw">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_122d0nz">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_05kncpb">
+          <text>&gt;=65</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_16u0fdc">
+          <text>"hoch"</text>
+        </outputEntry>
+        <outputEntry id="LiteralExpression_0frogjy">
+          <text>20</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_139l74n">
+        <inputEntry id="UnaryTests_06b53tt">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0cmea3d">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0jddoog">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_1n78vpe">
+          <text>"mittel"</text>
+        </outputEntry>
+        <outputEntry id="LiteralExpression_1jajnzz">
+          <text>10</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_1dixeoo">
+        <inputEntry id="UnaryTests_0clmey9">
+          <text>false</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0lenvv4">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_09uto9s">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_1abae4j">
+          <text>"mittel"</text>
+        </outputEntry>
+        <outputEntry id="LiteralExpression_0zka9i4">
+          <text>5</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_0tv18tq">
+        <inputEntry id="UnaryTests_0oykg8p">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0vzmgul">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1dw3jla">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_0nham23">
+          <text>"niedrig"</text>
+        </outputEntry>
+        <outputEntry id="LiteralExpression_1rbpczz">
+          <text>0</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <decision id="vertragsentscheidung" name="Vertragsentscheidung">
+    <informationRequirement id="InformationRequirement_0fxtnls">
+      <requiredInput href="#InputData_17ynilo" />
+    </informationRequirement>
+    <informationRequirement id="InformationRequirement_0fuojxr">
+      <requiredInput href="#InputData_1gnlugl" />
+    </informationRequirement>
+    <informationRequirement id="InformationRequirement_0l6mc53">
+      <requiredInput href="#InputData_0g0si6j" />
+    </informationRequirement>
+    <informationRequirement id="InformationRequirement_0raaeyd">
+      <requiredDecision href="#Decision_0pcpc57" />
+    </informationRequirement>
+    <decisionTable id="DecisionTable_1biz9nl" hitPolicy="FIRST">
+      <input id="InputClause_0sf2l67">
+        <inputExpression id="LiteralExpression_0uxg4gi" typeRef="string">
+          <text>tarifName</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_14btn4x">
+        <inputExpression id="LiteralExpression_1nyfwh7" typeRef="number">
+          <text>bonitaetsScore</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_06tctoo">
+        <inputExpression id="LiteralExpression_12ry0je" typeRef="number">
+          <text>alter</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_0tipgzb" label="risikostufe">
+        <inputExpression id="LiteralExpression_1bhywog" typeRef="string">
+          <text>Risikobewertung.risikostufe</text>
+        </inputExpression>
+      </input>
+      <output id="OutputClause_0q9tedm" name="vertragsstatus" typeRef="string" />
+      <rule id="DecisionRule_19zokyk">
+        <inputEntry id="UnaryTests_1gc3j4c">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0i29jtn">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0qp7u9a">
+          <text>&lt;18</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1xezuxs">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_01i2s4y">
+          <text>"ABGELEHNT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_0xp4wei">
+        <inputEntry id="UnaryTests_0dtzpw9">
+          <text>"KFZ-Vollkasko"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0bvnngi">
+          <text>&lt;50</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1jgxt67">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_02pasw4">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_0j17amh">
+          <text>"ABGELEHNT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_0dknk20">
+        <inputEntry id="UnaryTests_0crxbvi">
+          <text>"KFZ-Vollkasko"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_18z5ng1">
+          <text>[50..79]</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1dgptyw">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1uy2npy">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_13oglrd">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_144h1y4">
+        <inputEntry id="UnaryTests_11fa1io">
+          <text>"KFZ-Haftpflicht"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0um37ph">
+          <text>&lt;50</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1jeuzec">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_18bapdx">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_0e4tfb1">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_1xk2fpt">
+        <inputEntry id="UnaryTests_0h5orhe">
+          <text>"Pflegezusatz"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0d3vmlb">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0388il5">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0igcn0a">
+          <text>"hoch"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_1vtvp86">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_0veq0e3">
+        <inputEntry id="UnaryTests_16watpu">
+          <text>"Zahnzusatz"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1yqmuql">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0cb3rha">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0qfy90n">
+          <text>"mittel", "hoch"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_0c5qebr">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_0xc1fbf">
+        <description>rausnehmen?</description>
+        <inputEntry id="UnaryTests_1ih02mh">
+          <text>"Privathaftpflicht", "Hausrat"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0kxm436">
+          <text>&lt;50</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1d3rbyh">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1fdjuqn">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_09dd6cc">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_0p40h6v">
+        <inputEntry id="UnaryTests_0tfzjri">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_09o22t9">
+          <text>&gt;=50</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0741k68">
+          <text>&gt;=18</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1ch0n8b">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_0h94hwz">
+          <text>"AKTIVIERT"</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <inputData id="InputData_17ynilo" name="bonitaetsScore">
+    <variable id="InformationItem_1j0bi1z" name="bonitaetsScore" typeRef="number" />
+  </inputData>
+  <inputData id="InputData_0boje28" name="raucher">
+    <variable id="InformationItem_0pd40ef" name="raucher" typeRef="boolean" />
+  </inputData>
+  <inputData id="InputData_1gnlugl" name="tarifName">
+    <variable id="InformationItem_1lz9e9j" name="tarifName" typeRef="string" />
+  </inputData>
+  <inputData id="InputData_0g0si6j" name="alter">
+    <variable id="InformationItem_116nwmo" name="alter" typeRef="number" />
+  </inputData>
+  <inputData id="InputData_073mdwj" name="vorerkrankungen">
+    <variable id="InformationItem_0wc3gte" name="vorerkrankungen" typeRef="boolean" />
+  </inputData>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram>
+      <dmndi:DMNShape id="Decision_0pcpc57_di" dmnElementRef="Decision_0pcpc57">
+        <dc:Bounds height="80" width="180" x="160" y="690" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_10l074n" dmnElementRef="vertragsentscheidung">
+        <dc:Bounds height="80" width="180" x="160" y="190" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_1odtbfc" dmnElementRef="InputData_17ynilo">
+        <dc:Bounds height="45" width="125" x="478" y="207" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_08m54i7" dmnElementRef="InputData_0boje28">
+        <dc:Bounds height="45" width="125" x="478" y="817" />
+      </dmndi:DMNShape>
+      <dmndi:DMNEdge id="DMNEdge_14zeyz8" dmnElementRef="InformationRequirement_0fxtnls">
+        <di:waypoint x="478" y="230" />
+        <di:waypoint x="360" y="230" />
+        <di:waypoint x="340" y="230" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_1k6d54f" dmnElementRef="InformationRequirement_0cal2mn">
+        <di:waypoint x="541" y="817" />
+        <di:waypoint x="250" y="790" />
+        <di:waypoint x="250" y="770" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNShape id="DMNShape_0ugrpfy" dmnElementRef="InputData_1gnlugl">
+        <dc:Bounds height="45" width="125" x="479" y="88" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="DMNShape_015e8bm" dmnElementRef="InputData_0g0si6j">
+        <dc:Bounds height="45" width="125" x="487" y="467" />
+      </dmndi:DMNShape>
+      <dmndi:DMNEdge id="DMNEdge_1ls6ddg" dmnElementRef="InformationRequirement_0fuojxr">
+        <di:waypoint x="542" y="133" />
+        <di:waypoint x="250" y="170" />
+        <di:waypoint x="250" y="190" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNShape id="DMNShape_1xbh0e9" dmnElementRef="InputData_073mdwj">
+        <dc:Bounds height="45" width="125" x="478" y="707" />
+      </dmndi:DMNShape>
+      <dmndi:DMNEdge id="DMNEdge_0hrf1sz" dmnElementRef="InformationRequirement_0s6numf">
+        <di:waypoint x="478" y="730" />
+        <di:waypoint x="360" y="730" />
+        <di:waypoint x="340" y="730" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_0xsldnf" dmnElementRef="InformationRequirement_0l6mc53">
+        <di:waypoint x="550" y="467" />
+        <di:waypoint x="280" y="290" />
+        <di:waypoint x="280" y="270" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_11bttoo" dmnElementRef="InformationRequirement_0raaeyd">
+        <di:waypoint x="250" y="690" />
+        <di:waypoint x="220" y="290" />
+        <di:waypoint x="220" y="270" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="DMNEdge_1oj7j6j" dmnElementRef="InformationRequirement_1irptib">
+        <di:waypoint x="550" y="512" />
+        <di:waypoint x="250" y="670" />
+        <di:waypoint x="250" y="690" />
+      </dmndi:DMNEdge>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

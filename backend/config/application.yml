@@ -2,6 +2,8 @@
 # https://docs.camunda.io/docs/apis-tools/spring-zeebe-sdk/configuration/
 
 # Take your credentials from Cluster/API/Client credentials
+
+# ----------- Selfmanaged config
 camunda:
   client:
 # ----------- SaaS config
@@ -35,7 +37,6 @@ jobworker:
   createVertragJobType: createVertragBPA-C
   updateVertragsstatusJobType: updateVertragsstatusBPA-C
   updateKundeLoeschvermerkJobType: updateKundeLoeschvermerkBPA-C
-
 
 
 

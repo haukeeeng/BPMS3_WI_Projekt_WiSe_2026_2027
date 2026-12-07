@@ -31,6 +31,27 @@ class Kunde : Person() {
     @Column
     var loeschvermerk: Boolean? = null
 
+    @Column
+    var strasse: String? = null
+
+    @Column
+    var hausnummer: String? = null
+
+    @Column(length = 15)
+    var plz: String? = null
+
+    @Column
+    var ort: String? = null
+
+    @Column
+    var bonitaetsScore: Int? = null
+
+    @Column
+    var berufsgruppe: String? = null
+
+    @Column(length = 34)
+    var iban: String? = null
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(
         name = "vertriebsmitarbeiter_id",

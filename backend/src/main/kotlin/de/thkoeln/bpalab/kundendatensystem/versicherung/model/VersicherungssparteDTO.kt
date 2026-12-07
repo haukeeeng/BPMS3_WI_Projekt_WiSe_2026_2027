@@ -14,4 +14,5 @@ class VersicherungssparteDTO {
 
     var verantwortlich: Long? = null
 
+    var gesundheitspruefungErforderlich: Boolean? = null
 }
