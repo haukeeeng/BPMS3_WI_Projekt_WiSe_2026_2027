@@ -10,6 +10,7 @@ import {
 } from "lucide-react"
 
 import { useThemeState } from "@/components/site/theme-provider"
+import { isDarkTheme } from "@/lib/theme"
 
 /*
  * Sonner-Toaster fuer Secure4You.
@@ -20,7 +21,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
 
   return (
     <Sonner
-      theme={resolvedTheme}
+      theme={isDarkTheme(resolvedTheme) ? "dark" : "light"}
       position="bottom-right"
       className="toaster group"
       icons={{

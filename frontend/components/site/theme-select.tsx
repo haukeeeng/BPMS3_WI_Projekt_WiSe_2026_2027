@@ -1,11 +1,10 @@
 "use client"
 
 import { useThemeState } from "@/components/site/theme-provider"
-import type { ThemePreference } from "@/lib/theme"
+import { THEME_OPTIONS, isThemePreference } from "@/lib/theme"
 
 /**
- * Dezentes Farbschema-Select im Footer (System, Hell, Dunkel),
- * um die automatische System-Erkennung jederzeit wiederherstellen zu können.
+ * Dezentes Farbschema-Select im Footer (System, Hell, Dunkel sowie Vorschau-Themes).
  */
 export function ThemeSelect() {
   const { preference, setPreference } = useThemeState()
@@ -20,21 +19,21 @@ export function ThemeSelect() {
         value={preference}
         onChange={(event) => {
           const val = event.target.value
-          if (val === "system" || val === "light" || val === "dark") {
-            setPreference(val as ThemePreference)
+          if (isThemePreference(val)) {
+            setPreference(val)
           }
         }}
-        className="min-h-11 lg:min-h-8 cursor-pointer rounded-md border border-line-strong bg-paper px-2.5 text-xs font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="min-h-11 cursor-pointer rounded-md border border-line-strong bg-paper px-2.5 text-xs font-medium text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring lg:min-h-8"
       >
-        <option value="system" className="bg-surface text-ink">
-          System
-        </option>
-        <option value="light" className="bg-surface text-ink">
-          Hell
-        </option>
-        <option value="dark" className="bg-surface text-ink">
-          Dunkel
-        </option>
+        {THEME_OPTIONS.map((opt) => (
+          <option
+            key={opt.value}
+            value={opt.value}
+            className="bg-surface text-ink"
+          >
+            {opt.label}
+          </option>
+        ))}
       </select>
     </div>
   )
