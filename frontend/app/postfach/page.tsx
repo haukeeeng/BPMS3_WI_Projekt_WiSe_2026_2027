@@ -2,13 +2,22 @@
 
 import { useUser } from "@clerk/nextjs"
 import Link from "next/link"
-import { Suspense, useCallback, useEffect, useState } from "react"
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import {
   AlertCircleIcon,
   ArrowRightIcon,
+  CheckCheckIcon,
   ClockIcon,
   DownloadIcon,
   FileTextIcon,
+  FileX2Icon,
   MailIcon,
   PrinterIcon,
   RefreshCwIcon,
@@ -21,12 +30,17 @@ import { toast } from "sonner"
 import { Logo } from "@/components/brand/logo"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import {
-  readRecentInstanceKeys,
-  savePostfachCount,
-} from "@/lib/active-antrag-storage"
-import { BACKEND_SLOTS } from "@/lib/backend-slots"
+import { readRecentInstanceKeys } from "@/lib/active-antrag-storage"
+import { BACKEND_SLOTS, CAMUNDA_SLOTS } from "@/lib/backend-slots"
 import { isClerkConfigured } from "@/lib/clerk-config"
+import {
+  getReadPostfachIdsRawSnapshot,
+  markAllPostfachIdsRead,
+  markPostfachIdRead,
+  parseReadPostfachIds,
+  saveKnownPostfachIds,
+  subscribePostfachRead,
+} from "@/lib/postfach-read-storage"
 import { cn } from "@/lib/utils"
 
 interface VertragItem {
@@ -221,6 +235,16 @@ function PostfachPageInner() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<PostfachTab>("vertraege")
   const [selectedDoc, setSelectedDoc] = useState<PostfachDocument | null>(null)
+  const readIdsRaw = useSyncExternalStore(
+    subscribePostfachRead,
+    getReadPostfachIdsRawSnapshot,
+    () => "[]"
+  )
+  const readIdSet = useMemo(() => parseReadPostfachIds(readIdsRaw), [readIdsRaw])
+  const unreadCount = useMemo(
+    () => contracts.filter((item) => !readIdSet.has(item.vertragsId)).length,
+    [contracts, readIdSet]
+  )
 
   const handleClerkEmail = useCallback((email: string | null) => {
     setClerkEmail(email)
@@ -294,7 +318,7 @@ function PostfachPageInner() {
       }
       setLoadError(null)
       setContracts(result.items)
-      savePostfachCount(result.items.length)
+      saveKnownPostfachIds(result.items.map((item) => item.vertragsId))
     },
     []
   )
@@ -340,7 +364,22 @@ function PostfachPageInner() {
               Versicherungsscheine und Prüfbescheide an einem Ort.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {unreadCount > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  markAllPostfachIdsRead(
+                    contracts.map((item) => item.vertragsId)
+                  )
+                }
+              >
+                <CheckCheckIcon className="size-3.5" aria-hidden="true" />
+                Alle als gelesen markieren
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
@@ -454,6 +493,8 @@ function PostfachPageInner() {
                   {contracts.map((item) => {
                     const status = getStatusPresentation(item.vertragsstatus)
                     const StatusIcon = status.icon
+                    const isUnread = !readIdSet.has(item.vertragsId)
+                    const isActiveContract = item.vertragsstatus === "AKTIVIERT"
                     const personName = [item.vorname, item.nachname]
                       .filter(Boolean)
                       .join(" ")
@@ -466,6 +507,16 @@ function PostfachPageInner() {
                         <div className="flex flex-wrap items-start justify-between gap-4">
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2.5">
+                              {isUnread && (
+                                <>
+                                  <span
+                                    className="size-2 shrink-0 rounded-full bg-emerald"
+                                    title="Ungelesen"
+                                    aria-hidden="true"
+                                  />
+                                  <span className="sr-only">Ungelesen: </span>
+                                </>
+                              )}
                               <span className="font-mono text-xs font-semibold tabular text-slate">
                                 #{item.vertragsId}
                               </span>
@@ -503,7 +554,14 @@ function PostfachPageInner() {
                           </span>
                         </div>
 
-                        <dl className="mt-4 grid gap-4 border-t border-line pt-4 sm:grid-cols-4">
+                        <dl
+                          className={cn(
+                            "mt-4 grid gap-4 border-t border-line pt-4",
+                            isActiveContract
+                              ? "sm:grid-cols-2 lg:grid-cols-4"
+                              : "sm:grid-cols-3"
+                          )}
+                        >
                           <div>
                             <dt className="text-xs text-slate">
                               Monatsbeitrag
@@ -535,21 +593,57 @@ function PostfachPageInner() {
                                 : "Monatlich"}
                             </dd>
                           </div>
-                          <div className="flex items-end sm:justify-end">
+                          {isActiveContract && (
+                            <div>
+                              <dt className="text-xs text-slate">Laufzeit</dt>
+                              <dd className="mt-1 text-xs font-medium text-ink">
+                                Unbefristet (12 Mon. Mindestlaufzeit)
+                              </dd>
+                            </div>
+                          )}
+                        </dl>
+
+                        <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3.5">
+                          {isActiveContract && (
                             <Button
+                              type="button"
                               variant="outline"
                               size="sm"
-                              nativeButton={false}
-                              render={<Link href={statusHref} />}
+                              data-slot="camunda-cancel-retention"
+                              className="text-slate hover:border-[var(--status-danger)]/50 hover:text-[var(--risk-red)]"
+                              onClick={() =>
+                                toast.info("Kündigung / Widerruf vorbereitet", {
+                                  description: `Der Kündigungs- und Rückgewinnungsprozess für Vertrag #${item.vertragsId} (Camunda-Message ${CAMUNDA_SLOTS.revocationMessageName}, Slot ${BACKEND_SLOTS.endpoints.revokeProcess}) wird im nächsten Schritt direkt angebunden.`,
+                                })
+                              }
                             >
-                              Live-Status öffnen
-                              <ArrowRightIcon
-                                data-icon="inline-end"
+                              <FileX2Icon
+                                className="size-3.5"
                                 aria-hidden="true"
                               />
+                              Kündigen / Widerrufen
                             </Button>
-                          </div>
-                        </dl>
+                          )}
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            nativeButton={false}
+                            render={
+                              <Link
+                                href={statusHref}
+                                onClick={() =>
+                                  markPostfachIdRead(item.vertragsId)
+                                }
+                              />
+                            }
+                          >
+                            Live-Status öffnen
+                            <ArrowRightIcon
+                              data-icon="inline-end"
+                              aria-hidden="true"
+                            />
+                          </Button>
+                        </div>
                       </li>
                     )
                   })}
@@ -569,6 +663,7 @@ function PostfachPageInner() {
                       doc.contract.vertragsstatus
                     )
                     const StatusIcon = status.icon
+                    const isUnread = !readIdSet.has(doc.contract.vertragsId)
                     const tarifTitle = formatTarifTitle(
                       doc.contract.tarifName,
                       doc.contract.tarifvariante
@@ -588,6 +683,16 @@ function PostfachPageInner() {
                           </span>
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
+                              {isUnread && (
+                                <>
+                                  <span
+                                    className="size-2 shrink-0 rounded-full bg-emerald"
+                                    title="Ungelesen"
+                                    aria-hidden="true"
+                                  />
+                                  <span className="sr-only">Ungelesen: </span>
+                                </>
+                              )}
                               <h2 className="text-sm font-semibold text-ink">
                                 {doc.title}
                               </h2>
@@ -621,7 +726,10 @@ function PostfachPageInner() {
                             type="button"
                             variant="outline"
                             size="sm"
-                            onClick={() => setSelectedDoc(doc)}
+                            onClick={() => {
+                              markPostfachIdRead(doc.contract.vertragsId)
+                              setSelectedDoc(doc)
+                            }}
                           >
                             {doc.actionLabel}
                           </Button>

@@ -17,10 +17,11 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import {
-  getPostfachCountSnapshot,
-  savePostfachCount,
-  subscribeActiveAntrag,
-} from "@/lib/active-antrag-storage"
+  getUnreadPostfachCountSnapshot,
+  hasKnownPostfachIds,
+  saveKnownPostfachIds,
+  subscribePostfachRead,
+} from "@/lib/postfach-read-storage"
 import { BACKEND_SLOTS } from "@/lib/backend-slots"
 import { NAV_ITEMS, isActivePath } from "@/lib/nav"
 import { cn } from "@/lib/utils"
@@ -28,14 +29,15 @@ import { cn } from "@/lib/utils"
 export function SiteHeader() {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
-  const postfachCount = useSyncExternalStore(
-    subscribeActiveAntrag,
-    getPostfachCountSnapshot,
-    () => null
+  const unreadCount = useSyncExternalStore(
+    subscribePostfachRead,
+    getUnreadPostfachCountSnapshot,
+    () => 0
   )
 
   useEffect(() => {
-    if (postfachCount !== null) return
+    if (pathname.startsWith("/postfach")) return
+    if (hasKnownPostfachIds() && !pathname.startsWith("/status")) return
     let ignore = false
     void fetch(`${BACKEND_SLOTS.baseUrl}${BACKEND_SLOTS.contractsPath}`, {
       cache: "no-store",
@@ -43,7 +45,14 @@ export function SiteHeader() {
       .then((res) => (res.ok ? (res.json() as Promise<unknown>) : null))
       .then((data) => {
         if (ignore || !Array.isArray(data)) return
-        savePostfachCount(data.length)
+        const ids = data
+          .map((item) =>
+            item && typeof item === "object" && "vertragsId" in item
+              ? Number((item as { vertragsId?: unknown }).vertragsId)
+              : NaN
+          )
+          .filter((id) => Number.isInteger(id) && id > 0)
+        saveKnownPostfachIds(ids)
       })
       .catch(() => {
         // Stille Degradierung, falls Backend lokal noch nicht läuft
@@ -51,12 +60,12 @@ export function SiteHeader() {
     return () => {
       ignore = true
     }
-  }, [postfachCount])
+  }, [pathname])
 
   const postfachActive = isActivePath(pathname, "/postfach")
   const postfachLabel =
-    postfachCount !== null && postfachCount > 0
-      ? `Digitales Postfach (${postfachCount} Verträge)`
+    unreadCount > 0
+      ? `Digitales Postfach (${unreadCount} ungelesen)`
       : "Digitales Postfach"
 
   return (
@@ -69,44 +78,50 @@ export function SiteHeader() {
       </a>
 
       <div className="border-b border-line">
-        <div className="wrap grid h-16 grid-cols-[auto_1fr_auto] items-center gap-4">
-          <Link
-            href="/"
-            aria-label="Secure4You AG, Startseite"
-            className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Logo tone="dark" />
-          </Link>
+        <div className="wrap flex h-16 items-center justify-between gap-4">
+          <div className="flex items-center gap-4 lg:gap-5">
+            <Link
+              href="/"
+              aria-label="Secure4You AG, Startseite"
+              className="shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Logo tone="dark" />
+            </Link>
 
-          <nav
-            aria-label="Hauptnavigation"
-            className="hidden h-full justify-center md:flex"
-          >
-            <ul className="flex h-full items-stretch gap-1">
-              {NAV_ITEMS.map((item) => {
-                const active = isActivePath(pathname, item.href)
-                return (
-                  <li key={item.href} className="flex">
-                    <Link
-                      href={item.href}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "relative flex items-center px-4 text-sm transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                        "after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-emerald after:transition-transform after:duration-200 after:ease-out-strong",
-                        active
-                          ? "font-semibold text-ink after:scale-x-100"
-                          : "font-medium text-slate after:scale-x-0 hover:text-ink"
-                      )}
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          </nav>
+            <span
+              className="hidden h-5 w-px bg-line md:block"
+              aria-hidden="true"
+            />
 
-          <div className="col-start-3 flex items-center justify-end gap-2">
+            <nav
+              aria-label="Hauptnavigation"
+              className="hidden items-center md:flex"
+            >
+              <ul className="flex items-center gap-1.5">
+                {NAV_ITEMS.map((item) => {
+                  const active = isActivePath(pathname, item.href)
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "inline-flex h-9 items-center rounded-full border px-3.5 text-sm font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          active
+                            ? "border-emerald/30 bg-emerald-tint/70 font-semibold text-ink dark:border-emerald/40 dark:bg-emerald-tint dark:text-emerald-tint-fg"
+                            : "border-transparent text-slate hover:bg-tint hover:text-ink"
+                        )}
+                      >
+                        {item.label}
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            </nav>
+          </div>
+
+          <div className="flex items-center justify-end gap-2">
             <Link
               href="/postfach"
               aria-label={postfachLabel}
@@ -120,12 +135,12 @@ export function SiteHeader() {
               )}
             >
               <MailIcon className="size-4" aria-hidden="true" />
-              {postfachCount !== null && postfachCount > 0 && (
+              {unreadCount > 0 && (
                 <span
                   aria-hidden="true"
                   className="pointer-events-none absolute -top-1 -right-1 min-w-4 rounded-full bg-primary px-1 py-0.5 text-center font-mono text-[0.625rem] leading-none font-semibold tabular text-primary-foreground"
                 >
-                  {postfachCount > 99 ? "99+" : postfachCount}
+                  {unreadCount > 99 ? "99+" : unreadCount}
                 </span>
               )}
             </Link>
@@ -214,9 +229,9 @@ export function SiteHeader() {
                           <MailIcon className="size-4" aria-hidden="true" />
                           <span>Postfach</span>
                         </span>
-                        {postfachCount !== null && postfachCount > 0 ? (
+                        {unreadCount > 0 ? (
                           <span className="rounded-full bg-primary px-2 py-0.5 font-mono text-xs font-semibold tabular text-primary-foreground">
-                            {postfachCount}
+                            {unreadCount > 99 ? "99+" : unreadCount}
                           </span>
                         ) : (
                           postfachActive && (
