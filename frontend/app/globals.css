@@ -97,14 +97,14 @@
   --chart-4: var(--viz-4);
   --chart-5: var(--viz-5);
 
-  --sidebar: var(--tile-deep-bg);
-  --sidebar-foreground: var(--slate-on-navy);
-  --sidebar-primary: var(--accent-secondary);
-  --sidebar-primary-foreground: var(--tile-deep-bg);
-  --sidebar-accent: var(--navy-raised);
-  --sidebar-accent-foreground: var(--tile-deep-fg);
-  --sidebar-border: color-mix(in oklab, var(--tile-deep-fg) 14%, transparent);
-  --sidebar-ring: var(--accent-secondary);
+  --sidebar: var(--surface-sunken);
+  --sidebar-foreground: var(--text-body);
+  --sidebar-primary: var(--accent-primary);
+  --sidebar-primary-foreground: var(--accent-primary-ink);
+  --sidebar-accent: var(--surface-card);
+  --sidebar-accent-foreground: var(--text-strong);
+  --sidebar-border: var(--border-default);
+  --sidebar-ring: var(--focus-ring);
 }
 
 @theme inline {
@@ -191,6 +191,60 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
+
+  --surface-page: #000000;
+  --surface-card: #0A0A0A;
+  --surface-sunken: #111111;
+  --surface-raised: #171717;
+  --surface-inverse: #F5F5F5;
+  --surface-brand-subtle: #111111;
+
+  --text-strong: #F5F5F5;
+  --text-body: #E5E5E5;
+  --text-muted: #A3A3A3;
+  --text-subtle: #8F8F8F;
+  --text-on-brand: #FFFFFF;
+  --text-link: var(--cbs-lagoon);
+
+  --border-subtle: #1F1F1F;
+  --border-default: #262626;
+  --border-strong: #3A3A3A;
+  --border-control: #737373;
+  --border-brand: var(--cbs-lagoon);
+
+  --accent-primary: var(--cbs-lagoon);
+  --accent-primary-ink: #050505;
+  --accent-secondary: var(--cbs-lagoon);
+  --accent-secondary-ink: #050505;
+  --accent-spot-ink: #050505;
+  --emerald-deep: #6AD4C2;
+
+  --status-success: #50C8B4;
+  --status-success-surface: #092420;
+  --status-info: #4FB6FF;
+  --status-warning: #F5C84C;
+  --status-warning-surface: #261D06;
+  --status-danger: #FD536C;
+  --status-danger-surface: #2B0D14;
+
+  --risk-green: #50C8B4;
+  --risk-amber: #F5C84C;
+  --risk-red: #FF7A8C;
+
+  --tile-lagoon-bg: #092420;
+  --tile-lagoon-fg: #BDEAD9;
+  --tile-brand-bg: #092420;
+  --tile-brand-fg: #BDEAD9;
+
+  --sidebar: #0A0A0A;
+  --sidebar-foreground: #E5E5E5;
+  --sidebar-primary: var(--cbs-lagoon);
+  --sidebar-primary-foreground: #050505;
+  --sidebar-accent: #171717;
+  --sidebar-accent-foreground: #F5F5F5;
+  --sidebar-border: #262626;
+
   --shadow-rest: none;
   --shadow-raised: 0 0 0 1px var(--border-default);
 }

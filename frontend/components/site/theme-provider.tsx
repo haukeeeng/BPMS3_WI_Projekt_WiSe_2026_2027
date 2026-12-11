@@ -29,13 +29,13 @@ const CLERK_LIGHT_APPEARANCE = {
 const CLERK_DARK_APPEARANCE = {
   variables: {
     colorPrimary: "#50C8B4",
-    colorPrimaryForeground: "#15101F",
-    colorBackground: "#1B1528",
-    colorForeground: "#F6F4FB",
-    colorMutedForeground: "#A79DBF",
-    colorInput: "#15101F",
-    colorInputForeground: "#F6F4FB",
-    colorBorder: "#352C4D",
+    colorPrimaryForeground: "#050505",
+    colorBackground: "#0A0A0A",
+    colorForeground: "#F5F5F5",
+    colorMutedForeground: "#A3A3A3",
+    colorInput: "#171717",
+    colorInputForeground: "#F5F5F5",
+    colorBorder: "#262626",
     borderRadius: "12px",
   },
 }

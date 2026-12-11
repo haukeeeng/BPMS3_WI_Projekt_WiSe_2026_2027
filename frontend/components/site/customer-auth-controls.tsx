@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button"
 import { isClerkConfigured } from "@/lib/clerk-config"
 
 interface CustomerAuthControlsProps {
-  surface?: "header" | "sheet"
+  surface?: "bar" | "header" | "sheet"
   onAction?: () => void
 }
 
@@ -34,7 +34,7 @@ function CustomerUserButton({
     >
       <UserButton.MenuItems>
         <UserButton.Link
-          label="Meine Vorgänge & Status"
+          label="Live-Status"
           labelIcon={<ShieldCheckIcon className="size-4" />}
           href="/status"
         />
@@ -58,7 +58,7 @@ export function CustomerAuthControls({
   onAction,
 }: CustomerAuthControlsProps) {
   if (!isClerkConfigured) {
-    if (surface === "header") {
+    if (surface === "header" || surface === "bar") {
       return <CustomerAccountSlot />
     }
     return (
@@ -126,7 +126,7 @@ export function CustomerAuthControls({
     <>
       <ClerkLoading>
         <div
-          className="h-8 w-28 animate-pulse rounded-full bg-navy-raised/70"
+          className="h-8 w-28 animate-pulse rounded-full bg-tint"
           aria-hidden="true"
         />
       </ClerkLoading>
@@ -134,14 +134,14 @@ export function CustomerAuthControls({
       <Show when="signed-out">
         <div className="flex items-center gap-2">
           <SignInButton mode="modal" fallbackRedirectUrl="/status">
-            <Button type="button" variant="inverse" size="sm">
+            <Button type="button" variant="outline" size="sm">
               Anmelden
             </Button>
           </SignInButton>
           <SignUpButton mode="modal" fallbackRedirectUrl="/antrag">
             <Button
               type="button"
-              variant="bright"
+              variant="default"
               size="sm"
               className="hidden sm:inline-flex"
             >
@@ -153,10 +153,10 @@ export function CustomerAuthControls({
 
       <Show when="signed-in">
         <div className="flex items-center gap-2.5">
-          <span className="hidden text-xs font-medium text-slate-on-navy sm:inline">
+          <span className="hidden text-xs font-medium text-slate sm:inline">
             Kundenkonto
           </span>
-          <CustomerUserButton fallbackClassName="bg-navy-raised" />
+          <CustomerUserButton fallbackClassName="bg-tint" />
         </div>
       </Show>
     </>

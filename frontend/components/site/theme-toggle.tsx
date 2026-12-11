@@ -10,10 +10,10 @@ import { cn } from "@/lib/utils"
  * Zeigt Icon und Label des Ziel-Modus (kein aria-pressed, da das Label wechselt).
  */
 export function ThemeToggle({
-  surface = "header",
+  surface = "bar",
   className,
 }: {
-  surface?: "header" | "sheet"
+  surface?: "bar" | "header" | "sheet"
   className?: string
 }) {
   const { resolvedTheme, toggleTheme } = useThemeState()
@@ -28,9 +28,9 @@ export function ThemeToggle({
       onClick={toggleTheme}
       title={actionLabel}
       className={cn(
-        "inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border transition-[background-color,border-color,transform] duration-150 ease-out-strong outline-none active:scale-[0.97]",
-        surface === "header"
-          ? "border-white/20 text-white hover:border-white/40 hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-emerald-bright/50"
+        "inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border transition-[background-color,border-color,transform] duration-150 ease-out-strong outline-none active:scale-[0.97] lg:size-10",
+        surface === "sheet"
+          ? "border-line-strong bg-surface text-ink hover:bg-tint focus-visible:ring-3 focus-visible:ring-ring/40"
           : "border-line-strong bg-surface text-ink hover:bg-tint focus-visible:ring-3 focus-visible:ring-ring/40",
         className
       )}

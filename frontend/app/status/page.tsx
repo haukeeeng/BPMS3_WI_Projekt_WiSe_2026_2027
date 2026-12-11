@@ -2,8 +2,14 @@
 
 import { useUser } from "@clerk/nextjs"
 import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
-import { Suspense, useCallback, useEffect, useRef, useState } from "react"
+import { useSearchParams } from "next/navigation"
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import {
   AlertCircleIcon,
   ArrowRightIcon,
@@ -129,15 +135,29 @@ function getStatusPresentation(status: string): StatusPresentation {
   }
 }
 
-function readRecentInstances(): number[] {
+function subscribeRecentStorage(listener: () => void) {
+  if (typeof window === "undefined") return () => {}
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === RECENT_INSTANCES_STORAGE_KEY || event.key === null) {
+      listener()
+    }
+  }
+  window.addEventListener("storage", onStorage)
+  return () => window.removeEventListener("storage", onStorage)
+}
+
+function getLatestStoredInstanceKey(): string | null {
+  if (typeof window === "undefined") return null
   try {
     const raw = window.localStorage.getItem(RECENT_INSTANCES_STORAGE_KEY)
     const parsed = raw ? (JSON.parse(raw) as unknown) : []
-    return Array.isArray(parsed)
-      ? parsed.filter((entry): entry is number => typeof entry === "number")
-      : []
+    if (!Array.isArray(parsed)) return null
+    const first = parsed.find(
+      (entry): entry is number => typeof entry === "number" && entry > 0
+    )
+    return first ? String(first) : null
   } catch {
-    return []
+    return null
   }
 }
 
@@ -169,51 +189,56 @@ function ClerkEmailBridge({
 }
 
 function StatusPageInner() {
-  const router = useRouter()
   const searchParams = useSearchParams()
   const rawInstanceKey = searchParams.get("instanceKey")?.trim() ?? ""
-  const instanceKey = /^\d+$/.test(rawInstanceKey) ? rawInstanceKey : null
-  const rawVertragId = searchParams.get("vertragId")?.trim() ?? ""
-  const selectedVertragId = /^\d+$/.test(rawVertragId)
-    ? Number(rawVertragId)
-    : null
+  const urlInstanceKey = /^\d+$/.test(rawInstanceKey) ? rawInstanceKey : null
+
+  const storedInstanceKey = useSyncExternalStore(
+    subscribeRecentStorage,
+    getLatestStoredInstanceKey,
+    () => null
+  )
 
   const [clerkEmail, setClerkEmail] = useState<string | null>(null)
   const [liveStatus, setLiveStatus] = useState<LiveStatusData | null>(null)
+  const [latestContract, setLatestContract] = useState<VertragListItem | null>(
+    null
+  )
   const [statusError, setStatusError] = useState<{
     key: string
     message: string
   } | null>(null)
-  const [contracts, setContracts] = useState<VertragListItem[]>([])
   const [isLoadingStatus, setIsLoadingStatus] = useState<boolean>(false)
-  const [isLoadingList, setIsLoadingList] = useState<boolean>(false)
-  const [hasLoadedList, setHasLoadedList] = useState<boolean>(false)
-  const lastFetchedStatusRef = useRef<string | null>(null)
+  const [hasResolvedFallback, setHasResolvedFallback] = useState<boolean>(false)
 
   const handleClerkEmail = useCallback((email: string | null) => {
     setClerkEmail(email)
   }, [])
 
-  const loadContracts = useCallback(async (): Promise<VertragListItem[] | null> => {
-    try {
-      const params = new URLSearchParams()
-      if (clerkEmail) {
-        params.set("email", clerkEmail)
-        const recentKeys = readRecentInstances()
-        if (recentKeys.length > 0) {
-          params.set("keys", recentKeys.join(","))
+  const targetInstanceKey =
+    urlInstanceKey ??
+    storedInstanceKey ??
+    (latestContract?.processInstanceKey
+      ? String(latestContract.processInstanceKey)
+      : null)
+
+  const loadLatestContract =
+    useCallback(async (): Promise<VertragListItem | null> => {
+      try {
+        const params = new URLSearchParams()
+        if (clerkEmail) {
+          params.set("email", clerkEmail)
         }
+        const query = params.toString()
+        const url = `${BACKEND_SLOTS.baseUrl}${BACKEND_SLOTS.contractsPath}${query ? `?${query}` : ""}`
+        const response = await fetch(url, { cache: "no-store" })
+        if (!response.ok) return null
+        const data = (await response.json()) as VertragListItem[]
+        return Array.isArray(data) && data.length > 0 ? data[0] : null
+      } catch {
+        return null
       }
-      const query = params.toString()
-      const url = `${BACKEND_SLOTS.baseUrl}${BACKEND_SLOTS.contractsPath}${query ? `?${query}` : ""}`
-      const response = await fetch(url, { cache: "no-store" })
-      if (!response.ok) return null
-      const data = (await response.json()) as VertragListItem[]
-      return Array.isArray(data) ? data : null
-    } catch {
-      return null
-    }
-  }, [clerkEmail])
+    }, [clerkEmail])
 
   const loadLiveStatus = useCallback(
     async (
@@ -264,65 +289,57 @@ function StatusPageInner() {
       }
       setStatusError(null)
       setLiveStatus(res.data)
-      if (lastFetchedStatusRef.current !== res.data.vertragsstatus) {
-        lastFetchedStatusRef.current = res.data.vertragsstatus
-        if (
-          res.data.vertragsstatus === "AKTIVIERT" ||
-          res.data.vertragsstatus === "ABGELEHNT" ||
-          res.data.vertragsstatus === "IN_PRUEFUNG"
-        ) {
-          void loadContracts().then((list) => {
-            if (!cancelled() && list) setContracts(list)
-          })
-        }
-      }
     },
-    [loadContracts]
+    []
   )
 
+  // Nur wenn weder URL noch localStorage eine Vorgangsnummer liefern, einmalig den neuesten Vertrag laden.
   useEffect(() => {
+    if (urlInstanceKey || storedInstanceKey) return
     let ignore = false
-    void loadContracts().then((list) => {
+    void loadLatestContract().then((item) => {
       if (ignore) return
-      if (list) setContracts(list)
-      setIsLoadingList(false)
-      setHasLoadedList(true)
+      setLatestContract(item)
+      setHasResolvedFallback(true)
     })
     return () => {
       ignore = true
     }
-  }, [loadContracts])
+  }, [urlInstanceKey, storedInstanceKey, loadLatestContract])
 
   useEffect(() => {
-    lastFetchedStatusRef.current = null
-    if (!instanceKey) return
+    if (!targetInstanceKey) return
     let ignore = false
-    void loadLiveStatus(instanceKey).then((res) =>
-      applyLiveStatusResult(instanceKey, res, () => ignore)
+    void loadLiveStatus(targetInstanceKey).then((res) =>
+      applyLiveStatusResult(targetInstanceKey, res, () => ignore)
     )
     return () => {
       ignore = true
     }
-  }, [instanceKey, loadLiveStatus, applyLiveStatusResult])
+  }, [targetInstanceKey, loadLiveStatus, applyLiveStatusResult])
 
   const currentLiveStatus =
-    instanceKey && liveStatus?.processInstanceKey === Number(instanceKey)
+    targetInstanceKey &&
+    liveStatus?.processInstanceKey === Number(targetInstanceKey)
       ? liveStatus
       : null
   const currentStatusError =
-    instanceKey && statusError?.key === instanceKey ? statusError.message : null
+    targetInstanceKey && statusError?.key === targetInstanceKey
+      ? statusError.message
+      : null
 
   const activeStatusValue = currentLiveStatus?.vertragsstatus
-  const shouldPoll = Boolean(instanceKey) && isPollingStatus(activeStatusValue)
+  const shouldPoll =
+    Boolean(targetInstanceKey) && isPollingStatus(activeStatusValue)
 
   useEffect(() => {
-    if (!instanceKey || !shouldPoll) return
+    if (!targetInstanceKey || !shouldPoll) return
     let ignore = false
 
     const pollOnce = () => {
       if (document.visibilityState === "visible") {
-        void loadLiveStatus(instanceKey).then((res) =>
-          applyLiveStatusResult(instanceKey, res, () => ignore)
+        void loadLiveStatus(targetInstanceKey).then((res) =>
+          applyLiveStatusResult(targetInstanceKey, res, () => ignore)
         )
       }
     }
@@ -335,35 +352,29 @@ function StatusPageInner() {
       window.clearInterval(timer)
       document.removeEventListener("visibilitychange", pollOnce)
     }
-  }, [instanceKey, shouldPoll, loadLiveStatus, applyLiveStatusResult])
-
-  const fallbackContract =
-    !instanceKey && contracts.length > 0
-      ? contracts.find((c) => c.vertragsId === selectedVertragId) ??
-        contracts[0]
-      : null
+  }, [targetInstanceKey, shouldPoll, loadLiveStatus, applyLiveStatusResult])
 
   const activeDetail: LiveStatusData | null =
     currentLiveStatus ??
-    (fallbackContract
+    (!targetInstanceKey && latestContract
       ? {
-          processInstanceKey: fallbackContract.processInstanceKey ?? 0,
+          processInstanceKey: latestContract.processInstanceKey ?? 0,
           processState:
-            fallbackContract.vertragsstatus === "IN_PRUEFUNG"
+            latestContract.vertragsstatus === "IN_PRUEFUNG"
               ? "ACTIVE"
               : "COMPLETED",
-          vertragsId: fallbackContract.vertragsId,
-          vertragsstatus: fallbackContract.vertragsstatus,
-          kundennummer: fallbackContract.kundennummer,
-          vorname: fallbackContract.vorname,
-          nachname: fallbackContract.nachname,
-          email: fallbackContract.email,
-          sparteName: fallbackContract.sparteName,
-          tarifName: fallbackContract.tarifName,
-          tarifvariante: fallbackContract.tarifvariante,
-          grundpraemieMonatlich: fallbackContract.grundpraemieMonatlich,
-          deckungssumme: fallbackContract.deckungssumme,
-          zahlungsweise: fallbackContract.zahlungsweise,
+          vertragsId: latestContract.vertragsId,
+          vertragsstatus: latestContract.vertragsstatus,
+          kundennummer: latestContract.kundennummer,
+          vorname: latestContract.vorname,
+          nachname: latestContract.nachname,
+          email: latestContract.email,
+          sparteName: latestContract.sparteName,
+          tarifName: latestContract.tarifName,
+          tarifvariante: latestContract.tarifvariante,
+          grundpraemieMonatlich: latestContract.grundpraemieMonatlich,
+          deckungssumme: latestContract.deckungssumme,
+          zahlungsweise: latestContract.zahlungsweise,
         }
       : null)
 
@@ -378,7 +389,8 @@ function StatusPageInner() {
 
   const step1Done = true
   const step2Done = isFinal
-  const step2Active = currentStatus === "IN_PRUEFUNG" || currentStatus === "EINGEGANGEN"
+  const step2Active =
+    currentStatus === "IN_PRUEFUNG" || currentStatus === "EINGEGANGEN"
   const step3Title = isRejected
     ? "Antrag abgelehnt"
     : isActivated
@@ -389,15 +401,10 @@ function StatusPageInner() {
     .filter(Boolean)
     .join(" ")
 
-  function handleSelectContract(item: VertragListItem) {
-    if (item.processInstanceKey) {
-      router.replace(`/status?instanceKey=${item.processInstanceKey}`, {
-        scroll: false,
-      })
-    } else {
-      router.replace(`/status?vertragId=${item.vertragsId}`, { scroll: false })
-    }
-  }
+  const isWaitingForInitialResolution =
+    !activeDetail &&
+    !currentStatusError &&
+    (Boolean(targetInstanceKey) || !hasResolvedFallback)
 
   return (
     <div className="wrap py-10 md:py-14">
@@ -409,11 +416,11 @@ function StatusPageInner() {
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
           <div>
             <h1 className="font-display text-[length:var(--fs-fluid-h1)] leading-[var(--lh-heading)] text-ink">
-              Antragsstatus und Verträge
+              Live-Status
             </h1>
             <p className="mt-1.5 text-sm text-slate">
-              Verfolgen Sie Ihren aktuellen Antrag und Ihre eingereichten
-              Verträge.
+              Verfolgen Sie den aktuellen Bearbeitungsstand Ihres aktiven
+              Antrags in Echtzeit.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -421,26 +428,27 @@ function StatusPageInner() {
               type="button"
               variant="outline"
               size="sm"
-              disabled={isLoadingStatus || isLoadingList}
+              disabled={isLoadingStatus}
               onClick={() => {
-                setIsLoadingList(true)
-                void loadContracts().then((list) => {
-                  if (list) setContracts(list)
-                  setIsLoadingList(false)
-                  setHasLoadedList(true)
-                })
-                if (instanceKey) {
+                if (targetInstanceKey) {
                   setIsLoadingStatus(true)
-                  void loadLiveStatus(instanceKey).then((res) =>
-                    applyLiveStatusResult(instanceKey, res, () => false)
+                  void loadLiveStatus(targetInstanceKey).then((res) =>
+                    applyLiveStatusResult(targetInstanceKey, res, () => false)
                   )
+                } else {
+                  setIsLoadingStatus(true)
+                  void loadLatestContract().then((item) => {
+                    setLatestContract(item)
+                    setHasResolvedFallback(true)
+                    setIsLoadingStatus(false)
+                  })
                 }
               }}
             >
               <RefreshCwIcon
                 className={cn(
                   "size-3.5",
-                  (isLoadingStatus || isLoadingList) && "animate-spin"
+                  isLoadingStatus && "animate-spin"
                 )}
                 aria-hidden="true"
               />
@@ -461,7 +469,7 @@ function StatusPageInner() {
         {currentStatusError && (
           <div
             role="alert"
-            className="mt-6 flex items-start gap-2.5 rounded-md border border-[var(--status-danger)] bg-risk-red-tint/60 p-4 text-sm text-ink"
+            className="mt-6 flex items-start gap-2.5 rounded-lg border border-[var(--status-danger)] bg-risk-red-tint/60 p-4 text-sm text-ink"
           >
             <AlertCircleIcon
               className="mt-0.5 size-4 shrink-0 text-[var(--status-danger)]"
@@ -472,265 +480,229 @@ function StatusPageInner() {
         )}
 
         {activeDetail ? (
-          <section className="mt-8 overflow-hidden rounded-lg border border-line bg-surface shadow-rest">
-            <div className="brand-bar h-[3px] w-full" aria-hidden="true" />
-            <div className="p-6">
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-5">
-                <div>
-                  <h2 className="text-lg font-semibold text-ink">
-                    {formatTarifTitle(
-                      activeDetail.tarifName,
-                      activeDetail.tarifvariante
-                    )}
-                  </h2>
-                  <p className="mt-1 text-sm text-ink">
-                    {presentation.headline}
-                  </p>
-                  <p className="mt-1 text-sm text-slate">{presentation.detail}</p>
-                </div>
-                <span
-                  className={cn(
-                    "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
-                    presentation.badgeClass
-                  )}
-                >
-                  {isActivated ? (
-                    <ShieldCheckIcon className="size-3.5" aria-hidden="true" />
-                  ) : isRejected ? (
-                    <XCircleIcon className="size-3.5" aria-hidden="true" />
-                  ) : (
-                    <ClockIcon className="size-3.5" aria-hidden="true" />
-                  )}
-                  {presentation.badge}
-                </span>
-              </div>
-
-              {/* 3-Stationen-Fortschritt */}
-              <ol
-                aria-label="Bearbeitungsstand"
-                className="mt-6 grid gap-4 border-b border-line pb-6 sm:grid-cols-3"
-              >
-                <li className="flex items-center gap-3">
+          <>
+            <section className="mt-8 overflow-hidden rounded-lg border border-line bg-surface shadow-rest">
+              <div className="brand-bar h-[3px] w-full" aria-hidden="true" />
+              <div className="p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-5">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h2 className="text-lg font-semibold text-ink">
+                        {formatTarifTitle(
+                          activeDetail.tarifName,
+                          activeDetail.tarifvariante
+                        )}
+                      </h2>
+                      {shouldPoll && (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 py-0.5 text-[0.6875rem] font-medium text-slate">
+                          <span
+                            className="size-1.5 rounded-full bg-emerald"
+                            aria-hidden="true"
+                          />
+                          Live-Aktualisierung aktiv
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1.5 text-sm font-medium text-ink">
+                      {presentation.headline}
+                    </p>
+                    <p className="mt-1 text-sm text-slate">
+                      {presentation.detail}
+                    </p>
+                  </div>
                   <span
                     className={cn(
-                      "grid size-7 shrink-0 place-items-center rounded-full font-mono text-xs font-semibold",
-                      step1Done
-                        ? "bg-primary text-primary-foreground"
-                        : "border border-line-strong bg-surface text-slate"
+                      "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
+                      presentation.badgeClass
                     )}
                   >
-                    <CheckIcon className="size-3.5" aria-hidden="true" />
-                  </span>
-                  <span className="text-sm font-medium text-ink">
-                    Antrag eingegangen
-                  </span>
-                </li>
-
-                <li className="flex items-center gap-3">
-                  <span
-                    className={cn(
-                      "grid size-7 shrink-0 place-items-center rounded-full font-mono text-xs font-semibold",
-                      step2Done
-                        ? "bg-primary text-primary-foreground"
-                        : step2Active
-                          ? "border-2 border-emerald bg-emerald-tint text-emerald-tint-fg"
-                          : "border border-line-strong bg-surface text-slate"
-                    )}
-                  >
-                    {step2Done ? (
-                      <CheckIcon className="size-3.5" aria-hidden="true" />
+                    {isActivated ? (
+                      <ShieldCheckIcon
+                        className="size-3.5"
+                        aria-hidden="true"
+                      />
+                    ) : isRejected ? (
+                      <XCircleIcon className="size-3.5" aria-hidden="true" />
                     ) : (
-                      "2"
+                      <ClockIcon className="size-3.5" aria-hidden="true" />
                     )}
+                    {presentation.badge}
                   </span>
-                  <span className="text-sm font-medium text-ink">
-                    Tarif- und Risikoprüfung
-                  </span>
-                </li>
+                </div>
 
-                <li className="flex items-center gap-3">
-                  <span
-                    className={cn(
-                      "grid size-7 shrink-0 place-items-center rounded-full font-mono text-xs font-semibold",
-                      isRejected
-                        ? "border-2 border-[var(--status-danger)] bg-risk-red-tint text-ink"
-                        : isActivated
+                {/* 3-Stationen-Fortschritt */}
+                <ol
+                  aria-label="Bearbeitungsstand"
+                  className="mt-6 grid gap-4 border-b border-line pb-6 sm:grid-cols-3"
+                >
+                  <li className="flex items-center gap-3">
+                    <span
+                      className={cn(
+                        "grid size-7 shrink-0 place-items-center rounded-full font-mono text-xs font-semibold",
+                        step1Done
                           ? "bg-primary text-primary-foreground"
                           : "border border-line-strong bg-surface text-slate"
-                    )}
-                  >
-                    {isRejected ? (
-                      <XIcon className="size-3.5" aria-hidden="true" />
-                    ) : isActivated ? (
-                      <CheckIcon className="size-3.5" aria-hidden="true" />
-                    ) : (
-                      "3"
-                    )}
-                  </span>
-                  <span
-                    className={cn(
-                      "text-sm font-medium",
-                      isFinal ? "text-ink" : "text-slate"
-                    )}
-                  >
-                    {step3Title}
-                  </span>
-                </li>
-              </ol>
-
-              {/* Eckdaten */}
-              <dl className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div>
-                  <dt className="text-xs text-slate">Vertragsnummer</dt>
-                  <dd className="mt-1 font-mono text-xs font-semibold tabular text-ink">
-                    {activeDetail.vertragsId
-                      ? `#${activeDetail.vertragsId}`
-                      : "Wird angelegt"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-slate">Versicherte Person</dt>
-                  <dd className="mt-1 text-xs font-medium text-ink">
-                    {applicantName || "Kundenkonto"}
-                    {activeDetail.kundennummer && (
-                      <span className="ml-1.5 font-mono tabular text-slate">
-                        ({activeDetail.kundennummer})
-                      </span>
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-slate">Beitrag und Zahlweise</dt>
-                  <dd className="mt-1 text-xs font-medium text-ink">
-                    {activeDetail.grundpraemieMonatlich != null ? (
-                      <span className="font-mono tabular">
-                        {EUR_FORMATTER.format(
-                          activeDetail.grundpraemieMonatlich
-                        )}{" "}
-                        / Monat
-                      </span>
-                    ) : (
-                      "Gemäß Tarif"
-                    )}
-                    {activeDetail.zahlungsweise && (
-                      <span className="ml-1.5 text-slate">
-                        ({ZAHLUNGSWEISE_LABELS[activeDetail.zahlungsweise] ??
-                          activeDetail.zahlungsweise})
-                      </span>
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-slate">
-                    Deckungssumme und Referenz
-                  </dt>
-                  <dd className="mt-1 font-mono text-xs tabular text-ink">
-                    {activeDetail.deckungssumme != null
-                      ? EUR_INTEGER_FORMATTER.format(activeDetail.deckungssumme)
-                      : "Tarifgemäß"}
-                    {activeDetail.processInstanceKey > 0 && (
-                      <span className="ml-2 text-slate">
-                        #{activeDetail.processInstanceKey}
-                      </span>
-                    )}
-                  </dd>
-                </div>
-              </dl>
-            </div>
-          </section>
-        ) : (
-          hasLoadedList && !isLoadingList && (
-            <section className="mt-8 rounded-lg border border-line bg-surface p-6 shadow-rest">
-              <p className="text-sm font-semibold text-ink">
-                Es liegen noch keine eingereichten Anträge vor.
-              </p>
-              <p className="mt-1 text-sm text-slate">
-                Starten Sie Ihren ersten Antrag für Zahnzusatz oder
-                Pflegezusatz.
-              </p>
-              <div className="mt-5">
-                <Button
-                  variant="spot"
-                  size="sm"
-                  nativeButton={false}
-                  render={<Link href="/antrag" />}
-                >
-                  Antrag stellen
-                  <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
-                </Button>
-              </div>
-            </section>
-          )
-        )}
-
-        {/* Hairline-Liste aller eingereichten Anträge und Verträge */}
-        {contracts.length > 0 && (
-          <section className="mt-8 overflow-hidden rounded-lg border border-line bg-surface shadow-rest">
-            <div className="flex items-center justify-between border-b border-line px-6 py-4">
-              <h2 className="text-base font-semibold text-ink">
-                Eingereichte Anträge und Verträge
-              </h2>
-              <span className="font-mono text-xs tabular text-slate">
-                {contracts.length}
-              </span>
-            </div>
-            <ul className="divide-y divide-line">
-              {contracts.map((item) => {
-                const badge = getStatusPresentation(item.vertragsstatus)
-                const selected =
-                  activeDetail?.vertragsId === item.vertragsId ||
-                  (Boolean(item.processInstanceKey) &&
-                    activeDetail?.processInstanceKey ===
-                      item.processInstanceKey)
-                const person = [item.vorname, item.nachname]
-                  .filter(Boolean)
-                  .join(" ")
-                return (
-                  <li key={item.vertragsId}>
-                    <button
-                      type="button"
-                      onClick={() => handleSelectContract(item)}
-                      className={cn(
-                        "flex min-h-14 w-full cursor-pointer flex-wrap items-center justify-between gap-4 px-6 py-4 text-left transition-colors duration-150",
-                        selected ? "bg-tint/70" : "hover:bg-tint/45"
                       )}
                     >
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-ink">
-                          {formatTarifTitle(item.tarifName, item.tarifvariante)}
-                        </p>
-                        <p className="mt-0.5 text-xs text-slate">
-                          {person || "Kundenkonto"}
-                          <span className="ml-2 font-mono tabular">
-                            #{item.vertragsId}
-                          </span>
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-4">
-                        {item.grundpraemieMonatlich != null && (
-                          <span className="hidden font-mono text-xs tabular text-slate sm:inline">
-                            {EUR_FORMATTER.format(item.grundpraemieMonatlich)} /{" "}
-                            {item.zahlungsweise
-                              ? (ZAHLUNGSWEISE_LABELS[item.zahlungsweise] ??
-                                "Monat")
-                              : "Monat"}
-                          </span>
-                        )}
-                        <span
-                          className={cn(
-                            "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                            badge.badgeClass
-                          )}
-                        >
-                          {badge.badge}
-                        </span>
-                      </div>
-                    </button>
+                      <CheckIcon className="size-3.5" aria-hidden="true" />
+                    </span>
+                    <span className="text-sm font-medium text-ink">
+                      Antrag eingegangen
+                    </span>
                   </li>
-                )
-              })}
-            </ul>
+
+                  <li
+                    aria-current={step2Active ? "step" : undefined}
+                    className="flex items-center gap-3"
+                  >
+                    <span
+                      className={cn(
+                        "grid size-7 shrink-0 place-items-center rounded-full font-mono text-xs font-semibold",
+                        step2Done
+                          ? "bg-primary text-primary-foreground"
+                          : step2Active
+                            ? "border-2 border-emerald bg-emerald-tint text-emerald-tint-fg"
+                            : "border border-line-strong bg-surface text-slate"
+                      )}
+                    >
+                      {step2Done ? (
+                        <CheckIcon className="size-3.5" aria-hidden="true" />
+                      ) : (
+                        "2"
+                      )}
+                    </span>
+                    <span className="text-sm font-medium text-ink">
+                      Tarif- und Risikoprüfung
+                    </span>
+                  </li>
+
+                  <li
+                    aria-current={isFinal ? "step" : undefined}
+                    className="flex items-center gap-3"
+                  >
+                    <span
+                      className={cn(
+                        "grid size-7 shrink-0 place-items-center rounded-full font-mono text-xs font-semibold",
+                        isRejected
+                          ? "border-2 border-[var(--status-danger)] bg-risk-red-tint text-ink"
+                          : isActivated
+                            ? "bg-primary text-primary-foreground"
+                            : "border border-line-strong bg-surface text-slate"
+                      )}
+                    >
+                      {isRejected ? (
+                        <XIcon className="size-3.5" aria-hidden="true" />
+                      ) : isActivated ? (
+                        <CheckIcon className="size-3.5" aria-hidden="true" />
+                      ) : (
+                        "3"
+                      )}
+                    </span>
+                    <span
+                      className={cn(
+                        "text-sm font-medium",
+                        isFinal ? "text-ink" : "text-slate"
+                      )}
+                    >
+                      {step3Title}
+                    </span>
+                  </li>
+                </ol>
+
+                {/* Eckdaten des aktiven Antrags */}
+                <dl className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <div>
+                    <dt className="text-xs text-slate">Vertragsnummer</dt>
+                    <dd className="mt-1 font-mono text-xs font-semibold tabular text-ink">
+                      {activeDetail.vertragsId
+                        ? `#${activeDetail.vertragsId}`
+                        : "Wird angelegt"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate">Versicherte Person</dt>
+                    <dd className="mt-1 text-xs font-medium text-ink">
+                      {applicantName || "Kundenkonto"}
+                      {activeDetail.kundennummer && (
+                        <span className="ml-1.5 font-mono tabular text-slate">
+                          ({activeDetail.kundennummer})
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate">Beitrag und Zahlweise</dt>
+                    <dd className="mt-1 text-xs font-medium text-ink">
+                      {activeDetail.grundpraemieMonatlich != null ? (
+                        <span className="font-mono tabular">
+                          {EUR_FORMATTER.format(
+                            activeDetail.grundpraemieMonatlich
+                          )}{" "}
+                          / Monat
+                        </span>
+                      ) : (
+                        "Gemäß Tarif"
+                      )}
+                      {activeDetail.zahlungsweise && (
+                        <span className="ml-1.5 text-slate">
+                          ({ZAHLUNGSWEISE_LABELS[activeDetail.zahlungsweise] ??
+                            activeDetail.zahlungsweise})
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-slate">
+                      Deckungssumme und Referenz
+                    </dt>
+                    <dd className="mt-1 font-mono text-xs tabular text-ink">
+                      {activeDetail.deckungssumme != null
+                        ? EUR_INTEGER_FORMATTER.format(
+                            activeDetail.deckungssumme
+                          )
+                        : "Tarifgemäß"}
+                      {activeDetail.processInstanceKey > 0 && (
+                        <span className="ml-2 text-slate">
+                          #{activeDetail.processInstanceKey}
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </section>
+
+            <p className="mt-4 text-xs text-slate">
+              Eine Übersicht all Ihrer früheren Verträge und Dokumente finden
+              Sie künftig im Postfach.
+            </p>
+          </>
+        ) : isWaitingForInitialResolution ? (
+          <section className="mt-8 rounded-lg border border-line bg-surface p-6 shadow-rest">
+            <p className="text-sm font-medium text-ink">
+              Aktueller Bearbeitungsstand wird geladen.
+            </p>
+          </section>
+        ) : (
+          <section className="mt-8 rounded-lg border border-line bg-surface p-6 shadow-rest">
+            <p className="text-sm font-semibold text-ink">
+              Aktuell liegt kein aktiver Antrag vor.
+            </p>
+            <p className="mt-1 text-sm text-slate">
+              Starten Sie Ihren Antrag für Zahnzusatz oder Pflegezusatz, um den
+              Bearbeitungsstand hier in Echtzeit zu verfolgen.
+            </p>
+            <div className="mt-5">
+              <Button
+                variant="spot"
+                size="sm"
+                nativeButton={false}
+                render={<Link href="/antrag" />}
+              >
+                Antrag starten
+                <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
+              </Button>
+            </div>
           </section>
         )}
       </div>

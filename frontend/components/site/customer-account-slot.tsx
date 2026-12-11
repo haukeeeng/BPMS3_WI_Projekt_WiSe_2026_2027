@@ -31,23 +31,23 @@ export function CustomerAccountSlot({ className }: { className?: string }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "group/account inline-flex min-h-11 lg:min-h-10 cursor-pointer items-center gap-2.5 rounded-full border border-white/20 py-1 pr-3 pl-1 text-left text-white transition-[background-color,border-color,transform] duration-150 ease-out-strong outline-none hover:border-white/35 hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-emerald-bright/50 active:scale-[0.97] data-popup-open:border-white/35 data-popup-open:bg-white/10",
+          "group/account inline-flex min-h-11 lg:min-h-10 cursor-pointer items-center gap-2.5 rounded-full border border-line-strong bg-surface py-1 pr-3 pl-1 text-left text-ink transition-[background-color,border-color,transform] duration-150 ease-out-strong outline-none hover:border-emerald/50 hover:bg-tint focus-visible:ring-3 focus-visible:ring-ring/40 active:scale-[0.97] data-popup-open:border-emerald/50 data-popup-open:bg-tint",
           className
         )}
         aria-label={`Kundenbereich, angemeldet als ${DEMO_CUSTOMER.name}`}
       >
-        <span className="grid size-8 place-items-center rounded-full bg-navy-raised text-[0.6875rem] font-semibold tracking-wide text-emerald-bright">
+        <span className="grid size-8 place-items-center rounded-full bg-emerald-tint text-[0.6875rem] font-semibold tracking-wide text-emerald-tint-fg">
           {DEMO_CUSTOMER.initials}
         </span>
         <span className="hidden flex-col leading-tight sm:flex">
-          <span className="text-[0.6875rem] text-slate-on-navy">
+          <span className="text-[0.6875rem] text-slate">
             Kundenbereich
           </span>
-          <span className="text-[0.8125rem] font-medium">
+          <span className="text-[0.8125rem] font-medium text-ink">
             {DEMO_CUSTOMER.name}
           </span>
         </span>
-        <ChevronDownIcon className="size-4 text-slate-on-navy transition-transform duration-200 ease-out-strong group-data-popup-open/account:rotate-180" />
+        <ChevronDownIcon className="size-4 text-slate transition-transform duration-200 ease-out-strong group-data-popup-open/account:rotate-180" />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" sideOffset={8} className="w-72 p-1.5">
@@ -77,10 +77,10 @@ export function CustomerAccountSlot({ className }: { className?: string }) {
             </span>
             <span className="flex min-w-0 flex-col">
               <span className="font-medium text-ink">
-                Meine Vorgänge & Status
+                Live-Status
               </span>
               <span className="truncate text-xs text-slate">
-                Eigene Anträge & 14-Tage-Widerruf
+                Aktiver Antrag und Bearbeitungsstand
               </span>
             </span>
           </DropdownMenuItem>
