@@ -428,17 +428,48 @@
 
 @media print {
   @page {
-    margin: 16mm;
+    size: A4 portrait;
+    margin: 10mm 12mm;
+  }
+
+  :root,
+  [data-theme="dark"],
+  html,
+  body {
+    --paper: #ffffff;
+    --surface: #ffffff;
+    --ink: #111111;
+    --slate: #4b5563;
+    --line: #d4d4d8;
+    --surface-page: #ffffff;
+    --surface-card: #ffffff;
+    --text-strong: #111111;
+    --text-body: #1f2937;
+    --text-muted: #4b5563;
+    --border-subtle: #d4d4d8;
   }
 
   html,
-  body {
+  body,
+  .s4y-app-shell,
+  main#inhalt,
+  .s4y-print-root {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+    overflow: visible !important;
+    max-width: none !important;
     background: #ffffff !important;
     color: #111111 !important;
   }
 
   header,
   footer,
+  nav,
+  button,
+  [data-sonner-toaster],
   .s4y-no-print {
     display: none !important;
   }
@@ -446,19 +477,31 @@
   .s4y-print-backdrop {
     position: static !important;
     inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
     overflow: visible !important;
-    background: transparent !important;
+    background: #ffffff !important;
     padding: 0 !important;
+    margin: 0 !important;
   }
 
   .s4y-print-dialog {
+    display: block !important;
+    width: 100% !important;
     max-width: none !important;
     max-height: none !important;
+    height: auto !important;
+    min-height: 0 !important;
     overflow: visible !important;
     border: none !important;
+    border-radius: 0 !important;
     box-shadow: none !important;
     background: #ffffff !important;
     color: #111111 !important;
+    padding: 0 !important;
+    margin: 0 !important;
   }
 
   .s4y-print-sheet {
@@ -467,5 +510,60 @@
     border: none !important;
     box-shadow: none !important;
     padding: 0 !important;
+    margin: 0 !important;
+    font-size: 10.5pt !important;
+    line-height: 1.35 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .s4y-print-sheet .s4y-print-header {
+    padding-bottom: 10px !important;
+    gap: 8px !important;
+  }
+
+  .s4y-print-sheet .s4y-print-intro {
+    margin-top: 12px !important;
+  }
+
+  .s4y-print-sheet .s4y-print-intro h2 {
+    margin-top: 4px !important;
+    font-size: 16pt !important;
+    line-height: 1.2 !important;
+  }
+
+  .s4y-print-sheet .s4y-print-intro p {
+    margin-top: 6px !important;
+    font-size: 10pt !important;
+    line-height: 1.35 !important;
+  }
+
+  .s4y-print-sheet .s4y-print-dl {
+    margin-top: 12px !important;
+    font-size: 9.5pt !important;
+  }
+
+  .s4y-print-sheet .s4y-print-row {
+    padding-top: 5px !important;
+    padding-bottom: 5px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .s4y-print-sheet .s4y-print-hint {
+    margin-top: 10px !important;
+    padding: 8px 10px !important;
+    font-size: 8.5pt !important;
+    line-height: 1.35 !important;
+    background: #f8f8f8 !important;
+    border-color: #d4d4d8 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .s4y-print-sheet .s4y-print-footer {
+    margin-top: 12px !important;
+    padding-top: 8px !important;
+    font-size: 8.5pt !important;
   }
 }

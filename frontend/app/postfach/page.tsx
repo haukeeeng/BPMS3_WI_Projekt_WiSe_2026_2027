@@ -324,7 +324,7 @@ function PostfachPageInner() {
   const todayFormatted = BERLIN_DATE_FORMATTER.format(new Date())
 
   return (
-    <div className="wrap py-10 md:py-14">
+    <div className={cn("wrap py-10 md:py-14", selectedDoc && "s4y-print-root")}>
       {isClerkConfigured && (
         <ClerkEmailBridge onEmailChange={handleClerkEmail} />
       )}
@@ -688,7 +688,7 @@ function PostfachPageInner() {
             </div>
 
             <article className="s4y-print-sheet bg-surface p-6 text-ink md:p-10">
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-6">
+              <div className="s4y-print-header flex flex-wrap items-start justify-between gap-4 border-b border-line pb-6">
                 <div>
                   <Logo tone="dark" />
                   <p className="mt-2 text-xs text-slate">
@@ -705,7 +705,7 @@ function PostfachPageInner() {
                 </div>
               </div>
 
-              <div className="mt-6">
+              <div className="s4y-print-intro mt-6">
                 <span className="eyebrow">{selectedDoc.category}</span>
                 <h2
                   id="doc-preview-title"
@@ -725,8 +725,8 @@ function PostfachPageInner() {
                 </p>
               </div>
 
-              <dl className="mt-6 divide-y divide-line border-y border-line text-sm">
-                <div className="flex flex-wrap items-baseline justify-between gap-2 py-3">
+              <dl className="s4y-print-dl mt-6 divide-y divide-line border-y border-line text-sm">
+                <div className="s4y-print-row flex flex-wrap items-baseline justify-between gap-2 py-3">
                   <dt className="text-xs text-slate">Vertragsnummer</dt>
                   <dd className="font-mono text-xs font-semibold tabular text-ink">
                     #{selectedDoc.contract.vertragsId}
@@ -734,20 +734,20 @@ function PostfachPageInner() {
                 </div>
                 {selectedDoc.contract.processInstanceKey != null &&
                   selectedDoc.contract.processInstanceKey > 0 && (
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 py-3">
+                    <div className="s4y-print-row flex flex-wrap items-baseline justify-between gap-2 py-3">
                       <dt className="text-xs text-slate">Vorgangsnummer</dt>
                       <dd className="font-mono text-xs tabular text-ink">
                         #{selectedDoc.contract.processInstanceKey}
                       </dd>
                     </div>
                   )}
-                <div className="flex flex-wrap items-baseline justify-between gap-2 py-3">
+                <div className="s4y-print-row flex flex-wrap items-baseline justify-between gap-2 py-3">
                   <dt className="text-xs text-slate">Kundennummer</dt>
                   <dd className="font-mono text-xs tabular text-ink">
                     {selectedDoc.contract.kundennummer || "Wird geführt"}
                   </dd>
                 </div>
-                <div className="flex flex-wrap items-baseline justify-between gap-2 py-3">
+                <div className="s4y-print-row flex flex-wrap items-baseline justify-between gap-2 py-3">
                   <dt className="text-xs text-slate">Versicherte Person</dt>
                   <dd className="font-medium text-ink">
                     {[
@@ -759,12 +759,12 @@ function PostfachPageInner() {
                   </dd>
                 </div>
                 {selectedDoc.contract.email && (
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 py-3">
+                  <div className="s4y-print-row flex flex-wrap items-baseline justify-between gap-2 py-3">
                     <dt className="text-xs text-slate">E-Mail-Adresse</dt>
                     <dd className="text-ink">{selectedDoc.contract.email}</dd>
                   </div>
                 )}
-                <div className="flex flex-wrap items-baseline justify-between gap-2 py-3">
+                <div className="s4y-print-row flex flex-wrap items-baseline justify-between gap-2 py-3">
                   <dt className="text-xs text-slate">
                     Tarif und Leistungsstufe
                   </dt>
@@ -775,7 +775,7 @@ function PostfachPageInner() {
                     )}
                   </dd>
                 </div>
-                <div className="flex flex-wrap items-baseline justify-between gap-2 py-3">
+                <div className="s4y-print-row flex flex-wrap items-baseline justify-between gap-2 py-3">
                   <dt className="text-xs text-slate">Deckungssumme</dt>
                   <dd className="font-mono text-xs font-semibold tabular text-ink">
                     {selectedDoc.contract.deckungssumme != null
@@ -785,7 +785,7 @@ function PostfachPageInner() {
                       : "Tarifgemäß"}
                   </dd>
                 </div>
-                <div className="flex flex-wrap items-baseline justify-between gap-2 py-3">
+                <div className="s4y-print-row flex flex-wrap items-baseline justify-between gap-2 py-3">
                   <dt className="text-xs text-slate">
                     Monatsbeitrag und Zahlungsweise
                   </dt>
@@ -804,7 +804,7 @@ function PostfachPageInner() {
                     )}
                   </dd>
                 </div>
-                <div className="flex flex-wrap items-baseline justify-between gap-2 py-3">
+                <div className="s4y-print-row flex flex-wrap items-baseline justify-between gap-2 py-3">
                   <dt className="text-xs text-slate">Vertragsstatus</dt>
                   <dd className="font-medium text-ink">
                     {
@@ -819,12 +819,12 @@ function PostfachPageInner() {
               </dl>
 
               {selectedDoc.extraHint && (
-                <p className="mt-5 rounded-md border border-line bg-paper p-4 text-xs leading-relaxed text-slate">
+                <p className="s4y-print-hint mt-5 rounded-md border border-line bg-paper p-4 text-xs leading-relaxed text-slate">
                   {selectedDoc.extraHint}
                 </p>
               )}
 
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-xs text-slate">
+              <div className="s4y-print-footer mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-xs text-slate">
                 <span>Secure4You AG, Kundenservice Gesundheitstarife</span>
                 <span className="s4y-no-print font-mono text-[0.6875rem]">
                   PDF-Slot:{" "}
