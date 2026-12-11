@@ -129,6 +129,9 @@ const ZAHLUNGSWEISEN: {
   { label: "Jährlich", unitLabel: "Jahr", factor: 12, value: "JAEHRLICH" },
 ]
 
+const VERTRAGSLAUFZEIT_HINWEIS =
+  "Unbefristet · 12 Monate Mindestlaufzeit, danach monatlich kündbar (zusätzlich 14 Tage gesetzliches Widerrufsrecht)."
+
 const STEP_LIST: { id: AntragStep; label: string }[] = [
   { id: "eingaben", label: "Angaben erfassen" },
   { id: "pruefen", label: "Angaben prüfen" },
@@ -1879,6 +1882,14 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
                       })}
                     </dl>
                   )}
+                  {section.id === "tarif" && !isEditing && (
+                    <p className="border-t border-line bg-paper/60 px-6 py-3.5 text-xs leading-relaxed text-slate">
+                      <span className="font-semibold text-ink">
+                        Vertragslaufzeit:
+                      </span>{" "}
+                      {VERTRAGSLAUFZEIT_HINWEIS}
+                    </p>
+                  )}
                 </section>
               )
             })}
@@ -2131,6 +2142,11 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
                 })}
               </div>
             </div>
+
+            <p className="mt-5 rounded-md border border-line bg-paper px-3.5 py-2.5 text-xs leading-relaxed text-slate">
+              <span className="font-semibold text-ink">Vertragslaufzeit:</span>{" "}
+              {VERTRAGSLAUFZEIT_HINWEIS}
+            </p>
           </section>
 
           {/* Abschnitt 2: Angaben zur versicherten Person */}
