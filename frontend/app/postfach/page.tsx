@@ -21,6 +21,7 @@ import {
   MailIcon,
   PrinterIcon,
   RefreshCwIcon,
+  SearchIcon,
   ShieldCheckIcon,
   XCircleIcon,
   XIcon,
@@ -52,6 +53,7 @@ interface VertragItem {
   nachname?: string | null
   email?: string | null
   sparteName?: string | null
+  versicherungssparteName?: string | null
   tarifName?: string | null
   tarifvariante?: string | null
   grundpraemieMonatlich?: number | null
@@ -60,6 +62,102 @@ interface VertragItem {
 }
 
 type PostfachTab = "vertraege" | "dokumente"
+type SparteKey = "gesundheit" | "kfz" | "sach"
+type SparteFilter = "alle" | SparteKey
+type StatusFilter =
+  | "alle"
+  | "AKTIVIERT"
+  | "IN_PRUEFUNG"
+  | "ABGELEHNT"
+  | "DEAKTIVIERT"
+
+const SPARTE_ORDER: readonly SparteKey[] = ["gesundheit", "kfz", "sach"]
+
+const SPARTE_META: Record<
+  SparteKey,
+  { pillLabel: string; sectionTitle: string }
+> = {
+  gesundheit: {
+    pillLabel: "Gesundheit",
+    sectionTitle: "Gesundheit & Zusatz",
+  },
+  kfz: {
+    pillLabel: "KFZ",
+    sectionTitle: "KFZ-Versicherung",
+  },
+  sach: {
+    pillLabel: "Sach",
+    sectionTitle: "Sach & Hausrat",
+  },
+}
+
+const STATUS_FILTER_OPTIONS: readonly {
+  value: StatusFilter
+  label: string
+}[] = [
+  { value: "alle", label: "Alle Status" },
+  { value: "AKTIVIERT", label: "Aktiviert" },
+  { value: "IN_PRUEFUNG", label: "In Prüfung" },
+  { value: "ABGELEHNT", label: "Abgelehnt" },
+  { value: "DEAKTIVIERT", label: "Deaktiviert" },
+]
+
+function resolveContractSparte(contract: VertragItem): SparteKey {
+  const sparteRaw = (
+    contract.sparteName ??
+    contract.versicherungssparteName ??
+    ""
+  ).toLowerCase()
+  const tarifRaw = (contract.tarifName ?? "").toLowerCase()
+  const combined = `${sparteRaw} ${tarifRaw}`.trim()
+
+  if (/(kfz|auto|fahrzeug|kasko|kraftfahrt)/.test(combined)) {
+    return "kfz"
+  }
+  if (/(sach|hausrat|privathaftpflicht|haftpflicht|wohngeb)/.test(combined)) {
+    return "sach"
+  }
+  if (/(gesund|zahn|pflege|kranken|leben)/.test(combined)) {
+    return "gesundheit"
+  }
+  return "gesundheit"
+}
+
+function matchesSearchQuery(contract: VertragItem, rawQuery: string): boolean {
+  const q = rawQuery.trim().toLowerCase()
+  if (!q) return true
+  const qNoHash = q.replace(/^#/, "")
+  const sparteKey = resolveContractSparte(contract)
+  const fullName = [contract.vorname, contract.nachname]
+    .filter(Boolean)
+    .join(" ")
+  const tarifTitle = formatTarifTitle(
+    contract.tarifName,
+    contract.tarifvariante
+  )
+
+  const candidates = [
+    contract.vorname,
+    contract.nachname,
+    fullName,
+    `#${contract.vertragsId}`,
+    String(contract.vertragsId),
+    contract.kundennummer,
+    contract.tarifName,
+    contract.tarifvariante,
+    tarifTitle,
+    contract.sparteName,
+    contract.versicherungssparteName,
+    SPARTE_META[sparteKey].sectionTitle,
+    contract.email,
+  ]
+
+  return candidates.some((field) => {
+    if (!field) return false
+    const normalized = field.toLowerCase()
+    return normalized.includes(q) || (qNoHash !== "" && normalized.includes(qNoHash))
+  })
+}
 
 interface PostfachDocument {
   id: string
@@ -235,6 +333,9 @@ function PostfachPageInner() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<PostfachTab>("vertraege")
   const [selectedDoc, setSelectedDoc] = useState<PostfachDocument | null>(null)
+  const [searchQuery, setSearchQuery] = useState("")
+  const [sparteFilter, setSparteFilter] = useState<SparteFilter>("alle")
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("alle")
   const readIdsRaw = useSyncExternalStore(
     subscribePostfachRead,
     getReadPostfachIdsRawSnapshot,
@@ -344,7 +445,65 @@ function PostfachPageInner() {
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [selectedDoc])
 
-  const documents = contracts.map(buildDocumentForContract)
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 ||
+    sparteFilter !== "alle" ||
+    statusFilter !== "alle"
+
+  const resetFilters = useCallback(() => {
+    setSearchQuery("")
+    setSparteFilter("alle")
+    setStatusFilter("alle")
+  }, [])
+
+  const baseFilteredContracts = useMemo(
+    () =>
+      contracts.filter((item) => {
+        if (statusFilter !== "alle" && item.vertragsstatus !== statusFilter) {
+          return false
+        }
+        return matchesSearchQuery(item, searchQuery)
+      }),
+    [contracts, searchQuery, statusFilter]
+  )
+
+  const sparteCounts = useMemo<Record<SparteFilter, number>>(() => {
+    const counts: Record<SparteFilter, number> = {
+      alle: baseFilteredContracts.length,
+      gesundheit: 0,
+      kfz: 0,
+      sach: 0,
+    }
+    for (const item of baseFilteredContracts) {
+      const sparte = resolveContractSparte(item)
+      counts[sparte] += 1
+    }
+    return counts
+  }, [baseFilteredContracts])
+
+  const filteredContracts = useMemo(() => {
+    if (sparteFilter === "alle") return baseFilteredContracts
+    return baseFilteredContracts.filter(
+      (item) => resolveContractSparte(item) === sparteFilter
+    )
+  }, [baseFilteredContracts, sparteFilter])
+
+  const groupedContracts = useMemo(
+    () =>
+      SPARTE_ORDER.map((key) => ({
+        key,
+        title: SPARTE_META[key].sectionTitle,
+        items: filteredContracts.filter(
+          (item) => resolveContractSparte(item) === key
+        ),
+      })).filter((group) => group.items.length > 0),
+    [filteredContracts]
+  )
+
+  const filteredDocuments = useMemo(
+    () => filteredContracts.map(buildDocumentForContract),
+    [filteredContracts]
+  )
   const todayFormatted = BERLIN_DATE_FORMATTER.format(new Date())
 
   return (
@@ -473,272 +632,492 @@ function PostfachPageInner() {
                 value="vertraege"
                 className="min-h-10 rounded-md px-4 text-sm"
               >
-                Meine Verträge ({contracts.length})
+                Meine Verträge (
+                {hasActiveFilters
+                  ? `${filteredContracts.length} / ${contracts.length}`
+                  : contracts.length}
+                )
               </TabsTrigger>
               <TabsTrigger
                 value="dokumente"
                 className="min-h-10 rounded-md px-4 text-sm"
               >
-                Dokumente und Nachrichten ({documents.length})
+                Dokumente und Nachrichten (
+                {hasActiveFilters
+                  ? `${filteredDocuments.length} / ${contracts.length}`
+                  : filteredDocuments.length}
+                )
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="vertraege">
-              <section
-                aria-label="Meine Verträge"
-                className="overflow-hidden rounded-lg border border-line bg-surface shadow-rest"
-              >
-                <div className="brand-bar h-[3px] w-full" aria-hidden="true" />
-                <ul className="divide-y divide-line">
-                  {contracts.map((item) => {
-                    const status = getStatusPresentation(item.vertragsstatus)
-                    const StatusIcon = status.icon
-                    const isUnread = !readIdSet.has(item.vertragsId)
-                    const isActiveContract = item.vertragsstatus === "AKTIVIERT"
-                    const personName = [item.vorname, item.nachname]
-                      .filter(Boolean)
-                      .join(" ")
-                    const statusHref = item.processInstanceKey
-                      ? `/status?instanceKey=${item.processInstanceKey}`
-                      : "/status"
+            <section
+              aria-label="Suche und Filter"
+              className="rounded-lg border border-line bg-surface p-4 shadow-rest"
+            >
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="relative flex-1">
+                  <SearchIcon
+                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    placeholder="Nach Person, Vertragsnummer (#10118), Kundennummer oder Tarif suchen"
+                    aria-label="Verträge und Dokumente durchsuchen"
+                    className="h-10 w-full rounded-md border border-input bg-paper pr-9 pl-9 text-sm text-ink transition-colors outline-none placeholder:text-slate focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                  {searchQuery.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      aria-label="Suche zurücksetzen"
+                      className="absolute top-1/2 right-1.5 inline-grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-slate transition-colors hover:bg-tint hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <XIcon className="size-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
 
+                <div className="shrink-0 sm:w-48">
+                  <select
+                    value={statusFilter}
+                    onChange={(event) =>
+                      setStatusFilter(event.target.value as StatusFilter)
+                    }
+                    aria-label="Nach Status filtern"
+                    className="h-10 w-full cursor-pointer rounded-md border border-input bg-paper px-3 text-sm text-ink transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {STATUS_FILTER_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+                <div
+                  role="group"
+                  aria-label="Nach Versicherungssparte filtern"
+                  className="flex flex-wrap items-center gap-1.5"
+                >
+                  {(["alle", ...SPARTE_ORDER] as const).map((key) => {
+                    const active = sparteFilter === key
+                    const count = sparteCounts[key]
+                    const label =
+                      key === "alle" ? "Alle" : SPARTE_META[key].pillLabel
                     return (
-                      <li key={item.vertragsId} className="p-6">
-                        <div className="flex flex-wrap items-start justify-between gap-4">
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2.5">
-                              {isUnread && (
-                                <>
-                                  <span
-                                    className="size-2 shrink-0 rounded-full bg-emerald"
-                                    title="Ungelesen"
-                                    aria-hidden="true"
-                                  />
-                                  <span className="sr-only">Ungelesen: </span>
-                                </>
-                              )}
-                              <span className="font-mono text-xs font-semibold tabular text-slate">
-                                #{item.vertragsId}
-                              </span>
-                              <h2 className="text-base font-semibold text-ink">
-                                {formatTarifTitle(
-                                  item.tarifName,
-                                  item.tarifvariante
-                                )}
-                              </h2>
-                            </div>
-                            <p className="mt-1 text-xs text-slate">
-                              {personName || "Kundenkonto"}
-                              {item.kundennummer && (
-                                <span className="ml-2 font-mono tabular">
-                                  ({item.kundennummer})
-                                </span>
-                              )}
-                            </p>
-                          </div>
-
-                          <span
-                            className={cn(
-                              "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
-                              status.badgeClass
-                            )}
-                          >
-                            <StatusIcon
-                              className="size-3.5"
-                              aria-hidden="true"
-                            />
-                            <span>{status.readable}</span>
-                            <span className="font-mono text-[0.6875rem] opacity-80">
-                              ({status.label})
-                            </span>
-                          </span>
-                        </div>
-
-                        <dl
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setSparteFilter(key)}
+                        className={cn(
+                          "inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          active
+                            ? "border-emerald/40 bg-emerald-tint/75 font-semibold text-ink dark:border-emerald/40 dark:bg-emerald-tint dark:text-emerald-tint-fg"
+                            : count > 0
+                              ? "border-line bg-paper font-medium text-ink hover:bg-tint"
+                              : "border-line/70 bg-paper/60 font-medium text-slate hover:bg-tint hover:text-ink"
+                        )}
+                      >
+                        <span>{label}</span>
+                        <span
                           className={cn(
-                            "mt-4 grid gap-4 border-t border-line pt-4",
-                            isActiveContract
-                              ? "sm:grid-cols-2 lg:grid-cols-4"
-                              : "sm:grid-cols-3"
+                            "font-mono text-[0.6875rem] tabular",
+                            active
+                              ? "text-ink/80 dark:text-emerald-tint-fg/90"
+                              : "text-slate"
                           )}
                         >
-                          <div>
-                            <dt className="text-xs text-slate">
-                              Monatsbeitrag
-                            </dt>
-                            <dd className="mt-1 font-mono text-xs font-semibold tabular text-ink">
-                              {item.grundpraemieMonatlich != null
-                                ? `${EUR_FORMATTER.format(item.grundpraemieMonatlich)} / Monat`
-                                : "Gemäß Tarif"}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt className="text-xs text-slate">
-                              Deckungssumme
-                            </dt>
-                            <dd className="mt-1 font-mono text-xs font-semibold tabular text-ink">
-                              {item.deckungssumme != null
-                                ? EUR_INTEGER_FORMATTER.format(
-                                    item.deckungssumme
-                                  )
-                                : "Tarifgemäß"}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt className="text-xs text-slate">Zahlungsweise</dt>
-                            <dd className="mt-1 text-xs font-medium text-ink">
-                              {item.zahlungsweise
-                                ? (ZAHLUNGSWEISE_LABELS[item.zahlungsweise] ??
-                                  item.zahlungsweise)
-                                : "Monatlich"}
-                            </dd>
-                          </div>
-                          {isActiveContract && (
-                            <div>
-                              <dt className="text-xs text-slate">Laufzeit</dt>
-                              <dd className="mt-1 text-xs font-medium text-ink">
-                                Unbefristet (12 Mon. Mindestlaufzeit)
-                              </dd>
-                            </div>
-                          )}
-                        </dl>
+                          ({count})
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
 
-                        <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3.5">
-                          {isActiveContract && (
+                {hasActiveFilters && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={resetFilters}
+                  >
+                    Filter zurücksetzen
+                  </Button>
+                )}
+              </div>
+            </section>
+
+            <TabsContent value="vertraege">
+              {groupedContracts.length === 0 ? (
+                <section
+                  aria-label="Keine passenden Verträge"
+                  className="rounded-lg border border-line bg-surface p-6 shadow-rest md:p-8"
+                >
+                  <div className="flex items-start gap-3">
+                    <SearchIcon
+                      className="mt-0.5 size-5 shrink-0 text-slate"
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <h2 className="text-base font-semibold text-ink">
+                        Keine passenden Verträge gefunden
+                      </h2>
+                      <p className="mt-1 text-sm text-slate">
+                        Für Ihre aktuelle Such- oder Filterauswahl liegen keine
+                        Verträge vor. Bitte passen Sie die Filter an oder setzen
+                        Sie Ihre Auswahl zurück.
+                      </p>
+                      <div className="mt-5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={resetFilters}
+                        >
+                          Filter zurücksetzen
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              ) : (
+                <div className="space-y-6">
+                  {groupedContracts.map((group) => (
+                    <section
+                      key={group.key}
+                      aria-labelledby={`sparte-heading-${group.key}`}
+                    >
+                      <div className="mb-2.5 flex items-baseline justify-between gap-3 px-0.5">
+                        <h2
+                          id={`sparte-heading-${group.key}`}
+                          className="text-sm font-semibold text-ink"
+                        >
+                          {group.title}
+                        </h2>
+                        <span className="font-mono text-xs tabular text-slate">
+                          {group.items.length === 1
+                            ? "1 Vertrag"
+                            : `${group.items.length} Verträge`}
+                        </span>
+                      </div>
+
+                      <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-rest">
+                        <div
+                          className="brand-bar h-[3px] w-full"
+                          aria-hidden="true"
+                        />
+                        <ul className="divide-y divide-line">
+                          {group.items.map((item) => {
+                            const status = getStatusPresentation(
+                              item.vertragsstatus
+                            )
+                            const StatusIcon = status.icon
+                            const isUnread = !readIdSet.has(item.vertragsId)
+                            const isActiveContract =
+                              item.vertragsstatus === "AKTIVIERT"
+                            const personName = [item.vorname, item.nachname]
+                              .filter(Boolean)
+                              .join(" ")
+                            const statusHref = item.processInstanceKey
+                              ? `/status?instanceKey=${item.processInstanceKey}`
+                              : "/status"
+
+                            return (
+                              <li key={item.vertragsId} className="p-6">
+                                <div className="flex flex-wrap items-start justify-between gap-4">
+                                  <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-2.5">
+                                      {isUnread && (
+                                        <>
+                                          <span
+                                            className="size-2 shrink-0 rounded-full bg-emerald"
+                                            title="Ungelesen"
+                                            aria-hidden="true"
+                                          />
+                                          <span className="sr-only">
+                                            Ungelesen:{" "}
+                                          </span>
+                                        </>
+                                      )}
+                                      <span className="font-mono text-xs font-semibold tabular text-slate">
+                                        #{item.vertragsId}
+                                      </span>
+                                      <h3 className="text-base font-semibold text-ink">
+                                        {formatTarifTitle(
+                                          item.tarifName,
+                                          item.tarifvariante
+                                        )}
+                                      </h3>
+                                    </div>
+                                    <p className="mt-1 text-xs text-slate">
+                                      {personName || "Kundenkonto"}
+                                      {item.kundennummer && (
+                                        <span className="ml-2 font-mono tabular">
+                                          ({item.kundennummer})
+                                        </span>
+                                      )}
+                                    </p>
+                                  </div>
+
+                                  <span
+                                    className={cn(
+                                      "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
+                                      status.badgeClass
+                                    )}
+                                  >
+                                    <StatusIcon
+                                      className="size-3.5"
+                                      aria-hidden="true"
+                                    />
+                                    <span>{status.readable}</span>
+                                    <span className="font-mono text-[0.6875rem] opacity-80">
+                                      ({status.label})
+                                    </span>
+                                  </span>
+                                </div>
+
+                                <dl
+                                  className={cn(
+                                    "mt-4 grid gap-4 border-t border-line pt-4",
+                                    isActiveContract
+                                      ? "sm:grid-cols-2 lg:grid-cols-4"
+                                      : "sm:grid-cols-3"
+                                  )}
+                                >
+                                  <div>
+                                    <dt className="text-xs text-slate">
+                                      Monatsbeitrag
+                                    </dt>
+                                    <dd className="mt-1 font-mono text-xs font-semibold tabular text-ink">
+                                      {item.grundpraemieMonatlich != null
+                                        ? `${EUR_FORMATTER.format(item.grundpraemieMonatlich)} / Monat`
+                                        : "Gemäß Tarif"}
+                                    </dd>
+                                  </div>
+                                  <div>
+                                    <dt className="text-xs text-slate">
+                                      Deckungssumme
+                                    </dt>
+                                    <dd className="mt-1 font-mono text-xs font-semibold tabular text-ink">
+                                      {item.deckungssumme != null
+                                        ? EUR_INTEGER_FORMATTER.format(
+                                            item.deckungssumme
+                                          )
+                                        : "Tarifgemäß"}
+                                    </dd>
+                                  </div>
+                                  <div>
+                                    <dt className="text-xs text-slate">
+                                      Zahlungsweise
+                                    </dt>
+                                    <dd className="mt-1 text-xs font-medium text-ink">
+                                      {item.zahlungsweise
+                                        ? (ZAHLUNGSWEISE_LABELS[
+                                            item.zahlungsweise
+                                          ] ?? item.zahlungsweise)
+                                        : "Monatlich"}
+                                    </dd>
+                                  </div>
+                                  {isActiveContract && (
+                                    <div>
+                                      <dt className="text-xs text-slate">
+                                        Laufzeit
+                                      </dt>
+                                      <dd className="mt-1 text-xs font-medium text-ink">
+                                        Unbefristet (12 Mon. Mindestlaufzeit)
+                                      </dd>
+                                    </div>
+                                  )}
+                                </dl>
+
+                                <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3.5">
+                                  {isActiveContract && (
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      data-slot="camunda-cancel-retention"
+                                      className="text-slate hover:border-[var(--status-danger)]/50 hover:text-[var(--risk-red)]"
+                                      onClick={() =>
+                                        toast.info(
+                                          "Kündigung / Widerruf vorbereitet",
+                                          {
+                                            description: `Der Kündigungs- und Rückgewinnungsprozess für Vertrag #${item.vertragsId} (Camunda-Message ${CAMUNDA_SLOTS.revocationMessageName}, Slot ${BACKEND_SLOTS.endpoints.revokeProcess}) wird im nächsten Schritt direkt angebunden.`,
+                                          }
+                                        )
+                                      }
+                                    >
+                                      <FileX2Icon
+                                        className="size-3.5"
+                                        aria-hidden="true"
+                                      />
+                                      Kündigen / Widerrufen
+                                    </Button>
+                                  )}
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    nativeButton={false}
+                                    render={
+                                      <Link
+                                        href={statusHref}
+                                        onClick={() =>
+                                          markPostfachIdRead(item.vertragsId)
+                                        }
+                                      />
+                                    }
+                                  >
+                                    Live-Status öffnen
+                                    <ArrowRightIcon
+                                      data-icon="inline-end"
+                                      aria-hidden="true"
+                                    />
+                                  </Button>
+                                </div>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      </div>
+                    </section>
+                  ))}
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="dokumente">
+              {filteredDocuments.length === 0 ? (
+                <section
+                  aria-label="Keine passenden Dokumente"
+                  className="rounded-lg border border-line bg-surface p-6 shadow-rest md:p-8"
+                >
+                  <div className="flex items-start gap-3">
+                    <SearchIcon
+                      className="mt-0.5 size-5 shrink-0 text-slate"
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <h2 className="text-base font-semibold text-ink">
+                        Keine passenden Dokumente gefunden
+                      </h2>
+                      <p className="mt-1 text-sm text-slate">
+                        Für Ihre aktuelle Such- oder Filterauswahl liegen keine
+                        Dokumente vor. Bitte passen Sie die Filter an oder
+                        setzen Sie Ihre Auswahl zurück.
+                      </p>
+                      <div className="mt-5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={resetFilters}
+                        >
+                          Filter zurücksetzen
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              ) : (
+                <section
+                  aria-label="Dokumente und Nachrichten"
+                  className="overflow-hidden rounded-lg border border-line bg-surface shadow-rest"
+                >
+                  <div
+                    className="brand-bar h-[3px] w-full"
+                    aria-hidden="true"
+                  />
+                  <ul className="divide-y divide-line">
+                    {filteredDocuments.map((doc) => {
+                      const status = getStatusPresentation(
+                        doc.contract.vertragsstatus
+                      )
+                      const StatusIcon = status.icon
+                      const isUnread = !readIdSet.has(doc.contract.vertragsId)
+                      const tarifTitle = formatTarifTitle(
+                        doc.contract.tarifName,
+                        doc.contract.tarifvariante
+                      )
+
+                      return (
+                        <li
+                          key={doc.id}
+                          className="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center"
+                        >
+                          <div className="flex min-w-0 items-start gap-3.5">
+                            <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-md border border-line bg-paper text-ink">
+                              <FileTextIcon
+                                className="size-4"
+                                aria-hidden="true"
+                              />
+                            </span>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                {isUnread && (
+                                  <>
+                                    <span
+                                      className="size-2 shrink-0 rounded-full bg-emerald"
+                                      title="Ungelesen"
+                                      aria-hidden="true"
+                                    />
+                                    <span className="sr-only">
+                                      Ungelesen:{" "}
+                                    </span>
+                                  </>
+                                )}
+                                <h2 className="text-sm font-semibold text-ink">
+                                  {doc.title}
+                                </h2>
+                                <span className="rounded-full border border-line bg-paper px-2 py-0.5 text-[0.6875rem] font-medium text-slate">
+                                  {doc.category}
+                                </span>
+                                <span
+                                  className={cn(
+                                    "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold",
+                                    status.badgeClass
+                                  )}
+                                >
+                                  <StatusIcon
+                                    className="size-3"
+                                    aria-hidden="true"
+                                  />
+                                  {status.readable}
+                                </span>
+                              </div>
+                              <p className="mt-1 text-xs text-slate">
+                                Vertrag #{doc.contract.vertragsId}, {tarifTitle}
+                              </p>
+                              <p className="mt-1.5 text-xs leading-relaxed text-slate">
+                                {doc.summary}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="shrink-0">
                             <Button
                               type="button"
                               variant="outline"
                               size="sm"
-                              data-slot="camunda-cancel-retention"
-                              className="text-slate hover:border-[var(--status-danger)]/50 hover:text-[var(--risk-red)]"
-                              onClick={() =>
-                                toast.info("Kündigung / Widerruf vorbereitet", {
-                                  description: `Der Kündigungs- und Rückgewinnungsprozess für Vertrag #${item.vertragsId} (Camunda-Message ${CAMUNDA_SLOTS.revocationMessageName}, Slot ${BACKEND_SLOTS.endpoints.revokeProcess}) wird im nächsten Schritt direkt angebunden.`,
-                                })
-                              }
+                              onClick={() => {
+                                markPostfachIdRead(doc.contract.vertragsId)
+                                setSelectedDoc(doc)
+                              }}
                             >
-                              <FileX2Icon
-                                className="size-3.5"
-                                aria-hidden="true"
-                              />
-                              Kündigen / Widerrufen
+                              {doc.actionLabel}
                             </Button>
-                          )}
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            nativeButton={false}
-                            render={
-                              <Link
-                                href={statusHref}
-                                onClick={() =>
-                                  markPostfachIdRead(item.vertragsId)
-                                }
-                              />
-                            }
-                          >
-                            Live-Status öffnen
-                            <ArrowRightIcon
-                              data-icon="inline-end"
-                              aria-hidden="true"
-                            />
-                          </Button>
-                        </div>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </section>
-            </TabsContent>
-
-            <TabsContent value="dokumente">
-              <section
-                aria-label="Dokumente und Nachrichten"
-                className="overflow-hidden rounded-lg border border-line bg-surface shadow-rest"
-              >
-                <div className="brand-bar h-[3px] w-full" aria-hidden="true" />
-                <ul className="divide-y divide-line">
-                  {documents.map((doc) => {
-                    const status = getStatusPresentation(
-                      doc.contract.vertragsstatus
-                    )
-                    const StatusIcon = status.icon
-                    const isUnread = !readIdSet.has(doc.contract.vertragsId)
-                    const tarifTitle = formatTarifTitle(
-                      doc.contract.tarifName,
-                      doc.contract.tarifvariante
-                    )
-
-                    return (
-                      <li
-                        key={doc.id}
-                        className="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center"
-                      >
-                        <div className="flex min-w-0 items-start gap-3.5">
-                          <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-md border border-line bg-paper text-ink">
-                            <FileTextIcon
-                              className="size-4"
-                              aria-hidden="true"
-                            />
-                          </span>
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              {isUnread && (
-                                <>
-                                  <span
-                                    className="size-2 shrink-0 rounded-full bg-emerald"
-                                    title="Ungelesen"
-                                    aria-hidden="true"
-                                  />
-                                  <span className="sr-only">Ungelesen: </span>
-                                </>
-                              )}
-                              <h2 className="text-sm font-semibold text-ink">
-                                {doc.title}
-                              </h2>
-                              <span className="rounded-full border border-line bg-paper px-2 py-0.5 text-[0.6875rem] font-medium text-slate">
-                                {doc.category}
-                              </span>
-                              <span
-                                className={cn(
-                                  "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold",
-                                  status.badgeClass
-                                )}
-                              >
-                                <StatusIcon
-                                  className="size-3"
-                                  aria-hidden="true"
-                                />
-                                {status.readable}
-                              </span>
-                            </div>
-                            <p className="mt-1 text-xs text-slate">
-                              Vertrag #{doc.contract.vertragsId}, {tarifTitle}
-                            </p>
-                            <p className="mt-1.5 text-xs leading-relaxed text-slate">
-                              {doc.summary}
-                            </p>
                           </div>
-                        </div>
-
-                        <div className="shrink-0">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              markPostfachIdRead(doc.contract.vertragsId)
-                              setSelectedDoc(doc)
-                            }}
-                          >
-                            {doc.actionLabel}
-                          </Button>
-                        </div>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </section>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </section>
+              )}
             </TabsContent>
           </Tabs>
         )}
