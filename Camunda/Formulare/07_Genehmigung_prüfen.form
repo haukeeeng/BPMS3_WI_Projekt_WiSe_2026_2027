@@ -1,6 +1,6 @@
 {
   "executionPlatform": "Camunda Cloud",
-  "executionPlatformVersion": "8.9.0",
+  "executionPlatformVersion": "8.10.0",
   "exporter": {
     "name": "Camunda Web Modeler",
     "version": "ffe380b"
@@ -9,7 +9,7 @@
   "id": "Form_zhqo3sy",
   "components": [
     {
-      "text": "Vertrag genehmigen",
+      "text": "## Risikoprüfung & Genehmigung\n\nOnline-Antrag im Self-Service-Gesundheitstarif zur manuellen Risikoprüfung (`IN_PRUEFUNG`).\n\n{{#if Vertrag.id}}**Vertrags-ID:** {{Vertrag.id}} · {{/if}}{{#if kundennummer}}**Kundennummer:** {{kundennummer}} · {{/if}}**Kundentyp:** {{ if neukunde = true then \"Neukunde\" else \"Bestandskunde\" }} · **Kanal:** Online-Kundenportal (Self-Service)",
       "type": "text",
       "layout": {
         "row": "Row_0p6v2he",
@@ -26,7 +26,7 @@
       "id": "Field_0oet72t"
     },
     {
-      "label": "Antragsdetails",
+      "label": "Antragsteller",
       "components": [
         {
           "label": "Vorname",
@@ -51,6 +51,54 @@
           "readonly": true
         },
         {
+          "subtype": "date",
+          "dateLabel": "Geburtsdatum",
+          "type": "datetime",
+          "layout": {
+            "row": "Row_055x77k",
+            "columns": null
+          },
+          "id": "Field_1btj3yv",
+          "key": "geburtsdatum",
+          "readonly": true
+        },
+        {
+          "label": "Alter",
+          "type": "number",
+          "layout": {
+            "row": "Row_055x77k",
+            "columns": null
+          },
+          "id": "Field_1a8alter",
+          "key": "alter",
+          "appearance": {
+            "suffixAdorner": "Jahre"
+          },
+          "readonly": true
+        },
+        {
+          "label": "E-Mail-Adresse",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0emailber",
+            "columns": null
+          },
+          "id": "Field_0ypstzl",
+          "key": "email",
+          "readonly": true
+        },
+        {
+          "label": "Berufsgruppe",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0emailber",
+            "columns": null
+          },
+          "id": "Field_1beruf01",
+          "key": "berufsgruppe",
+          "readonly": true
+        },
+        {
           "label": "Anschrift",
           "type": "textfield",
           "layout": {
@@ -62,50 +110,15 @@
           "readonly": true
         },
         {
-          "label": "E-Mail Adresse",
+          "label": "Kundennummer",
           "type": "textfield",
           "layout": {
-            "row": "Row_055x77k",
+            "row": "Row_0kdnr01",
             "columns": null
           },
-          "id": "Field_0ypstzl",
-          "key": "email",
+          "id": "Field_1kdnr01",
+          "key": "kundennummer",
           "readonly": true
-        },
-        {
-          "subtype": "date",
-          "dateLabel": "Date",
-          "type": "datetime",
-          "layout": {
-            "row": "Row_055x77k",
-            "columns": null
-          },
-          "id": "Field_1btj3yv",
-          "key": "geburtsdatum",
-          "readonly": true
-        },
-        {
-          "label": "Zugeordneter Mitarbeiter",
-          "type": "textfield",
-          "layout": {
-            "row": "Row_0idx2al",
-            "columns": null
-          },
-          "id": "Field_1a0lahm",
-          "key": "mitarbeiter",
-          "readonly": true
-        },
-        {
-          "label": "Versicherungssparte",
-          "type": "select",
-          "layout": {
-            "row": "Row_0idx2al",
-            "columns": null
-          },
-          "id": "Field_1fd19ax",
-          "key": "sparte",
-          "readonly": true,
-          "valuesKey": "versicherungssparteSource"
         }
       ],
       "showOutline": true,
@@ -115,6 +128,147 @@
         "columns": null
       },
       "id": "Field_0h29t1x"
+    },
+    {
+      "label": "Gewählter Tarif & Vertrag",
+      "components": [
+        {
+          "label": "Versicherungssparte",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0tarif01",
+            "columns": null
+          },
+          "id": "Field_1fd19ax",
+          "key": "sparteName",
+          "readonly": true
+        },
+        {
+          "label": "Tarif",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0tarif01",
+            "columns": null
+          },
+          "id": "Field_1tarif01",
+          "key": "tarifName",
+          "readonly": true
+        },
+        {
+          "label": "Tarifvariante",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0tarif02",
+            "columns": null
+          },
+          "id": "Field_1variante01",
+          "key": "tarifvariante",
+          "readonly": true
+        },
+        {
+          "label": "Zahlungsweise",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0tarif02",
+            "columns": null
+          },
+          "id": "Field_1zahlung01",
+          "key": "zahlungsweise",
+          "readonly": true
+        },
+        {
+          "text": "{{#if Vertrag.grundpraemieMonatlich}}**Monatliche Grundprämie:** {{Vertrag.grundpraemieMonatlich}} €{{/if}}{{#if Vertrag.deckungssumme}} · **Deckungssumme:** {{Vertrag.deckungssumme}} €{{/if}}",
+          "type": "text",
+          "layout": {
+            "row": "Row_0tarif03",
+            "columns": null
+          },
+          "id": "Field_1konditionen01"
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_0grp_tarif",
+        "columns": null
+      },
+      "id": "Field_0grptarif"
+    },
+    {
+      "label": "Gesundheits- & Risikodaten",
+      "components": [
+        {
+          "label": "Körpergröße",
+          "type": "number",
+          "layout": {
+            "row": "Row_0gesund01",
+            "columns": null
+          },
+          "id": "Field_1groesse01",
+          "key": "koerpergroesseCm",
+          "appearance": {
+            "suffixAdorner": "cm"
+          },
+          "readonly": true
+        },
+        {
+          "label": "Körpergewicht",
+          "type": "number",
+          "layout": {
+            "row": "Row_0gesund01",
+            "columns": null
+          },
+          "id": "Field_1gewicht01",
+          "key": "gewichtKg",
+          "appearance": {
+            "suffixAdorner": "kg"
+          },
+          "readonly": true
+        },
+        {
+          "label": "Raucher",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_0gesund02",
+            "columns": null
+          },
+          "id": "Field_1raucher01",
+          "key": "raucher",
+          "readonly": true
+        },
+        {
+          "label": "Vorerkrankungen angegeben",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_0gesund02",
+            "columns": null
+          },
+          "id": "Field_1vorerkr01",
+          "key": "vorerkrankungen",
+          "readonly": true
+        },
+        {
+          "label": "Details zu Vorerkrankungen",
+          "type": "textarea",
+          "layout": {
+            "row": "Row_0gesund03",
+            "columns": null
+          },
+          "id": "Field_1vorerkrdet01",
+          "key": "vorerkrankungenDetails",
+          "conditional": {
+            "hide": "=vorerkrankungen != true"
+          },
+          "readonly": true
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_0grp_gesund",
+        "columns": null
+      },
+      "id": "Field_0grpgesund"
     },
     {
       "type": "separator",
@@ -128,25 +282,14 @@
       "label": "Entscheidung & Votierung",
       "components": [
         {
-          "label": "Text field",
-          "type": "textfield",
-          "layout": {
-            "row": "Row_1fr5gwi",
-            "columns": null
-          },
-          "id": "Field_1pjwmzq",
-          "key": "spart3e",
-          "readonly": true
-        },
-        {
           "label": "Genehmigung erteilen?",
           "values": [
             {
-              "label": "Ja",
+              "label": "Ja – Antrag genehmigen und Vertrag aktivieren",
               "value": "true"
             },
             {
-              "label": "Nein",
+              "label": "Nein – Antrag ablehnen",
               "value": "false"
             }
           ],
@@ -162,24 +305,35 @@
           }
         },
         {
-          "label": "Begründung der Ablehnung:",
-          "type": "textfield",
+          "label": "Begründung der Ablehnung",
+          "type": "textarea",
           "layout": {
             "row": "Row_0v20yxg",
             "columns": null
           },
           "id": "Field_04w7sou",
-          "key": "textfield_wxhxkh",
-          "description": "Bitte geben Sie hier die Begründung an, falls der Vertrag keine Genehmigung erhält.",
+          "key": "ablehnungsgrund",
+          "description": "Bitte geben Sie die Begründung an, falls der Antrag abgelehnt wird.",
           "conditional": {
-            "hide": "=string(genehmigung_erteilt) = \"true\""
+            "hide": "=string(genehmigung_erteilt) != \"false\""
           },
           "validate": {
             "required": true
           }
+        },
+        {
+          "label": "Interne Prüfnotiz (optional)",
+          "type": "textarea",
+          "layout": {
+            "row": "Row_0pruefnotiz",
+            "columns": null
+          },
+          "id": "Field_1pruefnotiz01",
+          "key": "pruefnotiz",
+          "description": "Optionale Bemerkung zur Risikoprüfung für die Dokumentation."
         }
       ],
-      "showOutline": false,
+      "showOutline": true,
       "type": "group",
       "layout": {
         "row": "Row_0o8q2me",
