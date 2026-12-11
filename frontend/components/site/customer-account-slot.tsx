@@ -5,6 +5,7 @@ import {
   ChevronDownIcon,
   FilePlus2Icon,
   LogInIcon,
+  MailIcon,
   ShieldCheckIcon,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -81,6 +82,21 @@ export function CustomerAccountSlot({ className }: { className?: string }) {
               </span>
               <span className="truncate text-xs text-slate">
                 Aktiver Antrag und Bearbeitungsstand
+              </span>
+            </span>
+          </DropdownMenuItem>
+
+          <DropdownMenuItem
+            className="cursor-pointer gap-3 rounded-md px-2 py-2"
+            render={<Link href="/postfach" />}
+          >
+            <span className="grid size-8 shrink-0 place-items-center rounded-md bg-tint text-ink">
+              <MailIcon className="size-4" />
+            </span>
+            <span className="flex min-w-0 flex-col">
+              <span className="font-medium text-ink">Digitales Postfach</span>
+              <span className="truncate text-xs text-slate">
+                Alle Verträge und Versicherungsscheine
               </span>
             </span>
           </DropdownMenuItem>

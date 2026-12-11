@@ -46,12 +46,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     title: "Kundenbereich",
     items: [
       {
-        href: null,
+        href: "/postfach",
         label: "Postfach",
         shortLabel: "Postfach",
         icon: "mail",
-        disabled: true,
-        badge: "Bald",
         description: "Verträge und Dokumente",
       },
     ],
@@ -72,6 +70,7 @@ export function getPageLabel(pathname: string): string {
   if (pathname === "/") return "Start"
   if (pathname.startsWith("/antrag")) return "Gesundheitstarif beantragen"
   if (pathname.startsWith("/status")) return "Live-Status"
+  if (pathname.startsWith("/postfach")) return "Digitales Postfach"
   if (pathname.startsWith("/dashboard")) return "Dashboard"
   return "Kundenportal"
 }

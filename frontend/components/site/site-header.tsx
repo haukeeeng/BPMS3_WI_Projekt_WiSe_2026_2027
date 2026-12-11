@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Suspense, useState } from "react"
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react"
 import { MailIcon, MenuIcon } from "lucide-react"
 
 import { Logo } from "@/components/brand/logo"
@@ -16,12 +16,48 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import {
+  getPostfachCountSnapshot,
+  savePostfachCount,
+  subscribeActiveAntrag,
+} from "@/lib/active-antrag-storage"
+import { BACKEND_SLOTS } from "@/lib/backend-slots"
 import { NAV_ITEMS, isActivePath } from "@/lib/nav"
 import { cn } from "@/lib/utils"
 
 export function SiteHeader() {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
+  const postfachCount = useSyncExternalStore(
+    subscribeActiveAntrag,
+    getPostfachCountSnapshot,
+    () => null
+  )
+
+  useEffect(() => {
+    if (postfachCount !== null) return
+    let ignore = false
+    void fetch(`${BACKEND_SLOTS.baseUrl}${BACKEND_SLOTS.contractsPath}`, {
+      cache: "no-store",
+    })
+      .then((res) => (res.ok ? (res.json() as Promise<unknown>) : null))
+      .then((data) => {
+        if (ignore || !Array.isArray(data)) return
+        savePostfachCount(data.length)
+      })
+      .catch(() => {
+        // Stille Degradierung, falls Backend lokal noch nicht läuft
+      })
+    return () => {
+      ignore = true
+    }
+  }, [postfachCount])
+
+  const postfachActive = isActivePath(pathname, "/postfach")
+  const postfachLabel =
+    postfachCount !== null && postfachCount > 0
+      ? `Digitales Postfach (${postfachCount} Verträge)`
+      : "Digitales Postfach"
 
   return (
     <header className="sticky top-0 z-40 bg-paper/95 text-ink backdrop-blur-sm">
@@ -71,19 +107,28 @@ export function SiteHeader() {
           </nav>
 
           <div className="col-start-3 flex items-center justify-end gap-2">
-            <button
-              type="button"
-              aria-disabled="true"
-              aria-label="Postfach (bald verfügbar)"
-              title="Postfach (bald verfügbar)"
-              onClick={(event) => event.preventDefault()}
-              className="relative hidden size-11 cursor-not-allowed place-items-center rounded-full border border-line-strong bg-surface text-slate transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:inline-grid lg:size-10"
+            <Link
+              href="/postfach"
+              aria-label={postfachLabel}
+              title={postfachLabel}
+              aria-current={postfachActive ? "page" : undefined}
+              className={cn(
+                "relative inline-grid size-11 place-items-center rounded-full border transition-[background-color,border-color,transform] duration-150 ease-out-strong outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] lg:size-10",
+                postfachActive
+                  ? "border-emerald bg-emerald-tint/65 text-ink dark:bg-emerald-tint dark:text-emerald-tint-fg"
+                  : "border-line-strong bg-surface text-ink hover:bg-tint"
+              )}
             >
               <MailIcon className="size-4" aria-hidden="true" />
-              <span className="pointer-events-none absolute -top-1 -right-1 rounded-full border border-line-strong bg-paper px-1.5 py-0.5 text-[0.625rem] leading-none font-semibold text-slate">
-                Bald
-              </span>
-            </button>
+              {postfachCount !== null && postfachCount > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-1 -right-1 min-w-4 rounded-full bg-primary px-1 py-0.5 text-center font-mono text-[0.625rem] leading-none font-semibold tabular text-primary-foreground"
+                >
+                  {postfachCount > 99 ? "99+" : postfachCount}
+                </span>
+              )}
+            </Link>
 
             <ThemeToggle surface="bar" />
 
@@ -154,20 +199,34 @@ export function SiteHeader() {
                     })}
 
                     <li>
-                      <button
-                        type="button"
-                        aria-disabled="true"
-                        onClick={(event) => event.preventDefault()}
-                        className="flex min-h-12 w-full cursor-not-allowed items-center justify-between rounded-lg px-3 text-left text-base font-medium text-slate opacity-85"
+                      <Link
+                        href="/postfach"
+                        onClick={() => setMenuOpen(false)}
+                        aria-current={postfachActive ? "page" : undefined}
+                        className={cn(
+                          "flex min-h-12 items-center justify-between rounded-lg px-3 text-base font-medium transition-colors",
+                          postfachActive
+                            ? "bg-emerald-tint/65 font-semibold text-ink dark:bg-emerald-tint dark:text-emerald-tint-fg"
+                            : "text-slate hover:bg-tint hover:text-ink"
+                        )}
                       >
                         <span className="inline-flex items-center gap-2.5">
                           <MailIcon className="size-4" aria-hidden="true" />
                           <span>Postfach</span>
                         </span>
-                        <span className="rounded-full border border-line-strong bg-surface px-2 py-0.5 text-xs font-medium text-slate">
-                          Bald verfügbar
-                        </span>
-                      </button>
+                        {postfachCount !== null && postfachCount > 0 ? (
+                          <span className="rounded-full bg-primary px-2 py-0.5 font-mono text-xs font-semibold tabular text-primary-foreground">
+                            {postfachCount}
+                          </span>
+                        ) : (
+                          postfachActive && (
+                            <span
+                              className="size-2 rounded-full bg-emerald"
+                              aria-hidden="true"
+                            />
+                          )
+                        )}
+                      </Link>
                     </li>
                   </ul>
                 </nav>

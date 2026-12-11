@@ -694,9 +694,14 @@ function StatusPageInner() {
               </div>
             </section>
 
-            <p className="mt-4 text-xs text-slate">
-              Eine Übersicht all Ihrer früheren Verträge und Dokumente finden
-              Sie künftig im Postfach.
+            <p className="mt-4">
+              <Link
+                href="/postfach"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald underline underline-offset-4 hover:no-underline"
+              >
+                Alle Verträge im Postfach ansehen
+                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+              </Link>
             </p>
           </>
         ) : isWaitingForInitialResolution ? (

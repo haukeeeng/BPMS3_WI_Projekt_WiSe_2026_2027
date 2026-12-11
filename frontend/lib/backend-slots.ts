@@ -25,6 +25,7 @@ export const DEMO_CUSTOMER = {
 export const RECENT_INSTANCES_STORAGE_KEY = "s4y-recent-instances"
 export const ACTIVE_INSTANCE_STORAGE_KEY = "s4y_active_instance_key"
 export const ACTIVE_ANTRAG_META_STORAGE_KEY = "s4y_active_antrag_meta"
+export const POSTFACH_COUNT_STORAGE_KEY = "s4y_postfach_count"
 
 export const BACKEND_SLOTS = {
   baseUrl:
@@ -35,9 +36,11 @@ export const BACKEND_SLOTS = {
   startAntragPath: "/api/antrag/start",
   statusPath: "/api/antrag/status",
   contractsPath: "/api/antrag/vertraege",
+  policyPdfPath: (id: number) => `/api/antrag/vertraege/${id}/police.pdf`,
   endpoints: {
     createApplication: "POST /api/antrag/start",
     listOwnProcesses: "GET /api/antrag/vertraege",
+    downloadPolicyPdf: "GET /api/antrag/vertraege/{id}/police.pdf",
     revokeProcess: "POST /api/processes/{processInstanceKey}/revoke",
   },
 } as const

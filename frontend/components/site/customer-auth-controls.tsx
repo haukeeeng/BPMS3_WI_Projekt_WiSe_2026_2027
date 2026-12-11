@@ -8,7 +8,7 @@ import {
   SignUpButton,
   UserButton,
 } from "@clerk/nextjs"
-import { FilePlus2Icon, ShieldCheckIcon } from "lucide-react"
+import { FilePlus2Icon, MailIcon, ShieldCheckIcon } from "lucide-react"
 
 import { CustomerAccountSlot } from "@/components/site/customer-account-slot"
 import { Button } from "@/components/ui/button"
@@ -38,6 +38,11 @@ function CustomerUserButton({
           label="Live-Status"
           labelIcon={<ShieldCheckIcon className="size-4" />}
           href="/status"
+        />
+        <UserButton.Link
+          label="Digitales Postfach"
+          labelIcon={<MailIcon className="size-4" />}
+          href="/postfach"
         />
         <UserButton.Link
           label="Neuen Antrag starten"

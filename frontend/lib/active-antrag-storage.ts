@@ -1,6 +1,7 @@
 import {
   ACTIVE_ANTRAG_META_STORAGE_KEY,
   ACTIVE_INSTANCE_STORAGE_KEY,
+  POSTFACH_COUNT_STORAGE_KEY,
   RECENT_INSTANCES_STORAGE_KEY,
 } from "@/lib/backend-slots"
 
@@ -111,6 +112,29 @@ export function readRecentInstanceKeys(): number[] {
   }
 }
 
+export function savePostfachCount(count: number): void {
+  if (typeof window === "undefined") return
+  try {
+    const normalized = Math.max(0, Math.floor(count))
+    window.localStorage.setItem(POSTFACH_COUNT_STORAGE_KEY, String(normalized))
+    window.dispatchEvent(new Event(ACTIVE_ANTRAEG_EVENT))
+  } catch {
+    // localStorage kann im privaten Modus deaktiviert sein
+  }
+}
+
+export function getPostfachCountSnapshot(): number | null {
+  if (typeof window === "undefined") return null
+  try {
+    const raw = window.localStorage.getItem(POSTFACH_COUNT_STORAGE_KEY)
+    if (raw == null) return null
+    const parsed = Number.parseInt(raw, 10)
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : null
+  } catch {
+    return null
+  }
+}
+
 export function subscribeActiveAntrag(listener: () => void): () => void {
   if (typeof window === "undefined") return () => {}
   const onStorage = (event: StorageEvent) => {
@@ -118,6 +142,7 @@ export function subscribeActiveAntrag(listener: () => void): () => void {
       event.key === ACTIVE_INSTANCE_STORAGE_KEY ||
       event.key === ACTIVE_ANTRAG_META_STORAGE_KEY ||
       event.key === RECENT_INSTANCES_STORAGE_KEY ||
+      event.key === POSTFACH_COUNT_STORAGE_KEY ||
       event.key === null
     ) {
       listener()
