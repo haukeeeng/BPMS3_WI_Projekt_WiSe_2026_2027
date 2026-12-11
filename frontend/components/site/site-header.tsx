@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Suspense, useState } from "react"
-import { MenuIcon } from "lucide-react"
+import { MailIcon, MenuIcon } from "lucide-react"
 
 import { Logo } from "@/components/brand/logo"
 import { CustomerAuthControls } from "@/components/site/customer-auth-controls"
@@ -16,7 +16,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
-import { NAV_ITEMS, isActivePath as isActive } from "@/lib/nav"
+import { NAV_ITEMS, isActivePath } from "@/lib/nav"
 import { cn } from "@/lib/utils"
 
 export function SiteHeader() {
@@ -24,124 +24,175 @@ export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false)
 
   return (
-    <header className="sticky top-0 z-40 bg-navy text-white">
+    <header className="sticky top-0 z-40 bg-paper/95 text-ink backdrop-blur-sm">
       <a
         href="#inhalt"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-ink"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:border focus:border-line-strong focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-ink"
       >
         Zum Inhalt springen
       </a>
-      <div className="wrap flex h-16 items-center gap-6">
-        <Link
-          href="/"
-          className="rounded-md outline-none focus-visible:ring-3 focus-visible:ring-emerald-bright/50"
-          aria-label="Secure4You AG, Startseite"
-        >
-          <Logo />
-        </Link>
 
-        <nav aria-label="Hauptnavigation" className="hidden h-full md:block">
-          <ul className="flex h-full items-stretch gap-1">
-            {NAV_ITEMS.map((item) => {
-              const active = isActive(pathname, item.href)
-              return (
-                <li key={item.href} className="flex">
-                  <Link
-                    href={item.href}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "relative flex items-center px-3 text-sm font-medium transition-colors duration-150 outline-none",
-                      "after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-emerald-bright after:transition-transform after:duration-200 after:ease-out-strong",
-                      "focus-visible:after:scale-x-100 focus-visible:text-white",
-                      active
-                        ? "text-white after:scale-x-100"
-                        : "text-slate-on-navy after:scale-x-0 hover:text-white"
-                    )}
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        </nav>
-
-        <div className="ml-auto flex items-center gap-2">
-          <Suspense
-            fallback={
-              <div
-                className="h-8 w-28 rounded-full bg-navy-raised/70"
-                aria-hidden="true"
-              />
-            }
+      <div className="border-b border-line">
+        <div className="wrap grid h-16 grid-cols-[auto_1fr_auto] items-center gap-4">
+          <Link
+            href="/"
+            aria-label="Secure4You AG, Startseite"
+            className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <CustomerAuthControls surface="header" />
-          </Suspense>
+            <Logo tone="dark" />
+          </Link>
 
-          <ThemeToggle surface="header" />
+          <nav
+            aria-label="Hauptnavigation"
+            className="hidden h-full justify-center md:flex"
+          >
+            <ul className="flex h-full items-stretch gap-1">
+              {NAV_ITEMS.map((item) => {
+                const active = isActivePath(pathname, item.href)
+                return (
+                  <li key={item.href} className="flex">
+                    <Link
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "relative flex items-center px-4 text-sm transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        "after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-emerald after:transition-transform after:duration-200 after:ease-out-strong",
+                        active
+                          ? "font-semibold text-ink after:scale-x-100"
+                          : "font-medium text-slate after:scale-x-0 hover:text-ink"
+                      )}
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </nav>
 
-          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-            <SheetTrigger
-              className="grid size-11 cursor-pointer place-items-center rounded-full border border-white/20 text-white transition-[background-color,transform] duration-150 ease-out-strong outline-none hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-emerald-bright/50 active:scale-[0.97] md:hidden"
-              aria-label={menuOpen ? "Menü schließen" : "Menü öffnen"}
-              aria-expanded={menuOpen}
+          <div className="col-start-3 flex items-center justify-end gap-2">
+            <button
+              type="button"
+              aria-disabled="true"
+              aria-label="Postfach (bald verfügbar)"
+              title="Postfach (bald verfügbar)"
+              onClick={(event) => event.preventDefault()}
+              className="relative hidden size-11 cursor-not-allowed place-items-center rounded-full border border-line-strong bg-surface text-slate transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:inline-grid lg:size-10"
             >
-              <MenuIcon className="size-5" />
-            </SheetTrigger>
-            <SheetContent side="right" className="w-full max-w-none gap-0 bg-paper sm:max-w-sm">
-              <SheetHeader className="h-16 justify-center border-b border-line px-5">
-                <SheetTitle className="sr-only">Navigation</SheetTitle>
-                <SheetDescription className="sr-only">
-                  Bereiche des Secure4You-Portals
-                </SheetDescription>
-                <Logo tone="dark" />
-              </SheetHeader>
-              <nav aria-label="Mobile Navigation" className="px-3 py-4">
-                <ul className="flex flex-col">
-                  {NAV_ITEMS.map((item) => {
-                    const active = isActive(pathname, item.href)
-                    return (
-                      <li key={item.href}>
-                        <Link
-                          href={item.href}
-                          onClick={() => setMenuOpen(false)}
-                          aria-current={active ? "page" : undefined}
-                          className={cn(
-                            "flex h-14 items-center justify-between rounded-lg px-3 font-display text-2xl transition-colors",
-                            active
-                              ? "text-ink"
-                              : "text-slate hover:bg-tint hover:text-ink"
-                          )}
-                        >
-                          {item.label}
-                          {active && (
-                            <span className="size-2 rounded-full bg-emerald" aria-hidden />
-                          )}
-                        </Link>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </nav>
-              <div className="mt-auto border-t border-line p-4">
-                <Suspense
-                  fallback={
-                    <div
-                      className="h-11 w-full rounded-full bg-tint"
-                      aria-hidden="true"
-                    />
-                  }
-                >
-                  <CustomerAuthControls
-                    surface="sheet"
-                    onAction={() => setMenuOpen(false)}
+              <MailIcon className="size-4" aria-hidden="true" />
+              <span className="pointer-events-none absolute -top-1 -right-1 rounded-full border border-line-strong bg-paper px-1.5 py-0.5 text-[0.625rem] leading-none font-semibold text-slate">
+                Bald
+              </span>
+            </button>
+
+            <ThemeToggle surface="bar" />
+
+            <div className="hidden md:block">
+              <Suspense
+                fallback={
+                  <div
+                    className="h-8 w-28 animate-pulse rounded-full bg-tint"
+                    aria-hidden="true"
                   />
-                </Suspense>
-              </div>
-            </SheetContent>
-          </Sheet>
+                }
+              >
+                <CustomerAuthControls surface="bar" />
+              </Suspense>
+            </div>
+
+            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+              <SheetTrigger
+                className="grid size-11 cursor-pointer place-items-center rounded-full border border-line-strong bg-surface text-ink transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+                aria-label={menuOpen ? "Menü schließen" : "Menü öffnen"}
+                aria-expanded={menuOpen}
+              >
+                <MenuIcon className="size-5" aria-hidden="true" />
+              </SheetTrigger>
+              <SheetContent
+                side="right"
+                className="w-full max-w-none gap-0 bg-paper sm:max-w-sm"
+              >
+                <div
+                  className="brand-bar h-[3px] w-full shrink-0"
+                  aria-hidden="true"
+                />
+                <SheetHeader className="h-16 justify-center border-b border-line px-5">
+                  <SheetTitle className="sr-only">Navigation</SheetTitle>
+                  <SheetDescription className="sr-only">
+                    Bereiche des Secure4You-Kundenportals
+                  </SheetDescription>
+                  <Logo tone="dark" />
+                </SheetHeader>
+
+                <nav aria-label="Mobile Navigation" className="px-3 py-4">
+                  <ul className="flex flex-col gap-1">
+                    {NAV_ITEMS.map((item) => {
+                      const active = isActivePath(pathname, item.href)
+                      return (
+                        <li key={item.href}>
+                          <Link
+                            href={item.href}
+                            onClick={() => setMenuOpen(false)}
+                            aria-current={active ? "page" : undefined}
+                            className={cn(
+                              "flex min-h-12 items-center justify-between rounded-lg px-3 text-base font-medium transition-colors",
+                              active
+                                ? "bg-emerald-tint/65 font-semibold text-ink dark:bg-emerald-tint dark:text-emerald-tint-fg"
+                                : "text-slate hover:bg-tint hover:text-ink"
+                            )}
+                          >
+                            <span>{item.label}</span>
+                            {active && (
+                              <span
+                                className="size-2 rounded-full bg-emerald"
+                                aria-hidden="true"
+                              />
+                            )}
+                          </Link>
+                        </li>
+                      )
+                    })}
+
+                    <li>
+                      <button
+                        type="button"
+                        aria-disabled="true"
+                        onClick={(event) => event.preventDefault()}
+                        className="flex min-h-12 w-full cursor-not-allowed items-center justify-between rounded-lg px-3 text-left text-base font-medium text-slate opacity-85"
+                      >
+                        <span className="inline-flex items-center gap-2.5">
+                          <MailIcon className="size-4" aria-hidden="true" />
+                          <span>Postfach</span>
+                        </span>
+                        <span className="rounded-full border border-line-strong bg-surface px-2 py-0.5 text-xs font-medium text-slate">
+                          Bald verfügbar
+                        </span>
+                      </button>
+                    </li>
+                  </ul>
+                </nav>
+
+                <div className="mt-auto border-t border-line p-4">
+                  <Suspense
+                    fallback={
+                      <div
+                        className="h-11 w-full animate-pulse rounded-full bg-tint"
+                        aria-hidden="true"
+                      />
+                    }
+                  >
+                    <CustomerAuthControls
+                      surface="sheet"
+                      onAction={() => setMenuOpen(false)}
+                    />
+                  </Suspense>
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
         </div>
       </div>
+
       <div className="brand-bar h-[3px] w-full" aria-hidden="true" />
     </header>
   )

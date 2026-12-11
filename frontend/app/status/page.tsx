@@ -23,9 +23,12 @@ import {
 
 import { Button } from "@/components/ui/button"
 import {
-  BACKEND_SLOTS,
-  RECENT_INSTANCES_STORAGE_KEY,
-} from "@/lib/backend-slots"
+  getActiveInstanceKeySnapshot,
+  readActiveAntragMeta,
+  readRecentInstanceKeys,
+  subscribeActiveAntrag,
+} from "@/lib/active-antrag-storage"
+import { BACKEND_SLOTS } from "@/lib/backend-slots"
 import { isClerkConfigured } from "@/lib/clerk-config"
 import { cn } from "@/lib/utils"
 
@@ -135,32 +138,6 @@ function getStatusPresentation(status: string): StatusPresentation {
   }
 }
 
-function subscribeRecentStorage(listener: () => void) {
-  if (typeof window === "undefined") return () => {}
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === RECENT_INSTANCES_STORAGE_KEY || event.key === null) {
-      listener()
-    }
-  }
-  window.addEventListener("storage", onStorage)
-  return () => window.removeEventListener("storage", onStorage)
-}
-
-function getLatestStoredInstanceKey(): string | null {
-  if (typeof window === "undefined") return null
-  try {
-    const raw = window.localStorage.getItem(RECENT_INSTANCES_STORAGE_KEY)
-    const parsed = raw ? (JSON.parse(raw) as unknown) : []
-    if (!Array.isArray(parsed)) return null
-    const first = parsed.find(
-      (entry): entry is number => typeof entry === "number" && entry > 0
-    )
-    return first ? String(first) : null
-  } catch {
-    return null
-  }
-}
-
 function isPollingStatus(status: string | undefined): boolean {
   return !status || status === "EINGEGANGEN" || status === "IN_PRUEFUNG"
 }
@@ -194,12 +171,13 @@ function StatusPageInner() {
   const urlInstanceKey = /^\d+$/.test(rawInstanceKey) ? rawInstanceKey : null
 
   const storedInstanceKey = useSyncExternalStore(
-    subscribeRecentStorage,
-    getLatestStoredInstanceKey,
+    subscribeActiveAntrag,
+    getActiveInstanceKeySnapshot,
     () => null
   )
 
   const [clerkEmail, setClerkEmail] = useState<string | null>(null)
+  const [staleStoredKey, setStaleStoredKey] = useState<string | null>(null)
   const [liveStatus, setLiveStatus] = useState<LiveStatusData | null>(null)
   const [latestContract, setLatestContract] = useState<VertragListItem | null>(
     null
@@ -215,9 +193,14 @@ function StatusPageInner() {
     setClerkEmail(email)
   }, [])
 
+  const usableStoredKey =
+    storedInstanceKey && storedInstanceKey !== staleStoredKey
+      ? storedInstanceKey
+      : null
+
   const targetInstanceKey =
     urlInstanceKey ??
-    storedInstanceKey ??
+    usableStoredKey ??
     (latestContract?.processInstanceKey
       ? String(latestContract.processInstanceKey)
       : null)
@@ -225,15 +208,31 @@ function StatusPageInner() {
   const loadLatestContract =
     useCallback(async (): Promise<VertragListItem | null> => {
       try {
-        const params = new URLSearchParams()
         if (clerkEmail) {
+          const params = new URLSearchParams()
           params.set("email", clerkEmail)
+          const recentKeys = readRecentInstanceKeys()
+          if (recentKeys.length > 0) {
+            params.set("keys", recentKeys.join(","))
+          }
+          const filteredRes = await fetch(
+            `${BACKEND_SLOTS.baseUrl}${BACKEND_SLOTS.contractsPath}?${params.toString()}`,
+            { cache: "no-store" }
+          )
+          if (filteredRes.ok) {
+            const filteredList = (await filteredRes.json()) as VertragListItem[]
+            if (Array.isArray(filteredList) && filteredList.length > 0) {
+              return filteredList[0]
+            }
+          }
         }
-        const query = params.toString()
-        const url = `${BACKEND_SLOTS.baseUrl}${BACKEND_SLOTS.contractsPath}${query ? `?${query}` : ""}`
-        const response = await fetch(url, { cache: "no-store" })
-        if (!response.ok) return null
-        const data = (await response.json()) as VertragListItem[]
+
+        const fallbackRes = await fetch(
+          `${BACKEND_SLOTS.baseUrl}${BACKEND_SLOTS.contractsPath}`,
+          { cache: "no-store" }
+        )
+        if (!fallbackRes.ok) return null
+        const data = (await fallbackRes.json()) as VertragListItem[]
         return Array.isArray(data) && data.length > 0 ? data[0] : null
       } catch {
         return null
@@ -245,7 +244,7 @@ function StatusPageInner() {
       key: string
     ): Promise<
       | { ok: true; data: LiveStatusData }
-      | { ok: false; message: string }
+      | { ok: false; statusCode: number; message: string }
     > => {
       try {
         const response = await fetch(
@@ -260,12 +259,13 @@ function StatusPageInner() {
               : typeof payload?.message === "string"
                 ? payload.message
                 : `Vorgang ${key} konnte nicht geladen werden.`
-          return { ok: false, message: msg }
+          return { ok: false, statusCode: response.status, message: msg }
         }
         return { ok: true, data: payload as unknown as LiveStatusData }
       } catch {
         return {
           ok: false,
+          statusCode: 0,
           message: "Der Statusdienst ist derzeit nicht erreichbar.",
         }
       }
@@ -278,24 +278,27 @@ function StatusPageInner() {
       key: string,
       res:
         | { ok: true; data: LiveStatusData }
-        | { ok: false; message: string },
+        | { ok: false; statusCode: number; message: string },
       cancelled: () => boolean
     ) => {
       if (cancelled()) return
       setIsLoadingStatus(false)
       if (!res.ok) {
+        if (!urlInstanceKey && key === storedInstanceKey && res.statusCode === 404) {
+          setStaleStoredKey(key)
+          return
+        }
         setStatusError({ key, message: res.message })
         return
       }
       setStatusError(null)
       setLiveStatus(res.data)
     },
-    []
+    [urlInstanceKey, storedInstanceKey]
   )
 
-  // Nur wenn weder URL noch localStorage eine Vorgangsnummer liefern, einmalig den neuesten Vertrag laden.
   useEffect(() => {
-    if (urlInstanceKey || storedInstanceKey) return
+    if (urlInstanceKey || usableStoredKey) return
     let ignore = false
     void loadLatestContract().then((item) => {
       if (ignore) return
@@ -305,7 +308,7 @@ function StatusPageInner() {
     return () => {
       ignore = true
     }
-  }, [urlInstanceKey, storedInstanceKey, loadLatestContract])
+  }, [urlInstanceKey, usableStoredKey, loadLatestContract])
 
   useEffect(() => {
     if (!targetInstanceKey) return
@@ -320,7 +323,7 @@ function StatusPageInner() {
 
   const currentLiveStatus =
     targetInstanceKey &&
-    liveStatus?.processInstanceKey === Number(targetInstanceKey)
+    String(liveStatus?.processInstanceKey) === targetInstanceKey
       ? liveStatus
       : null
   const currentStatusError =
@@ -354,29 +357,48 @@ function StatusPageInner() {
     }
   }, [targetInstanceKey, shouldPoll, loadLiveStatus, applyLiveStatusResult])
 
+  const storedMeta = readActiveAntragMeta(targetInstanceKey)
+
   const activeDetail: LiveStatusData | null =
     currentLiveStatus ??
-    (!targetInstanceKey && latestContract
+    (storedMeta && !currentStatusError
       ? {
-          processInstanceKey: latestContract.processInstanceKey ?? 0,
-          processState:
-            latestContract.vertragsstatus === "IN_PRUEFUNG"
-              ? "ACTIVE"
-              : "COMPLETED",
-          vertragsId: latestContract.vertragsId,
-          vertragsstatus: latestContract.vertragsstatus,
-          kundennummer: latestContract.kundennummer,
-          vorname: latestContract.vorname,
-          nachname: latestContract.nachname,
-          email: latestContract.email,
-          sparteName: latestContract.sparteName,
-          tarifName: latestContract.tarifName,
-          tarifvariante: latestContract.tarifvariante,
-          grundpraemieMonatlich: latestContract.grundpraemieMonatlich,
-          deckungssumme: latestContract.deckungssumme,
-          zahlungsweise: latestContract.zahlungsweise,
+          processInstanceKey: storedMeta.processInstanceKey,
+          processState: "ACTIVE",
+          vertragsId: null,
+          vertragsstatus: "EINGEGANGEN",
+          kundennummer: null,
+          vorname: storedMeta.vorname,
+          nachname: storedMeta.nachname,
+          email: storedMeta.email,
+          sparteName: "Gesundheit",
+          tarifName: storedMeta.tarifName,
+          tarifvariante: storedMeta.tarifvariante,
+          grundpraemieMonatlich: storedMeta.grundpraemieMonatlich,
+          deckungssumme: storedMeta.deckungssumme,
+          zahlungsweise: storedMeta.zahlungsweise,
         }
-      : null)
+      : !targetInstanceKey && latestContract
+        ? {
+            processInstanceKey: latestContract.processInstanceKey ?? 0,
+            processState:
+              latestContract.vertragsstatus === "IN_PRUEFUNG"
+                ? "ACTIVE"
+                : "COMPLETED",
+            vertragsId: latestContract.vertragsId,
+            vertragsstatus: latestContract.vertragsstatus,
+            kundennummer: latestContract.kundennummer,
+            vorname: latestContract.vorname,
+            nachname: latestContract.nachname,
+            email: latestContract.email,
+            sparteName: latestContract.sparteName,
+            tarifName: latestContract.tarifName,
+            tarifvariante: latestContract.tarifvariante,
+            grundpraemieMonatlich: latestContract.grundpraemieMonatlich,
+            deckungssumme: latestContract.deckungssumme,
+            zahlungsweise: latestContract.zahlungsweise,
+          }
+        : null)
 
   const currentStatus = activeDetail?.vertragsstatus ?? "EINGEGANGEN"
   const presentation = getStatusPresentation(currentStatus)

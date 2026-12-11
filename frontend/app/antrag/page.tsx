@@ -21,17 +21,42 @@ import {
   focusControl,
   type ErrorSummaryItem,
 } from "@/components/ui/form-field"
-import {
-  BACKEND_SLOTS,
-  DEMO_CUSTOMER,
-  RECENT_INSTANCES_STORAGE_KEY,
-} from "@/lib/backend-slots"
+import { saveActiveAntrag } from "@/lib/active-antrag-storage"
+import { BACKEND_SLOTS, DEMO_CUSTOMER } from "@/lib/backend-slots"
 import { cn } from "@/lib/utils"
 
 type TarifName = "Zahnzusatz" | "Pflegezusatz"
 type TarifVariante = "Basis" | "Komfort" | "Premium"
 type Zahlungsweise = "MONATLICH" | "VIERTELJAEHRLICH" | "JAEHRLICH"
 type AntragStep = "eingaben" | "pruefen" | "bestaetigung"
+type ReviewSectionId = "tarif" | "person" | "gesundheit"
+
+interface TarifDraft {
+  tarifName: TarifName
+  tarifvariante: TarifVariante
+  zahlungsweise: Zahlungsweise
+}
+
+interface PersonDraft {
+  vorname: string
+  nachname: string
+  geburtsdatum: string
+  email: string
+  strasse: string
+  hausnummer: string
+  plz: string
+  ort: string
+  berufsgruppe: string
+  iban: string
+}
+
+interface GesundheitDraft {
+  koerpergroesseCm: string
+  gewichtKg: string
+  raucher: boolean
+  vorerkrankungen: boolean
+  vorerkrankungenDetails: string
+}
 
 type FieldKey =
   | "vorname"
@@ -134,26 +159,6 @@ const FIELD_ORDER: FieldKey[] = [
 
 function parseInitialTarif(raw: string | null): TarifName {
   return raw?.toLowerCase() === "pflegezusatz" ? "Pflegezusatz" : "Zahnzusatz"
-}
-
-function rememberRecentInstance(instanceKey: number) {
-  try {
-    const raw = window.localStorage.getItem(RECENT_INSTANCES_STORAGE_KEY)
-    const parsed = raw ? (JSON.parse(raw) as unknown) : []
-    const existing = Array.isArray(parsed)
-      ? parsed.filter((entry): entry is number => typeof entry === "number")
-      : []
-    const next = [instanceKey, ...existing.filter((k) => k !== instanceKey)].slice(
-      0,
-      20
-    )
-    window.localStorage.setItem(
-      RECENT_INSTANCES_STORAGE_KEY,
-      JSON.stringify(next)
-    )
-  } catch {
-    // localStorage kann im privaten Modus deaktiviert sein
-  }
 }
 
 function formatBirthDateDE(isoDate: string): string {
@@ -315,6 +320,37 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
   const [declarationError, setDeclarationError] = useState<string | null>(null)
   const [reviewFocusSignal, setReviewFocusSignal] = useState<number>(0)
 
+  const [editingSection, setEditingSection] = useState<ReviewSectionId | null>(
+    null
+  )
+  const [tarifDraft, setTarifDraft] = useState<TarifDraft>({
+    tarifName: initialTarif,
+    tarifvariante: "Komfort",
+    zahlungsweise: "MONATLICH",
+  })
+  const [personDraft, setPersonDraft] = useState<PersonDraft>({
+    vorname: DEMO_CUSTOMER.firstName,
+    nachname: DEMO_CUSTOMER.lastName,
+    geburtsdatum: DEMO_CUSTOMER.birthDate,
+    email: DEMO_CUSTOMER.email,
+    strasse: DEMO_CUSTOMER.street,
+    hausnummer: DEMO_CUSTOMER.houseNumber,
+    plz: DEMO_CUSTOMER.postalCode,
+    ort: DEMO_CUSTOMER.city,
+    berufsgruppe: DEMO_CUSTOMER.berufsgruppe,
+    iban: DEMO_CUSTOMER.iban,
+  })
+  const [gesundheitDraft, setGesundheitDraft] = useState<GesundheitDraft>({
+    koerpergroesseCm: DEMO_CUSTOMER.heightCm,
+    gewichtKg: DEMO_CUSTOMER.weightKg,
+    raucher: false,
+    vorerkrankungen: false,
+    vorerkrankungenDetails: "",
+  })
+  const [inlineErrors, setInlineErrors] = useState<
+    Partial<Record<FieldKey, string>>
+  >({})
+
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [submittedInstanceKey, setSubmittedInstanceKey] = useState<
@@ -441,6 +477,8 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
 
   function startNewApplication() {
     setStep("eingaben")
+    setEditingSection(null)
+    setInlineErrors({})
     setSubmittedInstanceKey(null)
     setDeclarationAccepted(false)
     setDeclarationError(null)
@@ -467,28 +505,177 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
       return
     }
 
+    setEditingSection(null)
+    setInlineErrors({})
     setSubmitError(null)
     setDeclarationError(null)
     setStep("pruefen")
     window.scrollTo({ top: 0, behavior: "smooth" })
   }
 
-  function jumpToField(targetId?: string) {
+  function jumpToFormStep() {
+    setEditingSection(null)
+    setInlineErrors({})
     setStep("eingaben")
     setSubmitError(null)
-    if (targetId) {
-      window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => {
-          focusControl(targetId)
-        })
+    window.scrollTo({ top: 0, behavior: "smooth" })
+  }
+
+  function openInlineEdit(section: ReviewSectionId, focusFieldId?: string) {
+    if (section === "tarif") {
+      setTarifDraft({ tarifName, tarifvariante, zahlungsweise })
+    } else if (section === "person") {
+      setPersonDraft({
+        vorname,
+        nachname,
+        geburtsdatum,
+        email,
+        strasse,
+        hausnummer,
+        plz,
+        ort,
+        berufsgruppe,
+        iban,
       })
     } else {
-      window.scrollTo({ top: 0, behavior: "smooth" })
+      setGesundheitDraft({
+        koerpergroesseCm,
+        gewichtKg,
+        raucher,
+        vorerkrankungen,
+        vorerkrankungenDetails,
+      })
     }
+    setInlineErrors({})
+    setSubmitError(null)
+    setEditingSection(section)
+    if (focusFieldId) {
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          focusControl(`edit-${focusFieldId}`)
+        })
+      })
+    }
+  }
+
+  function cancelInlineEdit() {
+    setEditingSection(null)
+    setInlineErrors({})
+  }
+
+  function handleInlineFieldChange(
+    key: FieldKey,
+    nextValue: string,
+    updater: (value: string) => void
+  ) {
+    updater(nextValue)
+    if (inlineErrors[key]) {
+      const nextErr = validateFieldValue(key, nextValue)
+      if (!nextErr) {
+        setInlineErrors((prev) => {
+          const copy = { ...prev }
+          delete copy[key]
+          return copy
+        })
+      }
+    }
+  }
+
+  function handleInlineFixedFormatBlur(
+    key: "email" | "plz" | "iban",
+    value: string
+  ) {
+    if (!value.trim()) return
+    const nextErr = validateFieldValue(key, value)
+    setInlineErrors((prev) => {
+      if (!nextErr) {
+        if (!prev[key]) return prev
+        const copy = { ...prev }
+        delete copy[key]
+        return copy
+      }
+      return { ...prev, [key]: nextErr }
+    })
+  }
+
+  function applyInlineEdit(section: ReviewSectionId) {
+    if (section === "tarif") {
+      setTarifName(tarifDraft.tarifName)
+      setTarifvariante(tarifDraft.tarifvariante)
+      setZahlungsweise(tarifDraft.zahlungsweise)
+      setEditingSection(null)
+      setInlineErrors({})
+      return
+    }
+
+    if (section === "person") {
+      const keys: (keyof PersonDraft & FieldKey)[] = [
+        "vorname",
+        "nachname",
+        "geburtsdatum",
+        "email",
+        "plz",
+        "iban",
+      ]
+      const nextErrors: Partial<Record<FieldKey, string>> = {}
+      for (const key of keys) {
+        const err = validateFieldValue(key, personDraft[key])
+        if (err) nextErrors[key] = err
+      }
+      setInlineErrors(nextErrors)
+      if (Object.keys(nextErrors).length > 0) {
+        const firstInvalid = keys.find((k) => Boolean(nextErrors[k]))
+        if (firstInvalid) focusControl(`edit-${firstInvalid}`)
+        return
+      }
+      setVorname(personDraft.vorname)
+      setNachname(personDraft.nachname)
+      setGeburtsdatum(personDraft.geburtsdatum)
+      setEmail(personDraft.email)
+      setStrasse(personDraft.strasse)
+      setHausnummer(personDraft.hausnummer)
+      setPlz(personDraft.plz)
+      setOrt(personDraft.ort)
+      setBerufsgruppe(personDraft.berufsgruppe)
+      setIban(personDraft.iban)
+      setEditingSection(null)
+      setInlineErrors({})
+      return
+    }
+
+    const healthKeys: (keyof GesundheitDraft & FieldKey)[] = [
+      "koerpergroesseCm",
+      "gewichtKg",
+    ]
+    const nextErrors: Partial<Record<FieldKey, string>> = {}
+    for (const key of healthKeys) {
+      const err = validateFieldValue(key, gesundheitDraft[key])
+      if (err) nextErrors[key] = err
+    }
+    setInlineErrors(nextErrors)
+    if (Object.keys(nextErrors).length > 0) {
+      const firstInvalid = healthKeys.find((k) => Boolean(nextErrors[k]))
+      if (firstInvalid) focusControl(`edit-${firstInvalid}`)
+      return
+    }
+    setKoerpergroesseCm(gesundheitDraft.koerpergroesseCm)
+    setGewichtKg(gesundheitDraft.gewichtKg)
+    setRaucher(gesundheitDraft.raucher)
+    setVorerkrankungen(gesundheitDraft.vorerkrankungen)
+    setVorerkrankungenDetails(gesundheitDraft.vorerkrankungenDetails)
+    setEditingSection(null)
+    setInlineErrors({})
   }
 
   async function handleFinalSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+
+    if (editingSection !== null) {
+      setSubmitError(
+        "Bitte übernehmen oder verwerfen Sie zuerst Ihre offenen Änderungen."
+      )
+      return
+    }
 
     if (!declarationAccepted) {
       setDeclarationError(
@@ -584,7 +771,18 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
         return
       }
 
-      rememberRecentInstance(instanceKey)
+      saveActiveAntrag({
+        processInstanceKey: instanceKey,
+        tarifName,
+        tarifvariante,
+        zahlungsweise,
+        grundpraemieMonatlich: selectedOption.monthlyEur,
+        deckungssumme: selectedOption.coverageEur,
+        vorname: cleanVorname,
+        nachname: cleanNachname,
+        email: email.trim() || undefined,
+        createdAt: new Date().toISOString(),
+      })
       toast.success("Antrag übermittelt", {
         description: `Vorgangsnummer ${instanceKey}`,
       })
@@ -816,7 +1014,16 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
 
   if (step === "pruefen") {
     const addressSummary = formatAddress(strasse, hausnummer, plz, ort)
-    const reviewSections = [
+    const reviewSections: {
+      id: ReviewSectionId
+      title: string
+      rows: {
+        id: string
+        label: string
+        value: string
+        targetFieldId?: string
+      }[]
+    }[] = [
       {
         id: "tarif",
         title: "Tarif und Zahlungsweise",
@@ -825,31 +1032,26 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
             id: "tarifName",
             label: "Tarif",
             value: tarifName,
-            targetFieldId: undefined,
           },
           {
             id: "tarifvariante",
             label: "Leistungsstufe",
             value: `${tarifvariante} (${selectedOption.scope})`,
-            targetFieldId: undefined,
           },
           {
             id: "deckungssumme",
             label: "Deckungssumme",
             value: EUR_INTEGER_FORMATTER.format(selectedOption.coverageEur),
-            targetFieldId: undefined,
           },
           {
             id: "zahlungsweise",
             label: "Zahlungsweise",
             value: selectedZahlung.label,
-            targetFieldId: undefined,
           },
           {
             id: "beitrag",
             label: "Beitrag",
             value: `${EUR_FORMATTER.format(intervalEur)} / ${selectedZahlung.unitLabel}`,
-            targetFieldId: undefined,
           },
         ],
       },
@@ -949,7 +1151,7 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
         <div className="mx-auto max-w-3xl">
           <button
             type="button"
-            onClick={() => jumpToField()}
+            onClick={jumpToFormStep}
             className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 text-sm font-medium text-slate transition-colors hover:text-ink"
           >
             <ArrowLeftIcon className="size-4" aria-hidden="true" />
@@ -960,8 +1162,8 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
             Angaben prüfen
           </h1>
           <p className="mt-1.5 text-sm text-slate">
-            Bitte prüfen Sie alle Angaben sorgfältig, bevor Sie Ihren Antrag
-            verbindlich an die Secure4You AG absenden.
+            Bitte prüfen Sie alle Angaben sorgfältig. Über „Ändern“ passen Sie
+            einzelne Bereiche direkt hier an, bevor Sie absenden.
           </p>
 
           <AntragStepper currentStep="pruefen" />
@@ -985,55 +1187,701 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
               </div>
             )}
 
-            {reviewSections.map((section) => (
-              <section
-                key={section.id}
-                aria-labelledby={`review-${section.id}`}
-                className="overflow-hidden rounded-lg border border-line bg-surface shadow-rest"
-              >
-                <div className="flex items-center justify-between border-b border-line px-6 py-4">
-                  <h2
-                    id={`review-${section.id}`}
-                    className="text-base font-semibold text-ink"
-                  >
-                    {section.title}
-                  </h2>
-                </div>
-                <dl className="divide-y divide-line px-6 text-sm">
-                  {section.rows.map((row) => {
-                    const isEmpty = row.value === "Nicht angegeben"
-                    return (
-                      <div
-                        key={row.id}
-                        className="grid items-baseline gap-2 py-3.5 sm:grid-cols-12 sm:gap-4"
+            {reviewSections.map((section) => {
+              const isEditing = editingSection === section.id
+              return (
+                <section
+                  key={section.id}
+                  aria-labelledby={`review-${section.id}`}
+                  className="overflow-hidden rounded-lg border border-line bg-surface shadow-rest"
+                >
+                  <div className="flex items-center justify-between gap-4 border-b border-line px-6 py-4">
+                    <h2
+                      id={`review-${section.id}`}
+                      className="text-base font-semibold text-ink"
+                    >
+                      {section.title}
+                    </h2>
+                    {isEditing ? (
+                      <span className="rounded-full border border-emerald/40 bg-emerald-tint/50 px-2.5 py-0.5 text-xs font-semibold text-ink dark:bg-emerald-tint dark:text-emerald-tint-fg">
+                        In Bearbeitung
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => openInlineEdit(section.id)}
+                        className="cursor-pointer text-xs font-semibold text-emerald underline decoration-1 underline-offset-2 hover:no-underline"
                       >
-                        <dt className="text-xs font-medium text-slate sm:col-span-4">
-                          {row.label}
-                        </dt>
-                        <dd
-                          className={cn(
-                            "sm:col-span-6",
-                            isEmpty ? "text-slate" : "font-medium text-ink"
+                        Ändern
+                        <span className="sr-only"> {section.title}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {isEditing ? (
+                    <div className="bg-paper/60 p-6">
+                      {section.id === "tarif" && (
+                        <div className="space-y-5">
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            {(Object.keys(TARIFE) as TarifName[]).map(
+                              (name) => {
+                                const selected = tarifDraft.tarifName === name
+                                return (
+                                  <button
+                                    key={name}
+                                    type="button"
+                                    aria-pressed={selected}
+                                    onClick={() =>
+                                      setTarifDraft((prev) => ({
+                                        ...prev,
+                                        tarifName: name,
+                                      }))
+                                    }
+                                    className={cn(
+                                      "flex min-h-11 cursor-pointer items-center justify-between rounded-md border px-4 py-3 text-left transition-colors duration-150",
+                                      selected
+                                        ? "border-emerald bg-emerald-tint/55 dark:bg-emerald-tint dark:text-emerald-tint-fg"
+                                        : "border-line bg-surface hover:border-line-strong"
+                                    )}
+                                  >
+                                    <span
+                                      className={cn(
+                                        "text-sm font-semibold",
+                                        selected
+                                          ? "text-ink dark:text-emerald-tint-fg"
+                                          : "text-ink"
+                                      )}
+                                    >
+                                      {name}
+                                    </span>
+                                    <span
+                                      className={cn(
+                                        "font-mono text-xs tabular",
+                                        selected
+                                          ? "text-slate dark:text-emerald-tint-fg/90"
+                                          : "text-slate"
+                                      )}
+                                    >
+                                      ab{" "}
+                                      {EUR_FORMATTER.format(
+                                        TARIFE[name].Basis.monthlyEur
+                                      )}
+                                    </span>
+                                  </button>
+                                )
+                              }
+                            )}
+                          </div>
+
+                          <div>
+                            <p className="text-sm font-medium text-ink">
+                              Leistungsstufe
+                            </p>
+                            <div className="mt-2 grid gap-2.5 sm:grid-cols-3">
+                              {VARIANTEN.map((variante) => {
+                                const option =
+                                  TARIFE[tarifDraft.tarifName][variante]
+                                const active =
+                                  tarifDraft.tarifvariante === variante
+                                return (
+                                  <button
+                                    key={variante}
+                                    type="button"
+                                    aria-pressed={active}
+                                    onClick={() =>
+                                      setTarifDraft((prev) => ({
+                                        ...prev,
+                                        tarifvariante: variante,
+                                      }))
+                                    }
+                                    className={cn(
+                                      "flex min-h-11 cursor-pointer flex-col justify-between rounded-md border p-3.5 text-left transition-colors duration-150",
+                                      active
+                                        ? "border-emerald bg-emerald-tint/55 dark:bg-emerald-tint"
+                                        : "border-line bg-surface hover:border-line-strong"
+                                    )}
+                                  >
+                                    <div className="flex items-baseline justify-between gap-2">
+                                      <span
+                                        className={cn(
+                                          "text-sm font-semibold",
+                                          active
+                                            ? "text-ink dark:text-emerald-tint-fg"
+                                            : "text-ink"
+                                        )}
+                                      >
+                                        {variante}
+                                      </span>
+                                      <span
+                                        className={cn(
+                                          "font-mono text-xs font-semibold tabular",
+                                          active
+                                            ? "text-emerald dark:text-emerald-tint-fg"
+                                            : "text-emerald"
+                                        )}
+                                      >
+                                        {EUR_FORMATTER.format(
+                                          option.monthlyEur
+                                        )}
+                                      </span>
+                                    </div>
+                                    <span
+                                      className={cn(
+                                        "mt-1.5 text-xs leading-snug",
+                                        active
+                                          ? "text-slate dark:text-emerald-tint-fg/90"
+                                          : "text-slate"
+                                      )}
+                                    >
+                                      {option.scope}
+                                    </span>
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          </div>
+
+                          <div>
+                            <p className="text-sm font-medium text-ink">
+                              Zahlungsweise
+                            </p>
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              {ZAHLUNGSWEISEN.map((z) => {
+                                const active =
+                                  tarifDraft.zahlungsweise === z.value
+                                return (
+                                  <button
+                                    key={z.value}
+                                    type="button"
+                                    aria-pressed={active}
+                                    onClick={() =>
+                                      setTarifDraft((prev) => ({
+                                        ...prev,
+                                        zahlungsweise: z.value,
+                                      }))
+                                    }
+                                    className={cn(
+                                      "min-h-11 cursor-pointer rounded-full border px-4 text-xs font-medium transition-colors lg:min-h-9",
+                                      active
+                                        ? "border-emerald bg-primary text-primary-foreground"
+                                        : "border-line-strong bg-surface text-ink hover:bg-tint"
+                                    )}
+                                  >
+                                    {z.label}
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {section.id === "person" && (
+                        <div className="space-y-4">
+                          <div className="grid gap-4 sm:grid-cols-2">
+                            <FormField
+                              id="edit-vorname"
+                              label="Vorname"
+                              required
+                              error={inlineErrors.vorname}
+                            >
+                              {({ id, describedBy, invalid, className }) => (
+                                <input
+                                  id={id}
+                                  type="text"
+                                  autoComplete="given-name"
+                                  required
+                                  aria-required="true"
+                                  aria-invalid={invalid || undefined}
+                                  aria-describedby={describedBy}
+                                  value={personDraft.vorname}
+                                  onChange={(e) =>
+                                    handleInlineFieldChange(
+                                      "vorname",
+                                      e.target.value,
+                                      (val) =>
+                                        setPersonDraft((p) => ({
+                                          ...p,
+                                          vorname: val,
+                                        }))
+                                    )
+                                  }
+                                  className={className}
+                                />
+                              )}
+                            </FormField>
+
+                            <FormField
+                              id="edit-nachname"
+                              label="Nachname"
+                              required
+                              error={inlineErrors.nachname}
+                            >
+                              {({ id, describedBy, invalid, className }) => (
+                                <input
+                                  id={id}
+                                  type="text"
+                                  autoComplete="family-name"
+                                  required
+                                  aria-required="true"
+                                  aria-invalid={invalid || undefined}
+                                  aria-describedby={describedBy}
+                                  value={personDraft.nachname}
+                                  onChange={(e) =>
+                                    handleInlineFieldChange(
+                                      "nachname",
+                                      e.target.value,
+                                      (val) =>
+                                        setPersonDraft((p) => ({
+                                          ...p,
+                                          nachname: val,
+                                        }))
+                                    )
+                                  }
+                                  className={className}
+                                />
+                              )}
+                            </FormField>
+
+                            <FormField
+                              id="edit-geburtsdatum"
+                              label="Geburtsdatum"
+                              required
+                              error={inlineErrors.geburtsdatum}
+                            >
+                              {({ id, describedBy, invalid, className }) => (
+                                <input
+                                  id={id}
+                                  type="date"
+                                  autoComplete="bday"
+                                  required
+                                  aria-required="true"
+                                  aria-invalid={invalid || undefined}
+                                  aria-describedby={describedBy}
+                                  value={personDraft.geburtsdatum}
+                                  onChange={(e) =>
+                                    handleInlineFieldChange(
+                                      "geburtsdatum",
+                                      e.target.value,
+                                      (val) =>
+                                        setPersonDraft((p) => ({
+                                          ...p,
+                                          geburtsdatum: val,
+                                        }))
+                                    )
+                                  }
+                                  className={cn(className, "font-mono tabular")}
+                                />
+                              )}
+                            </FormField>
+
+                            <FormField
+                              id="edit-email"
+                              label="E-Mail-Adresse"
+                              required
+                              error={inlineErrors.email}
+                            >
+                              {({ id, describedBy, invalid, className }) => (
+                                <input
+                                  id={id}
+                                  type="email"
+                                  autoComplete="email"
+                                  required
+                                  aria-required="true"
+                                  aria-invalid={invalid || undefined}
+                                  aria-describedby={describedBy}
+                                  value={personDraft.email}
+                                  onChange={(e) =>
+                                    handleInlineFieldChange(
+                                      "email",
+                                      e.target.value,
+                                      (val) =>
+                                        setPersonDraft((p) => ({
+                                          ...p,
+                                          email: val,
+                                        }))
+                                    )
+                                  }
+                                  onBlur={(e) =>
+                                    handleInlineFixedFormatBlur(
+                                      "email",
+                                      e.currentTarget.value
+                                    )
+                                  }
+                                  className={className}
+                                />
+                              )}
+                            </FormField>
+                          </div>
+
+                          <div className="grid gap-4 sm:grid-cols-12">
+                            <div className="sm:col-span-8">
+                              <FormField id="edit-strasse" label="Straße">
+                                {({ id, describedBy, className }) => (
+                                  <input
+                                    id={id}
+                                    type="text"
+                                    autoComplete="address-line1"
+                                    aria-describedby={describedBy}
+                                    value={personDraft.strasse}
+                                    onChange={(e) =>
+                                      setPersonDraft((p) => ({
+                                        ...p,
+                                        strasse: e.target.value,
+                                      }))
+                                    }
+                                    className={className}
+                                  />
+                                )}
+                              </FormField>
+                            </div>
+                            <div className="sm:col-span-4">
+                              <FormField
+                                id="edit-hausnummer"
+                                label="Hausnummer"
+                              >
+                                {({ id, describedBy, className }) => (
+                                  <input
+                                    id={id}
+                                    type="text"
+                                    aria-describedby={describedBy}
+                                    value={personDraft.hausnummer}
+                                    onChange={(e) =>
+                                      setPersonDraft((p) => ({
+                                        ...p,
+                                        hausnummer: e.target.value,
+                                      }))
+                                    }
+                                    className={className}
+                                  />
+                                )}
+                              </FormField>
+                            </div>
+                            <div className="sm:col-span-4">
+                              <FormField
+                                id="edit-plz"
+                                label="Postleitzahl"
+                                error={inlineErrors.plz}
+                              >
+                                {({ id, describedBy, invalid, className }) => (
+                                  <input
+                                    id={id}
+                                    type="text"
+                                    inputMode="numeric"
+                                    autoComplete="postal-code"
+                                    aria-invalid={invalid || undefined}
+                                    aria-describedby={describedBy}
+                                    value={personDraft.plz}
+                                    onChange={(e) =>
+                                      handleInlineFieldChange(
+                                        "plz",
+                                        e.target.value,
+                                        (val) =>
+                                          setPersonDraft((p) => ({
+                                            ...p,
+                                            plz: val,
+                                          }))
+                                      )
+                                    }
+                                    onBlur={(e) =>
+                                      handleInlineFixedFormatBlur(
+                                        "plz",
+                                        e.currentTarget.value
+                                      )
+                                    }
+                                    className={cn(
+                                      className,
+                                      "font-mono tabular"
+                                    )}
+                                  />
+                                )}
+                              </FormField>
+                            </div>
+                            <div className="sm:col-span-8">
+                              <FormField id="edit-ort" label="Ort">
+                                {({ id, describedBy, className }) => (
+                                  <input
+                                    id={id}
+                                    type="text"
+                                    autoComplete="address-level2"
+                                    aria-describedby={describedBy}
+                                    value={personDraft.ort}
+                                    onChange={(e) =>
+                                      setPersonDraft((p) => ({
+                                        ...p,
+                                        ort: e.target.value,
+                                      }))
+                                    }
+                                    className={className}
+                                  />
+                                )}
+                              </FormField>
+                            </div>
+                          </div>
+
+                          <div className="grid gap-4 sm:grid-cols-2">
+                            <FormField
+                              id="edit-berufsgruppe"
+                              label="Berufsgruppe"
+                            >
+                              {({ id, describedBy, className }) => (
+                                <input
+                                  id={id}
+                                  type="text"
+                                  aria-describedby={describedBy}
+                                  value={personDraft.berufsgruppe}
+                                  onChange={(e) =>
+                                    setPersonDraft((p) => ({
+                                      ...p,
+                                      berufsgruppe: e.target.value,
+                                    }))
+                                  }
+                                  className={className}
+                                />
+                              )}
+                            </FormField>
+                            <FormField
+                              id="edit-iban"
+                              label="IBAN"
+                              error={inlineErrors.iban}
+                            >
+                              {({ id, describedBy, invalid, className }) => (
+                                <input
+                                  id={id}
+                                  type="text"
+                                  aria-invalid={invalid || undefined}
+                                  aria-describedby={describedBy}
+                                  value={personDraft.iban}
+                                  onChange={(e) =>
+                                    handleInlineFieldChange(
+                                      "iban",
+                                      e.target.value,
+                                      (val) =>
+                                        setPersonDraft((p) => ({
+                                          ...p,
+                                          iban: val,
+                                        }))
+                                    )
+                                  }
+                                  onBlur={(e) =>
+                                    handleInlineFixedFormatBlur(
+                                      "iban",
+                                      e.currentTarget.value
+                                    )
+                                  }
+                                  className={cn(className, "font-mono")}
+                                />
+                              )}
+                            </FormField>
+                          </div>
+                        </div>
+                      )}
+
+                      {section.id === "gesundheit" && (
+                        <div className="space-y-4">
+                          <div className="grid gap-4 sm:grid-cols-2">
+                            <FormField
+                              id="edit-koerpergroesseCm"
+                              label="Körpergröße in cm"
+                              required
+                              error={inlineErrors.koerpergroesseCm}
+                            >
+                              {({ id, describedBy, invalid, className }) => (
+                                <input
+                                  id={id}
+                                  type="number"
+                                  inputMode="numeric"
+                                  min={50}
+                                  max={250}
+                                  required
+                                  aria-required="true"
+                                  aria-invalid={invalid || undefined}
+                                  aria-describedby={describedBy}
+                                  value={gesundheitDraft.koerpergroesseCm}
+                                  onChange={(e) =>
+                                    handleInlineFieldChange(
+                                      "koerpergroesseCm",
+                                      e.target.value,
+                                      (val) =>
+                                        setGesundheitDraft((g) => ({
+                                          ...g,
+                                          koerpergroesseCm: val,
+                                        }))
+                                    )
+                                  }
+                                  className={cn(
+                                    className,
+                                    "font-mono tabular"
+                                  )}
+                                />
+                              )}
+                            </FormField>
+
+                            <FormField
+                              id="edit-gewichtKg"
+                              label="Gewicht in kg"
+                              required
+                              error={inlineErrors.gewichtKg}
+                            >
+                              {({ id, describedBy, invalid, className }) => (
+                                <input
+                                  id={id}
+                                  type="number"
+                                  inputMode="decimal"
+                                  min={20}
+                                  max={300}
+                                  step="0.5"
+                                  required
+                                  aria-required="true"
+                                  aria-invalid={invalid || undefined}
+                                  aria-describedby={describedBy}
+                                  value={gesundheitDraft.gewichtKg}
+                                  onChange={(e) =>
+                                    handleInlineFieldChange(
+                                      "gewichtKg",
+                                      e.target.value,
+                                      (val) =>
+                                        setGesundheitDraft((g) => ({
+                                          ...g,
+                                          gewichtKg: val,
+                                        }))
+                                    )
+                                  }
+                                  className={cn(
+                                    className,
+                                    "font-mono tabular"
+                                  )}
+                                />
+                              )}
+                            </FormField>
+                          </div>
+
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            <label
+                              htmlFor="edit-raucher-checkbox"
+                              className="flex min-h-11 cursor-pointer items-center justify-between rounded-md border border-[var(--border-control)] bg-surface px-4 py-2.5 text-sm text-ink"
+                            >
+                              <span>Raucher</span>
+                              <input
+                                id="edit-raucher-checkbox"
+                                type="checkbox"
+                                checked={gesundheitDraft.raucher}
+                                onChange={(e) =>
+                                  setGesundheitDraft((g) => ({
+                                    ...g,
+                                    raucher: e.target.checked,
+                                  }))
+                                }
+                                className="size-4 accent-[var(--accent-primary)]"
+                              />
+                            </label>
+
+                            <label
+                              htmlFor="edit-vorerkrankungen-checkbox"
+                              className="flex min-h-11 cursor-pointer items-center justify-between rounded-md border border-[var(--border-control)] bg-surface px-4 py-2.5 text-sm text-ink"
+                            >
+                              <span>Vorerkrankungen vorhanden</span>
+                              <input
+                                id="edit-vorerkrankungen-checkbox"
+                                type="checkbox"
+                                checked={gesundheitDraft.vorerkrankungen}
+                                onChange={(e) =>
+                                  setGesundheitDraft((g) => ({
+                                    ...g,
+                                    vorerkrankungen: e.target.checked,
+                                  }))
+                                }
+                                className="size-4 accent-[var(--accent-primary)]"
+                              />
+                            </label>
+                          </div>
+
+                          {gesundheitDraft.vorerkrankungen && (
+                            <FormField
+                              id="edit-vorerkrankungenDetails"
+                              label="Details zu Vorerkrankungen"
+                            >
+                              {({ id, describedBy, className }) => (
+                                <textarea
+                                  id={id}
+                                  rows={3}
+                                  aria-describedby={describedBy}
+                                  value={
+                                    gesundheitDraft.vorerkrankungenDetails
+                                  }
+                                  onChange={(e) =>
+                                    setGesundheitDraft((g) => ({
+                                      ...g,
+                                      vorerkrankungenDetails: e.target.value,
+                                    }))
+                                  }
+                                  className={cn(className, "min-h-20")}
+                                />
+                              )}
+                            </FormField>
                           )}
+                        </div>
+                      )}
+
+                      <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+                        <Button
+                          type="button"
+                          variant="default"
+                          size="sm"
+                          onClick={() => applyInlineEdit(section.id)}
                         >
-                          {row.value}
-                        </dd>
-                        <dd className="sm:col-span-2 sm:text-right">
-                          <button
-                            type="button"
-                            onClick={() => jumpToField(row.targetFieldId)}
-                            className="cursor-pointer text-xs font-semibold text-emerald underline decoration-1 underline-offset-2 hover:no-underline"
-                          >
-                            {isEmpty ? "Angeben" : "Ändern"}
-                            <span className="sr-only"> {row.label}</span>
-                          </button>
-                        </dd>
+                          Änderungen übernehmen
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={cancelInlineEdit}
+                        >
+                          Abbrechen
+                        </Button>
                       </div>
-                    )
-                  })}
-                </dl>
-              </section>
-            ))}
+                    </div>
+                  ) : (
+                    <dl className="divide-y divide-line px-6 text-sm">
+                      {section.rows.map((row) => {
+                        const isEmpty = row.value === "Nicht angegeben"
+                        return (
+                          <div
+                            key={row.id}
+                            className="grid items-baseline gap-2 py-3.5 sm:grid-cols-12 sm:gap-4"
+                          >
+                            <dt className="text-xs font-medium text-slate sm:col-span-4">
+                              {row.label}
+                            </dt>
+                            <dd
+                              className={cn(
+                                "sm:col-span-6",
+                                isEmpty ? "text-slate" : "font-medium text-ink"
+                              )}
+                            >
+                              {row.value}
+                            </dd>
+                            <dd className="sm:col-span-2 sm:text-right">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openInlineEdit(section.id, row.targetFieldId)
+                                }
+                                className="cursor-pointer text-xs font-semibold text-emerald underline decoration-1 underline-offset-2 hover:no-underline"
+                              >
+                                {isEmpty ? "Angeben" : "Ändern"}
+                                <span className="sr-only"> {row.label}</span>
+                              </button>
+                            </dd>
+                          </div>
+                        )
+                      })}
+                    </dl>
+                  )}
+                </section>
+              )
+            })}
 
             <fieldset className="rounded-lg border border-line bg-surface p-6 shadow-rest">
               <legend className="px-1 text-sm font-semibold text-ink">
@@ -1099,9 +1947,9 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
                 type="button"
                 variant="outline"
                 size="lg"
-                onClick={() => jumpToField()}
+                onClick={jumpToFormStep}
               >
-                Angaben korrigieren
+                Zum gesamten Formular
               </Button>
             </div>
           </form>

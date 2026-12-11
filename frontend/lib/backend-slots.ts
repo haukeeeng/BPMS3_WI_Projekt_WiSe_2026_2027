@@ -23,6 +23,8 @@ export const DEMO_CUSTOMER = {
 } as const
 
 export const RECENT_INSTANCES_STORAGE_KEY = "s4y-recent-instances"
+export const ACTIVE_INSTANCE_STORAGE_KEY = "s4y_active_instance_key"
+export const ACTIVE_ANTRAG_META_STORAGE_KEY = "s4y_active_antrag_meta"
 
 export const BACKEND_SLOTS = {
   baseUrl:
