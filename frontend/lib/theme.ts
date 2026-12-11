@@ -1,19 +1,8 @@
 export const CBS_THEME_KEY = "cbs-theme"
 
-export type ThemePreference =
-  | "system"
-  | "light"
-  | "dark"
-  | "tanne"
-  | "mitternacht"
-  | "creme"
+export type ThemePreference = "system" | "light" | "dark" | "mitternacht"
 
-export type ResolvedTheme =
-  | "light"
-  | "dark"
-  | "tanne"
-  | "mitternacht"
-  | "creme"
+export type ResolvedTheme = "light" | "dark" | "mitternacht"
 
 export interface ThemeOption {
   value: ThemePreference
@@ -46,25 +35,11 @@ export const THEME_OPTIONS: readonly ThemeOption[] = [
     swatchAccent: "#50C8B4",
   },
   {
-    value: "tanne",
-    label: "Tanne",
-    hint: "Deep Pine Brand",
-    swatchBg: "#041A1C",
-    swatchAccent: "#50C8B4",
-  },
-  {
     value: "mitternacht",
     label: "Mitternacht",
     hint: "Policen-Navy",
     swatchBg: "#060E1C",
     swatchAccent: "#E6FF00",
-  },
-  {
-    value: "creme",
-    label: "Creme",
-    hint: "Editorial-Hell",
-    swatchBg: "#FEFCEB",
-    swatchAccent: "#1E32FA",
   },
 ] as const
 
@@ -85,21 +60,19 @@ export function isThemePreference(
     value === "system" ||
     value === "light" ||
     value === "dark" ||
-    value === "tanne" ||
-    value === "mitternacht" ||
-    value === "creme"
+    value === "mitternacht"
   )
 }
 
 export function isDarkTheme(theme: ResolvedTheme): boolean {
-  return theme === "dark" || theme === "tanne" || theme === "mitternacht"
+  return theme === "dark" || theme === "mitternacht"
 }
 
 /**
  * Inline-Skript fuer <head>: setzt data-theme vor dem ersten Paint,
  * damit im Dunkel- oder System-Modus kein heller Blitz entsteht.
  */
-export const THEME_INIT_SCRIPT = `(function(){try{var k='${CBS_THEME_KEY}';var p=localStorage.getItem(k);var t=(p==='light'||p==='dark'||p==='tanne'||p==='mitternacht'||p==='creme')?p:(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;}catch(e){}})();`
+export const THEME_INIT_SCRIPT = `(function(){try{var k='${CBS_THEME_KEY}';var p=localStorage.getItem(k);var t=(p==='light'||p==='dark'||p==='mitternacht')?p:(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;}catch(e){}})();`
 
 const DARK_MEDIA_QUERY = "(prefers-color-scheme: dark)"
 const snapshotCache = new Map<string, ThemeSnapshot>()

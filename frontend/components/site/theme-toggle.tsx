@@ -15,7 +15,7 @@ import { THEME_OPTIONS, isDarkTheme } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 
 /**
- * Farbschema-Wähler im Header (System, Hell, Dunkel sowie Live-Vorschau für Tanne, Mitternacht und Creme).
+ * Farbschema-Wähler im Header (System, Hell, Dunkel und Mitternacht).
  */
 export function ThemeToggle({
   surface = "bar",
@@ -25,10 +25,7 @@ export function ThemeToggle({
   className?: string
 }) {
   const { preference, resolvedTheme, setPreference } = useThemeState()
-  const isCustomPreview =
-    resolvedTheme === "tanne" ||
-    resolvedTheme === "mitternacht" ||
-    resolvedTheme === "creme"
+  const isCustomPreview = resolvedTheme === "mitternacht"
   const isDark = isDarkTheme(resolvedTheme)
 
   return (

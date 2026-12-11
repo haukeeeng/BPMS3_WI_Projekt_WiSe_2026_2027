@@ -41,20 +41,6 @@ const CLERK_DARK_APPEARANCE = {
   },
 }
 
-const CLERK_TANNE_APPEARANCE = {
-  variables: {
-    colorPrimary: "#50C8B4",
-    colorPrimaryForeground: "#041A1C",
-    colorBackground: "#082529",
-    colorForeground: "#F2FAF9",
-    colorMutedForeground: "#98B9BD",
-    colorInput: "#0D3237",
-    colorInputForeground: "#F2FAF9",
-    colorBorder: "#19494F",
-    borderRadius: "12px",
-  },
-}
-
 const CLERK_MITTERNACHT_APPEARANCE = {
   variables: {
     colorPrimary: "#50C8B4",
@@ -69,29 +55,13 @@ const CLERK_MITTERNACHT_APPEARANCE = {
   },
 }
 
-const CLERK_CREME_APPEARANCE = {
-  variables: {
-    colorPrimary: "#1E32FA",
-    colorPrimaryForeground: "#FFFFFF",
-    colorBackground: "#F5F3EC",
-    colorForeground: "#111111",
-    colorMutedForeground: "#55534E",
-    colorInput: "#FFFDF4",
-    colorInputForeground: "#111111",
-    colorBorder: "#D2D5E8",
-    borderRadius: "12px",
-  },
-}
-
 const CLERK_APPEARANCE_BY_THEME: Record<
   ResolvedTheme,
   typeof CLERK_LIGHT_APPEARANCE
 > = {
   light: CLERK_LIGHT_APPEARANCE,
   dark: CLERK_DARK_APPEARANCE,
-  tanne: CLERK_TANNE_APPEARANCE,
   mitternacht: CLERK_MITTERNACHT_APPEARANCE,
-  creme: CLERK_CREME_APPEARANCE,
 }
 
 export function useThemeState() {

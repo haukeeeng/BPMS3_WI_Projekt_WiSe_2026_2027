@@ -27,6 +27,7 @@ camunda:
     rest-address: http://localhost:8080
   process:
     onboarding-id: BPA-C-Online-Gesundheit
+    rueckgewinnung-id: BPA-C-Rueckgewinnung
 
 # Job Types from Service Tasks
 jobworker:

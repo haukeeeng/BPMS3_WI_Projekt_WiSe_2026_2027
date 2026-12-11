@@ -4,7 +4,7 @@ import { useThemeState } from "@/components/site/theme-provider"
 import { THEME_OPTIONS, isThemePreference } from "@/lib/theme"
 
 /**
- * Dezentes Farbschema-Select im Footer (System, Hell, Dunkel sowie Vorschau-Themes).
+ * Dezentes Farbschema-Select im Footer (System, Hell, Dunkel, Mitternacht).
  */
 export function ThemeSelect() {
   const { preference, setPreference } = useThemeState()

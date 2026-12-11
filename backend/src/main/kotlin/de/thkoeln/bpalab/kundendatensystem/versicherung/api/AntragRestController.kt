@@ -3,6 +3,7 @@ package de.thkoeln.bpalab.kundendatensystem.versicherung.api
 import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Tarif
 import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Versicherungssparte
 import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Vertrag
+import de.thkoeln.bpalab.kundendatensystem.versicherung.model.VertragsStatus
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.TarifRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VersicherungssparteRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VertragRepository
@@ -119,6 +120,21 @@ data class VertragUebersichtItem(
     val zahlungsweise: String? = null
 )
 
+class KuendigungRequest {
+    var kuendigungsgrund: String? = null
+    var aktion: String? = null
+}
+
+data class KuendigungResponse(
+    val processInstanceKey: Long,
+    val processId: String,
+    val vertragId: Long,
+    val aktion: String,
+    val kuendigungsgrund: String,
+    val vertragsstatus: String,
+    val erwarteterStatus: String
+)
+
 private data class PendingAntragSnapshot(
     val vorname: String,
     val nachname: String,
@@ -150,6 +166,8 @@ class AntragRestController(
     private val vertragRepository: VertragRepository,
     @Value("\${camunda.process.onboarding-id:BPA-C-Online-Gesundheit}")
     private val onboardingProcessId: String,
+    @Value("\${camunda.process.rueckgewinnung-id:BPA-C-Rueckgewinnung}")
+    private val rueckgewinnungProcessId: String,
     @Value("\${camunda.client.rest-address:http://localhost:8080}")
     private val camundaRestAddress: String
 ) {
@@ -403,6 +421,77 @@ class AntragRestController(
         }
 
         return gefiltert.map { it.toUebersichtItem() }
+    }
+
+    @PostMapping("/vertraege/{id}/kuendigen")
+    @Transactional(readOnly = true)
+    fun kuendigeVertrag(
+        @PathVariable id: Long,
+        @RequestBody(required = false) request: KuendigungRequest?
+    ): ResponseEntity<Any> {
+        val vertrag = vertragRepository.findById(id).orElse(null)
+            ?: return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                AntragErrorResponse("Kein Vertrag mit der Vertragsnummer $id gefunden.")
+            )
+
+        if (vertrag.status != VertragsStatus.AKTIVIERT) {
+            val aktuellerStatus = vertrag.status?.name ?: "UNBEKANNT"
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(
+                AntragErrorResponse(
+                    "Nur aktive Verträge (AKTIVIERT) können gekündigt werden. Aktueller Status: $aktuellerStatus."
+                )
+            )
+        }
+
+        val aktion = request?.aktion?.trim()?.uppercase()?.ifBlank { null } ?: "KUENDIGEN"
+        if (aktion != "ANGEBOT_ANGENOMMEN" && aktion != "KUENDIGEN") {
+            return ResponseEntity.badRequest().body(
+                AntragErrorResponse(
+                    "Ungültige Aktion '$aktion'. Erwartet wird 'ANGEBOT_ANGENOMMEN' oder 'KUENDIGEN'."
+                )
+            )
+        }
+
+        val kuendigungsgrund = request?.kuendigungsgrund?.trim()?.ifBlank { null } ?: "Nicht angegeben"
+        val kundennummer = vertrag.kundennummer?.kundennummer.orEmpty()
+        val variablen = mapOf<String, Any>(
+            "vertragId" to id,
+            "vertragIdBackup" to id.toString(),
+            "Vertrag" to mapOf("id" to id),
+            "kundennummer" to kundennummer,
+            "kuendigungsgrund" to kuendigungsgrund,
+            "aktion" to aktion
+        )
+
+        return try {
+            val result = camundaClient
+                .newCreateInstanceCommand()
+                .bpmnProcessId(rueckgewinnungProcessId)
+                .latestVersion()
+                .variables(variablen)
+                .send()
+                .join()
+
+            val erwarteterStatus = if (aktion == "ANGEBOT_ANGENOMMEN") "AKTIVIERT" else "DEAKTIVIERT"
+            ResponseEntity.ok(
+                KuendigungResponse(
+                    processInstanceKey = result.processInstanceKey,
+                    processId = rueckgewinnungProcessId,
+                    vertragId = id,
+                    aktion = aktion,
+                    kuendigungsgrund = kuendigungsgrund,
+                    vertragsstatus = vertrag.status?.name ?: "AKTIVIERT",
+                    erwarteterStatus = erwarteterStatus
+                )
+            )
+        } catch (ex: Exception) {
+            logger.error("Fehler beim Starten von {} für Vertrag {}", rueckgewinnungProcessId, id, ex)
+            ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(
+                AntragErrorResponse(
+                    "Camunda 8 konnte den Prozess $rueckgewinnungProcessId nicht starten: ${ex.message ?: "Verbindungsfehler"}"
+                )
+            )
+        }
     }
 
     private fun Vertrag.toUebersichtItem(): VertragUebersichtItem = VertragUebersichtItem(

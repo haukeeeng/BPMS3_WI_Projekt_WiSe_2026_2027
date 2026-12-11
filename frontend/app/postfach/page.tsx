@@ -7,11 +7,13 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react"
 import {
   AlertCircleIcon,
+  ArrowLeftIcon,
   ArrowRightIcon,
   CheckCheckIcon,
   ClockIcon,
@@ -23,6 +25,7 @@ import {
   RefreshCwIcon,
   SearchIcon,
   ShieldCheckIcon,
+  SparklesIcon,
   XCircleIcon,
   XIcon,
 } from "lucide-react"
@@ -32,7 +35,7 @@ import { Logo } from "@/components/brand/logo"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { readRecentInstanceKeys } from "@/lib/active-antrag-storage"
-import { BACKEND_SLOTS, CAMUNDA_SLOTS } from "@/lib/backend-slots"
+import { BACKEND_SLOTS } from "@/lib/backend-slots"
 import { isClerkConfigured } from "@/lib/clerk-config"
 import {
   getReadPostfachIdsRawSnapshot,
@@ -162,7 +165,7 @@ function matchesSearchQuery(contract: VertragItem, rawQuery: string): boolean {
 interface PostfachDocument {
   id: string
   contract: VertragItem
-  category: "Police" | "Mitteilung" | "Bescheid"
+  category: "Police" | "Mitteilung" | "Bescheid" | "Bestätigung"
   title: string
   summary: string
   actionLabel: string
@@ -170,6 +173,54 @@ interface PostfachDocument {
   letterBody: string
   extraHint?: string
 }
+
+type CancelReasonId = "beitrag" | "leistungen" | "anbieter" | "sonstiges"
+type CancelModalStep = "grund" | "angebot"
+
+const CANCEL_REASONS: readonly {
+  id: CancelReasonId
+  label: string
+  description: string
+  offerTitle: string
+  offerBody: string
+  discountPercent?: number
+}[] = [
+  {
+    id: "beitrag",
+    label: "Beitrag zu hoch",
+    description: "Der monatliche Beitrag passt aktuell nicht in mein Budget.",
+    offerTitle: "10 % Treuerabatt für die nächsten 12 Monate",
+    offerBody:
+      "Bleiben Sie bei Secure4You AG – wir gewähren Ihnen sofort 10 % Treuerabatt auf Ihren Monatsbeitrag für volle 12 Monate ohne Leistungsverzicht.",
+    discountPercent: 10,
+  },
+  {
+    id: "leistungen",
+    label: "Leistungen passen nicht",
+    description: "Ich wünsche mir einen anderen Leistungsumfang im Tarif.",
+    offerTitle: "Kostenlose Tarifanpassung ohne Wartezeit",
+    offerBody:
+      "Wechseln Sie flexibel und kostenfrei in eine passendere Leistungsstufe (Basis, Komfort oder Premium), ohne Ihren bestehenden Schutz zu verlieren.",
+  },
+  {
+    id: "anbieter",
+    label: "Wechsel zu anderem Anbieter",
+    description: "Mir liegt ein Vergleichsangebot eines anderen Anbieters vor.",
+    offerTitle: "10 % Treuerabatt & sofortige Beitragsgarantie",
+    offerBody:
+      "Als Dank für Ihr Vertrauen reduzieren wir Ihren Beitrag für die nächsten 12 Monate um 10 % und garantieren den sofortigen Fortbestand Ihres Schutzes.",
+    discountPercent: 10,
+  },
+  {
+    id: "sonstiges",
+    label: "Sonstiges",
+    description: "Persönliche Gründe oder veränderter Versicherungsbedarf.",
+    offerTitle: "Kostenlose Tarifanpassung oder 10 % Treuerabatt",
+    offerBody:
+      "Gerne behalten wir Sie als Kundin bzw. Kunden: Nutzen Sie wahlweise 10 % Treuerabatt für 12 Monate oder eine kostenfreie Tarifanpassung.",
+    discountPercent: 10,
+  },
+]
 
 const EUR_FORMATTER = new Intl.NumberFormat("de-DE", {
   style: "currency",
@@ -288,14 +339,17 @@ function buildDocumentForContract(contract: VertragItem): PostfachDocument {
       }
     case "DEAKTIVIERT":
       return {
-        id: `doc-${contract.vertragsId}-deaktiviert`,
+        id: `doc-${contract.vertragsId}-kuendigungsbestaetigung`,
         contract,
-        category: "Mitteilung",
-        title: "Vertragsinformation",
-        summary: "Dieser Vertrag wird nicht mehr aktiv geführt.",
-        actionLabel: "Dokument ansehen / drucken",
-        letterHeading: `Vertragsinformation zu Vertrag #${contract.vertragsId}`,
-        letterBody: `Der Versicherungsvertrag im Tarif ${tarifTitle} ist deaktiviert und wird nicht mehr aktiv im Bestand geführt.`,
+        category: "Bestätigung",
+        title: "Kündigungsbestätigung (PDF)",
+        summary:
+          "Die Beendigung Ihres Vertrags wurde bestätigt. Die Kündigungsbestätigung steht zum Drucken bereit.",
+        actionLabel: "Kündigungsbestätigung ansehen / drucken",
+        letterHeading: `Kündigungsbestätigung zu Vertrag #${contract.vertragsId}`,
+        letterBody: `hiermit bestätigen wir die Beendigung Ihres Versicherungsvertrags im Tarif ${tarifTitle} bei der Secure4You AG. Der Vertrag wird ab sofort mit dem Status DEAKTIVIERT geführt.`,
+        extraHint:
+          "Hinweis: Es erfolgen keine weiteren Beitragsabbuchungen zu diesem Vertrag. Bei Fragen erreichen Sie unseren Kundenservice jederzeit über Ihr Kundenportal.",
       }
     default:
       return {
@@ -333,6 +387,13 @@ function PostfachPageInner() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<PostfachTab>("vertraege")
   const [selectedDoc, setSelectedDoc] = useState<PostfachDocument | null>(null)
+  const [cancelTarget, setCancelTarget] = useState<VertragItem | null>(null)
+  const [cancelStep, setCancelStep] = useState<CancelModalStep>("grund")
+  const [cancelReason, setCancelReason] = useState<CancelReasonId>("beitrag")
+  const [cancelCustomNote, setCancelCustomNote] = useState("")
+  const [isSubmittingCancel, setIsSubmittingCancel] = useState(false)
+  const [cancelError, setCancelError] = useState<string | null>(null)
+  const refreshTimerRef = useRef<number | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
   const [sparteFilter, setSparteFilter] = useState<SparteFilter>("alle")
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("alle")
@@ -435,6 +496,14 @@ function PostfachPageInner() {
   }, [fetchContracts, applyContractsResult])
 
   useEffect(() => {
+    return () => {
+      if (refreshTimerRef.current !== null) {
+        window.clearTimeout(refreshTimerRef.current)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
     if (!selectedDoc) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -444,6 +513,113 @@ function PostfachPageInner() {
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [selectedDoc])
+
+  useEffect(() => {
+    if (!cancelTarget) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !isSubmittingCancel) {
+        setCancelTarget(null)
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [cancelTarget, isSubmittingCancel])
+
+  const openCancelModal = useCallback((contract: VertragItem) => {
+    markPostfachIdRead(contract.vertragsId)
+    setCancelTarget(contract)
+    setCancelStep("grund")
+    setCancelReason("beitrag")
+    setCancelCustomNote("")
+    setCancelError(null)
+  }, [])
+
+  const submitCancelAction = useCallback(
+    async (aktion: "ANGEBOT_ANGENOMMEN" | "KUENDIGEN") => {
+      if (!cancelTarget) return
+      const reasonMeta =
+        CANCEL_REASONS.find((r) => r.id === cancelReason) ?? CANCEL_REASONS[0]
+      const kuendigungsgrund =
+        cancelReason === "sonstiges" && cancelCustomNote.trim()
+          ? `Sonstiges: ${cancelCustomNote.trim()}`
+          : reasonMeta.label
+
+      setIsSubmittingCancel(true)
+      setCancelError(null)
+
+      try {
+        const res = await fetch(
+          `${BACKEND_SLOTS.baseUrl}${BACKEND_SLOTS.cancelContractPath(cancelTarget.vertragsId)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              kuendigungsgrund,
+              aktion,
+            }),
+          }
+        )
+
+        const rawText = await res.text()
+        let payload: Record<string, unknown> | null = null
+        if (rawText) {
+          try {
+            payload = JSON.parse(rawText) as Record<string, unknown>
+          } catch {
+            payload = null
+          }
+        }
+
+        if (!res.ok) {
+          const message =
+            (typeof payload?.error === "string" && payload.error.trim()) ||
+            (typeof payload?.message === "string" && payload.message.trim()) ||
+            `Die Anfrage konnte nicht verarbeitet werden (HTTP ${res.status}).`
+          setCancelError(message)
+          return
+        }
+
+        const vertragId = cancelTarget.vertragsId
+        setCancelTarget(null)
+
+        if (aktion === "ANGEBOT_ANGENOMMEN") {
+          toast.success("Rückgewinnungsangebot angenommen", {
+            description: `Ihr Vertrag #${vertragId} bleibt aktiv. Vielen Dank für Ihr Vertrauen.`,
+          })
+          return
+        }
+
+        toast.success("Kündigung eingeleitet", {
+          description: `Vertrag #${vertragId} wird deaktiviert. Ihre Kündigungsbestätigung erscheint im Reiter „Dokumente und Nachrichten“.`,
+        })
+
+        const immediate = await fetchContracts()
+        applyContractsResult(immediate, () => false)
+
+        if (refreshTimerRef.current !== null) {
+          window.clearTimeout(refreshTimerRef.current)
+        }
+        refreshTimerRef.current = window.setTimeout(() => {
+          void fetchContracts().then((res) =>
+            applyContractsResult(res, () => false)
+          )
+        }, 1050)
+      } catch {
+        setCancelError(
+          "Der Vertragsdienst ist derzeit nicht erreichbar. Bitte versuchen Sie es gleich erneut."
+        )
+      } finally {
+        setIsSubmittingCancel(false)
+      }
+    },
+    [
+      cancelTarget,
+      cancelReason,
+      cancelCustomNote,
+      fetchContracts,
+      applyContractsResult,
+    ]
+  )
 
   const hasActiveFilters =
     searchQuery.trim().length > 0 ||
@@ -944,14 +1120,7 @@ function PostfachPageInner() {
                                       size="sm"
                                       data-slot="camunda-cancel-retention"
                                       className="text-slate hover:border-[var(--status-danger)]/50 hover:text-[var(--risk-red)]"
-                                      onClick={() =>
-                                        toast.info(
-                                          "Kündigung / Widerruf vorbereitet",
-                                          {
-                                            description: `Der Kündigungs- und Rückgewinnungsprozess für Vertrag #${item.vertragsId} (Camunda-Message ${CAMUNDA_SLOTS.revocationMessageName}, Slot ${BACKEND_SLOTS.endpoints.revokeProcess}) wird im nächsten Schritt direkt angebunden.`,
-                                          }
-                                        )
-                                      }
+                                      onClick={() => openCancelModal(item)}
                                     >
                                       <FileX2Icon
                                         className="size-3.5"
@@ -1321,6 +1490,267 @@ function PostfachPageInner() {
                 </span>
               </div>
             </article>
+          </div>
+        </div>
+      )}
+
+      {/* 2-stufiges Modal: Kündigung / Widerruf & Rückgewinnung */}
+      {cancelTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cancel-modal-title"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !isSubmittingCancel) {
+              setCancelTarget(null)
+            }
+          }}
+          className="s4y-no-print fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-4 sm:p-6"
+        >
+          <div className="w-full max-w-lg overflow-hidden rounded-lg border border-line-strong bg-surface shadow-raised">
+            <div className="brand-bar h-[3px] w-full" aria-hidden="true" />
+            <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
+              <div>
+                <span className="eyebrow">
+                  Schritt {cancelStep === "grund" ? "1 von 2" : "2 von 2"} ·
+                  Vertrag #{cancelTarget.vertragsId}
+                </span>
+                <h2
+                  id="cancel-modal-title"
+                  className="mt-1 font-display text-xl text-ink"
+                >
+                  {cancelStep === "grund"
+                    ? "Warum möchten Sie kündigen?"
+                    : "Unser persönliches Angebot für Sie"}
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                disabled={isSubmittingCancel}
+                onClick={() => setCancelTarget(null)}
+                aria-label="Dialog schließen"
+                className="inline-grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border border-line-strong bg-paper text-ink transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+              >
+                <XIcon className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            {cancelStep === "grund" ? (
+              <div className="p-6">
+                <p className="text-sm text-slate">
+                  Bitte teilen Sie uns kurz mit, warum Sie Ihren Vertrag{" "}
+                  <span className="font-medium text-ink">
+                    {formatTarifTitle(
+                      cancelTarget.tarifName,
+                      cancelTarget.tarifvariante
+                    )}
+                  </span>{" "}
+                  beenden oder widerrufen möchten.
+                </p>
+
+                <fieldset className="mt-4 space-y-2.5">
+                  <legend className="sr-only">Kündigungsgrund wählen</legend>
+                  {CANCEL_REASONS.map((reason) => {
+                    const selected = cancelReason === reason.id
+                    return (
+                      <label
+                        key={reason.id}
+                        className={cn(
+                          "flex cursor-pointer items-start gap-3 rounded-md border p-3.5 transition-colors",
+                          selected
+                            ? "border-emerald bg-emerald-tint/55 dark:bg-emerald-tint"
+                            : "border-line bg-paper hover:border-line-strong"
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name="cancel-reason"
+                          value={reason.id}
+                          checked={selected}
+                          onChange={() => setCancelReason(reason.id)}
+                          className="mt-0.5 size-4 shrink-0 accent-[var(--accent-primary)]"
+                        />
+                        <span className="min-w-0">
+                          <span
+                            className={cn(
+                              "block text-sm font-semibold",
+                              selected
+                                ? "text-ink dark:text-emerald-tint-fg"
+                                : "text-ink"
+                            )}
+                          >
+                            {reason.label}
+                          </span>
+                          <span
+                            className={cn(
+                              "mt-0.5 block text-xs",
+                              selected
+                                ? "text-slate dark:text-emerald-tint-fg/85"
+                                : "text-slate"
+                            )}
+                          >
+                            {reason.description}
+                          </span>
+                        </span>
+                      </label>
+                    )
+                  })}
+                </fieldset>
+
+                {cancelReason === "sonstiges" && (
+                  <div className="mt-3">
+                    <label
+                      htmlFor="cancel-custom-note"
+                      className="block text-xs font-medium text-ink"
+                    >
+                      Kurzer Hinweis (optional)
+                    </label>
+                    <input
+                      id="cancel-custom-note"
+                      type="text"
+                      maxLength={140}
+                      value={cancelCustomNote}
+                      onChange={(event) =>
+                        setCancelCustomNote(event.target.value)
+                      }
+                      placeholder="z. B. geänderte Lebenssituation"
+                      className="mt-1.5 h-10 w-full rounded-md border border-input bg-paper px-3 text-sm text-ink outline-none placeholder:text-slate focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                  </div>
+                )}
+
+                <div className="mt-6 flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCancelTarget(null)}
+                  >
+                    Abbrechen
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="spot"
+                    size="sm"
+                    onClick={() => {
+                      setCancelError(null)
+                      setCancelStep("angebot")
+                    }}
+                  >
+                    Weiter
+                    <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              (() => {
+                const activeOffer =
+                  CANCEL_REASONS.find((r) => r.id === cancelReason) ??
+                  CANCEL_REASONS[0]
+                const baseMonthly = cancelTarget.grundpraemieMonatlich
+                const discountedMonthly =
+                  baseMonthly != null && activeOffer.discountPercent
+                    ? baseMonthly * (1 - activeOffer.discountPercent / 100)
+                    : null
+
+                return (
+                  <div className="p-6">
+                    <div className="rounded-lg border border-emerald/40 bg-emerald-tint/45 p-4 dark:bg-emerald-tint/65">
+                      <div className="flex items-start gap-3">
+                        <SparklesIcon
+                          className="mt-0.5 size-5 shrink-0 text-emerald dark:text-emerald-tint-fg"
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-semibold text-ink dark:text-emerald-tint-fg">
+                            {activeOffer.offerTitle}
+                          </h3>
+                          <p className="mt-1.5 text-xs leading-relaxed text-ink/90 dark:text-emerald-tint-fg/90">
+                            {activeOffer.offerBody}
+                          </p>
+
+                          {baseMonthly != null && discountedMonthly != null && (
+                            <div className="mt-3 flex flex-wrap items-baseline gap-2 border-t border-emerald/25 pt-2.5 text-xs">
+                              <span className="text-slate dark:text-emerald-tint-fg/80">
+                                Ihr neuer Monatsbeitrag:
+                              </span>
+                              <span className="font-mono text-slate line-through tabular dark:text-emerald-tint-fg/70">
+                                {EUR_FORMATTER.format(baseMonthly)}
+                              </span>
+                              <span className="font-mono text-sm font-bold text-ink tabular dark:text-emerald-tint-fg">
+                                {EUR_FORMATTER.format(discountedMonthly)} /
+                                Monat
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {cancelError && (
+                      <div
+                        role="alert"
+                        className="mt-4 flex items-start gap-2 rounded-md border border-[var(--status-danger)] bg-risk-red-tint/60 p-3 text-xs text-ink"
+                      >
+                        <AlertCircleIcon
+                          className="mt-0.5 size-4 shrink-0 text-[var(--status-danger)]"
+                          aria-hidden="true"
+                        />
+                        <span>{cancelError}</span>
+                      </div>
+                    )}
+
+                    <div className="mt-6 flex flex-col gap-2.5 border-t border-line pt-4">
+                      <Button
+                        type="button"
+                        variant="spot"
+                        size="sm"
+                        disabled={isSubmittingCancel}
+                        onClick={() =>
+                          void submitCancelAction("ANGEBOT_ANGENOMMEN")
+                        }
+                        className="w-full justify-center"
+                      >
+                        {isSubmittingCancel
+                          ? "Wird übermittelt"
+                          : "Angebot annehmen (Vertrag behalten)"}
+                      </Button>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={isSubmittingCancel}
+                          onClick={() => {
+                            setCancelError(null)
+                            setCancelStep("grund")
+                          }}
+                        >
+                          <ArrowLeftIcon
+                            data-icon="inline-start"
+                            aria-hidden="true"
+                          />
+                          Zurück
+                        </Button>
+
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={isSubmittingCancel}
+                          onClick={() => void submitCancelAction("KUENDIGEN")}
+                          className="text-slate hover:border-[var(--status-danger)]/50 hover:text-[var(--risk-red)]"
+                        >
+                          Trotzdem endgültig kündigen
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })()
+            )}
           </div>
         </div>
       )}

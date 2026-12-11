@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Rueckgewinnung" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <bpmn:process id="BPA-C-Rueckgewinnung" name="BPA-C Kündigung und Rückgewinnung" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_Kuendigung" name="Kündigung / Widerruf eingegangen">
+      <bpmn:outgoing>Flow_StartToGateway</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="Gateway_Rueckgewinnung" name="Rückgewinnung erfolgreich?" default="Flow_Kuendigen">
+      <bpmn:incoming>Flow_StartToGateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_AngebotAngenommen</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Kuendigen</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="EndEvent_Zurueckgewonnen" name="Kunde zurückgewonnen (Vertrag bleibt aktiv)">
+      <bpmn:incoming>Flow_AngebotAngenommen</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Task_VertragDeaktivieren" name="Vertrag deaktivieren">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="updateVertragsstatusBPA-C" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=&#34;DEAKTIVIERT&#34;" target="vertragsstatus" />
+          <zeebe:input source="={ id: vertragId }" target="Vertrag" />
+          <zeebe:input source="=string(vertragId)" target="vertragIdBackup" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Kuendigen</bpmn:incoming>
+      <bpmn:outgoing>Flow_DeaktiviertToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndEvent_Gekuendigt" name="Vertrag gekündigt">
+      <bpmn:incoming>Flow_DeaktiviertToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_StartToGateway" sourceRef="StartEvent_Kuendigung" targetRef="Gateway_Rueckgewinnung" />
+    <bpmn:sequenceFlow id="Flow_AngebotAngenommen" name="Angebot angenommen" sourceRef="Gateway_Rueckgewinnung" targetRef="EndEvent_Zurueckgewonnen">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=aktion = "ANGEBOT_ANGENOMMEN"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Kuendigen" name="Endgültig kündigen" sourceRef="Gateway_Rueckgewinnung" targetRef="Task_VertragDeaktivieren" />
+    <bpmn:sequenceFlow id="Flow_DeaktiviertToEnd" sourceRef="Task_VertragDeaktivieren" targetRef="EndEvent_Gekuendigt" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Rueckgewinnung">
+    <bpmndi:BPMNPlane id="BPMNPlane_Rueckgewinnung" bpmnElement="BPA-C-Rueckgewinnung">
+      <bpmndi:BPMNShape id="StartEvent_Kuendigung_di" bpmnElement="StartEvent_Kuendigung">
+        <dc:Bounds x="180" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="160" y="245" width="76" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Rueckgewinnung_di" bpmnElement="Gateway_Rueckgewinnung" isMarkerVisible="true">
+        <dc:Bounds x="295" y="195" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="280" y="158" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Zurueckgewonnen_di" bpmnElement="EndEvent_Zurueckgewonnen">
+        <dc:Bounds x="522" y="122" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="498" y="165" width="84" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_VertragDeaktivieren_di" bpmnElement="Task_VertragDeaktivieren">
+        <dc:Bounds x="450" y="270" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Gekuendigt_di" bpmnElement="EndEvent_Gekuendigt">
+        <dc:Bounds x="662" y="292" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="636" y="335" width="88" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_StartToGateway_di" bpmnElement="Flow_StartToGateway">
+        <di:waypoint x="216" y="220" />
+        <di:waypoint x="295" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_AngebotAngenommen_di" bpmnElement="Flow_AngebotAngenommen">
+        <di:waypoint x="320" y="195" />
+        <di:waypoint x="320" y="140" />
+        <di:waypoint x="522" y="140" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="366" y="114" width="66" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Kuendigen_di" bpmnElement="Flow_Kuendigen">
+        <di:waypoint x="320" y="245" />
+        <di:waypoint x="320" y="310" />
+        <di:waypoint x="450" y="310" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="342" y="286" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_DeaktiviertToEnd_di" bpmnElement="Flow_DeaktiviertToEnd">
+        <di:waypoint x="570" y="310" />
+        <di:waypoint x="662" y="310" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

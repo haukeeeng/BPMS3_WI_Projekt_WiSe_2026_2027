@@ -11,7 +11,7 @@
 @import "../styles/cbs-design/tokens/dataviz.css" layer(base);
 @import "../styles/cbs-design/tokens/base.css" layer(base);
 
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, [data-theme="tanne"], [data-theme="tanne"] *, [data-theme="mitternacht"], [data-theme="mitternacht"] *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, [data-theme="mitternacht"], [data-theme="mitternacht"] *));
 
 /* -------------------------------------------------------------------------
    Secure4You AG, Design-Tokens auf Basis von CBS Design System v2.0.1
@@ -249,71 +249,6 @@
   --shadow-raised: 0 0 0 1px var(--border-default);
 }
 
-/* Deep Pine Brand-Modus ("Tanne") */
-[data-theme="tanne"] {
-  color-scheme: dark;
-
-  --surface-page: #041A1C;
-  --surface-card: #082529;
-  --surface-sunken: #0B2D32;
-  --surface-raised: #0D3237;
-  --surface-inverse: #F2FAF9;
-  --surface-brand-subtle: #0D3237;
-
-  --text-strong: #F2FAF9;
-  --text-body: #DCEBE9;
-  --text-muted: #98B9BD;
-  --text-subtle: #7FA5AA;
-  --text-on-brand: #FFFFFF;
-  --text-link: var(--cbs-lagoon);
-
-  --border-subtle: #143A40;
-  --border-default: #19494F;
-  --border-strong: #266068;
-  --border-control: #4C878F;
-  --border-brand: var(--cbs-lagoon);
-
-  --accent-primary: var(--cbs-lagoon);
-  --accent-primary-ink: #041A1C;
-  --accent-secondary: var(--cbs-lagoon);
-  --accent-secondary-ink: #041A1C;
-  --accent-spot: var(--cbs-electric);
-  --accent-spot-ink: #041A1C;
-  --emerald-deep: #7CE0CE;
-  --focus-ring: var(--cbs-electric);
-
-  --status-success: #50C8B4;
-  --status-success-surface: #0C3532;
-  --status-info: #5AC2FF;
-  --status-info-surface: #0B2C42;
-  --status-warning: #F5C84C;
-  --status-warning-surface: #2B240A;
-  --status-danger: #FF6B81;
-  --status-danger-surface: #36131C;
-
-  --risk-green: #50C8B4;
-  --risk-amber: #F5C84C;
-  --risk-red: #FF8596;
-
-  --tile-deep-bg: #021113;
-  --tile-deep-fg: #F2FAF9;
-  --tile-lagoon-bg: #0E3A3C;
-  --tile-lagoon-fg: #CCF2E8;
-  --tile-brand-bg: #0E3A3C;
-  --tile-brand-fg: #CCF2E8;
-
-  --sidebar: #082529;
-  --sidebar-foreground: #DCEBE9;
-  --sidebar-primary: var(--cbs-lagoon);
-  --sidebar-primary-foreground: #041A1C;
-  --sidebar-accent: #0D3237;
-  --sidebar-accent-foreground: #F2FAF9;
-  --sidebar-border: #19494F;
-
-  --shadow-rest: none;
-  --shadow-raised: 0 0 0 1px var(--border-default);
-}
-
 /* Policen-Navy ("Mitternacht") */
 [data-theme="mitternacht"] {
   color-scheme: dark;
@@ -377,74 +312,6 @@
 
   --shadow-rest: none;
   --shadow-raised: 0 0 0 1px var(--border-default);
-}
-
-/* Editorial-Hell ("Creme", passend zur Praesentation) */
-[data-theme="creme"] {
-  color-scheme: light;
-
-  --surface-page: #FEFCEB;
-  --surface-card: #F5F3EC;
-  --surface-sunken: #ECEAE0;
-  --surface-raised: #FFFDF4;
-  --surface-inverse: #111111;
-  --surface-brand-subtle: #E8E9F4;
-
-  --text-strong: #111111;
-  --text-body: #2A2926;
-  --text-muted: #55534E;
-  --text-subtle: #69665F;
-  --text-on-brand: #FFFFFF;
-  --text-link: #1E32FA;
-
-  --border-subtle: #DCDFEB;
-  --border-default: #D2D5E8;
-  --border-strong: #B4B9D6;
-  --border-control: #848AA8;
-  --border-brand: #1E32FA;
-
-  --accent-primary: #1E32FA;
-  --accent-primary-ink: #FFFFFF;
-  --accent-secondary: #014D50;
-  --accent-secondary-ink: #FFFFFF;
-  --accent-spot: #1E32FA;
-  --accent-spot-ink: #FFFFFF;
-  --brand-gradient: linear-gradient(90deg, #014D50 0%, #1E32FA 100%);
-  --emerald: #1E32FA;
-  --emerald-deep: #1524C9;
-  --emerald-bright: #014D50;
-  --focus-ring: #1E32FA;
-
-  --status-success: #166534;
-  --status-success-surface: #E6F4EC;
-  --status-info: #1E32FA;
-  --status-info-surface: #E8E9F4;
-  --status-warning: #92400E;
-  --status-warning-surface: #FEF3C7;
-  --status-danger: #991B1B;
-  --status-danger-surface: #FEE2E2;
-
-  --risk-green: #166534;
-  --risk-amber: #92400E;
-  --risk-red: #991B1B;
-
-  --tile-deep-bg: #141933;
-  --tile-deep-fg: #FEFCEB;
-  --tile-lagoon-bg: #E8E9F4;
-  --tile-lagoon-fg: #1E32FA;
-  --tile-brand-bg: #E8E9F4;
-  --tile-brand-fg: #1E32FA;
-
-  --sidebar: #F5F3EC;
-  --sidebar-foreground: #2A2926;
-  --sidebar-primary: #1E32FA;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #ECEAE0;
-  --sidebar-accent-foreground: #111111;
-  --sidebar-border: #D2D5E8;
-
-  --shadow-rest: 0 1px 2px rgba(17, 17, 17, 0.04);
-  --shadow-raised: 0 4px 12px rgba(17, 17, 17, 0.08);
 }
 
 @layer base {
@@ -632,9 +499,7 @@
 
   :root,
   [data-theme="dark"],
-  [data-theme="tanne"],
   [data-theme="mitternacht"],
-  [data-theme="creme"],
   html,
   body {
     --paper: #ffffff;
