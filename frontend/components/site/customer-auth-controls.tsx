@@ -1,5 +1,6 @@
 "use client"
 
+import { useSyncExternalStore } from "react"
 import {
   ClerkLoading,
   Show,
@@ -48,6 +49,16 @@ function CustomerUserButton({
   )
 }
 
+const subscribeNoop = () => () => {}
+
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false
+  )
+}
+
 /**
  * Authentifizierungs-Controls für den reinen Kundenbereich im Header und
  * im mobilen Navigations-Drawer. Fällt ohne gültigen Publishable Key auf
@@ -57,6 +68,8 @@ export function CustomerAuthControls({
   surface = "header",
   onAction,
 }: CustomerAuthControlsProps) {
+  const hydrated = useHydrated()
+
   if (!isClerkConfigured) {
     if (surface === "header" || surface === "bar") {
       return <CustomerAccountSlot />
@@ -65,6 +78,23 @@ export function CustomerAuthControls({
       <p className="text-xs leading-relaxed text-slate">
         Kunden-Anmeldung ist im Demo-Modus ohne Clerk-Key deaktiviert.
       </p>
+    )
+  }
+
+  if (!hydrated) {
+    if (surface === "sheet") {
+      return (
+        <div
+          className="h-11 w-full animate-pulse rounded-full bg-tint"
+          aria-hidden="true"
+        />
+      )
+    }
+    return (
+      <div
+        className="h-8 w-28 animate-pulse rounded-full bg-tint"
+        aria-hidden="true"
+      />
     )
   }
 

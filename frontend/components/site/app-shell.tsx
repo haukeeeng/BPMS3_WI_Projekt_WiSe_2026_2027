@@ -342,7 +342,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <Suspense
                       fallback={
                         <div
-                          className="h-11 w-full rounded-full bg-tint"
+                          className="h-11 w-full animate-pulse rounded-full bg-tint"
                           aria-hidden="true"
                         />
                       }
@@ -375,7 +375,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Suspense
                 fallback={
                   <div
-                    className="h-8 w-28 rounded-full bg-tint"
+                    className="h-8 w-28 animate-pulse rounded-full bg-tint"
                     aria-hidden="true"
                   />
                 }
