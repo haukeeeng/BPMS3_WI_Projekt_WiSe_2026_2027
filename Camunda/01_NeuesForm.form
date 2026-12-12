@@ -1,0 +1,1048 @@
+{
+  "components": [
+    {
+      "text": "Kundendaten & Versicherungsdaten erfassen",
+      "type": "text",
+      "layout": {
+        "row": "Row_0xraked",
+        "columns": null
+      },
+      "id": "Field_19fleu2"
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_1qni9kq",
+        "columns": null
+      },
+      "id": "Field_0y6t0yk"
+    },
+    {
+      "label": "Kunden-Stammdaten",
+      "components": [
+        {
+          "label": "Vorname",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1oqd9q0",
+            "columns": null
+          },
+          "id": "Field_0yio90k",
+          "key": "vorname",
+          "appearance": {},
+          "validate": {
+            "required": true
+          }
+        },
+        {
+          "label": "Nachname",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1oqd9q0",
+            "columns": null
+          },
+          "id": "Field_0hz6ffg",
+          "key": "nachname",
+          "validate": {
+            "required": true
+          }
+        },
+        {
+          "label": "Bestandskunde",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_0gztlqc",
+            "columns": null
+          },
+          "id": "Field_1hcs55h",
+          "key": "bestandskunde"
+        },
+        {
+          "label": "Kundennummer",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0gztlqc",
+            "columns": null
+          },
+          "id": "Field_16x7uu1",
+          "key": "kundennummer",
+          "conditional": {
+            "hide": "= bestandskunde != true"
+          }
+        },
+        {
+          "label": "Email Adresse",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0gztlqc",
+            "columns": null
+          },
+          "id": "Field_1oiupes",
+          "key": "email"
+        },
+        {
+          "subtype": "date",
+          "dateLabel": "Geburtsdatum",
+          "type": "datetime",
+          "layout": {
+            "row": "Row_0gztlqc",
+            "columns": null
+          },
+          "id": "Field_069mniw",
+          "key": "geburtsdatum",
+          "validate": {
+            "required": true
+          }
+        },
+        {
+          "label": "Straße",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_09f3l58",
+            "columns": null
+          },
+          "id": "Field_0g08ysh",
+          "key": "strasse"
+        },
+        {
+          "label": "Telefonnummer",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_09f3l58",
+            "columns": null
+          },
+          "id": "Field_01zsact",
+          "key": "telefonnummer"
+        },
+        {
+          "label": "PLZ",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_078o9q7",
+            "columns": null
+          },
+          "id": "Field_0u1pf89",
+          "key": "plz"
+        },
+        {
+          "label": "Hausnumer",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_078o9q7",
+            "columns": null
+          },
+          "id": "Field_0rjqnbr",
+          "key": "hausnummer"
+        },
+        {
+          "label": "Ort",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1wf9c02",
+            "columns": null
+          },
+          "id": "Field_1vpkg92",
+          "key": "ort"
+        },
+        {
+          "label": "Berufsgruppe",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0rgwk9y",
+            "columns": null
+          },
+          "id": "Field_0hdxvf2",
+          "key": "berufsgruppe"
+        },
+        {
+          "label": "Iban",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1otmmtn",
+            "columns": null
+          },
+          "id": "Field_14klxv5",
+          "key": "iban"
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_14ndoiz",
+        "columns": null
+      },
+      "id": "Field_1ctv7bj"
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_18l979d",
+        "columns": null
+      },
+      "id": "Field_0aoc6wz"
+    },
+    {
+      "label": "Vertragsdetails",
+      "components": [
+        {
+          "label": "Versicherungssparte",
+          "values": [
+            {
+              "label": "Zahnzusatz",
+              "value": "zahnzusatz"
+            },
+            {
+              "label": "Pflegezusatz",
+              "value": "pflegezusatz"
+            },
+            {
+              "label": "KFZ-Versicherung",
+              "value": "KFZ"
+            }
+          ],
+          "type": "select",
+          "layout": {
+            "row": "Row_16twf26",
+            "columns": null
+          },
+          "id": "Field_076dkxx",
+          "key": "sparte",
+          "validate": {
+            "required": true
+          }
+        },
+        {
+          "label": "Tarifvariante",
+          "values": [
+            {
+              "label": "Basis",
+              "value": "basis"
+            },
+            {
+              "label": "Komfort",
+              "value": "komfort"
+            },
+            {
+              "label": "Premium",
+              "value": "premium"
+            }
+          ],
+          "type": "select",
+          "layout": {
+            "row": "Row_16twf26",
+            "columns": null
+          },
+          "id": "Field_14sdlzx",
+          "key": "tarifvariante"
+        },
+        {
+          "label": "Mitarbeiter",
+          "type": "select",
+          "layout": {
+            "row": "Row_16twf26",
+            "columns": null
+          },
+          "id": "Field_0ydoopb",
+          "key": "mitarbeiter",
+          "valuesKey": "mitarbeiterSource",
+          "validate": {
+            "required": true
+          }
+        },
+        {
+          "label": "Zahlungsweise",
+          "values": [
+            {
+              "label": "Monatlich",
+              "value": "monatlich"
+            },
+            {
+              "label": "Vierteljährlich",
+              "value": "vierteljaehrlich"
+            },
+            {
+              "label": "Jährlich",
+              "value": "jaehrlich"
+            }
+          ],
+          "type": "select",
+          "layout": {
+            "row": "Row_125l6yf",
+            "columns": null
+          },
+          "id": "Field_0k29690",
+          "key": "zahlungsweise"
+        },
+        {
+          "label": "Selbstbeteiligung",
+          "type": "number",
+          "layout": {
+            "row": "Row_125l6yf",
+            "columns": null
+          },
+          "id": "Field_16kc2lg",
+          "key": "selbstbeteiligung",
+          "decimalDigits": 2,
+          "increment": "1",
+          "validate": {
+            "required": true,
+            "min": "0"
+          }
+        },
+        {
+          "subtype": "date",
+          "dateLabel": "Versicherungsbeginn",
+          "type": "datetime",
+          "layout": {
+            "row": "Row_045znpl",
+            "columns": null
+          },
+          "id": "Field_1m1vsjm",
+          "key": "versicherungsbeginn"
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_1t81xgv",
+        "columns": null
+      },
+      "id": "Field_0v0xio9",
+      "properties": {}
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_1dgg5ez",
+        "columns": null
+      },
+      "id": "Field_1txqz60"
+    },
+    {
+      "label": "Angaben zur Gesundheit",
+      "components": [
+        {
+          "label": "Körpergröße",
+          "type": "number",
+          "layout": {
+            "row": "Row_0p1u7co",
+            "columns": null
+          },
+          "id": "Field_13o7pyo",
+          "key": "koerpergroesseCm",
+          "decimalDigits": 0,
+          "increment": "1",
+          "validate": {
+            "required": true,
+            "min": "0"
+          }
+        },
+        {
+          "label": "Körpergewicht",
+          "type": "number",
+          "layout": {
+            "row": "Row_0p1u7co",
+            "columns": null
+          },
+          "id": "Field_0ffuav6",
+          "key": "koerpergewichtKg",
+          "decimalDigits": 1,
+          "increment": "0.5",
+          "validate": {
+            "required": true,
+            "min": "0"
+          }
+        },
+        {
+          "label": "Vorerkrankungen vorhanden?",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_0p1u7co",
+            "columns": null
+          },
+          "id": "Field_0iwswpv",
+          "key": "vorerkrankungen"
+        },
+        {
+          "label": "Raucher",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_0p1u7co",
+            "columns": null
+          },
+          "id": "Field_1njxym4",
+          "key": "raucher"
+        },
+        {
+          "label": "Details zu Vorerkrankungen",
+          "type": "textarea",
+          "layout": {
+            "row": "Row_0ps3833",
+            "columns": null
+          },
+          "id": "Field_1firbx7",
+          "key": "vorerkrankungenDetails",
+          "conditional": {
+            "hide": "=vorerkrankungen != true"
+          }
+        },
+        {
+          "label": "Details zu Behandlungen",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0ps3833",
+            "columns": null
+          },
+          "id": "Field_1p5z5yg",
+          "key": "behandlungenDetails",
+          "conditional": {
+            "hide": "=ambulanteStationaereBehandlungen != true"
+          }
+        },
+        {
+          "label": "Ambulante oder stationäre Behandlungen (letzte 3 Jahre)?",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_0ps3833",
+            "columns": null
+          },
+          "id": "Field_0b4b7qw",
+          "key": "ambulanteStationaereBehandlungen"
+        },
+        {
+          "label": "Regelmäßige Medikamente oder Hilfsmittel?",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_1l84yul",
+            "columns": null
+          },
+          "id": "Field_108u457",
+          "key": "medikamenteUndHilfsmittel"
+        },
+        {
+          "label": "Details zu Medikamenten / Hilfsmitteln",
+          "type": "textarea",
+          "layout": {
+            "row": "Row_1l84yul",
+            "columns": null
+          },
+          "id": "Field_08ndljk",
+          "key": "medikamenteHilfsmittelDetails",
+          "conditional": {
+            "hide": "=medikamenteUndHilfsmittel != true"
+          }
+        },
+        {
+          "label": "Sind Operationen oder Eingriffe geplant?",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_1k0253u",
+            "columns": null
+          },
+          "id": "Field_19402wn",
+          "key": "geplanteEingriffe"
+        },
+        {
+          "label": "Details zu geplanten Eingriffen",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1k0253u",
+            "columns": null
+          },
+          "id": "Field_08el8j5",
+          "key": "geplanteEingriffeDetails",
+          "conditional": {
+            "hide": "=geplanteEingriffe != true"
+          }
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_0sdrt2l",
+        "columns": null
+      },
+      "id": "Field_169lkl6",
+      "conditional": {
+        "hide": "= versicherungssparte != \"ZAHNZUSATZ\" and versicherungssparte != \"PFLEGE\""
+      }
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_19fovy7",
+        "columns": null
+      },
+      "id": "Field_0xla5h6"
+    },
+    {
+      "label": "Angaben zum Zahnzusatz",
+      "components": [
+        {
+          "label": "Anzahl fehlender Zähne (nicht ersetzt)",
+          "type": "number",
+          "layout": {
+            "row": "Row_0dv480k",
+            "columns": null
+          },
+          "id": "Field_0y10tx5",
+          "key": "fehlendeZaehneAnzahl"
+        },
+        {
+          "label": "Anzahl vorhandener Zahnersatz",
+          "type": "number",
+          "layout": {
+            "row": "Row_0dv480k",
+            "columns": null
+          },
+          "id": "Field_098ragq",
+          "key": "vorhandenerZahnersatzAnzahl"
+        },
+        {
+          "label": "Vorhandener Zahnersatz erneuerungsbedürftig?",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_0ls5vfl",
+            "columns": null
+          },
+          "id": "Field_017tvzt",
+          "key": "zahnersatzErneuerungsbeduerftig"
+        },
+        {
+          "label": "Angeratene Zahnbehandlungen vorhanden?",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_0ls5vfl",
+            "columns": null
+          },
+          "id": "Field_1amjbal",
+          "key": "angerateneBehandlungen"
+        },
+        {
+          "label": "Details zu angeratenen Behandlungen",
+          "type": "textarea",
+          "layout": {
+            "row": "Row_0ls5vfl",
+            "columns": null
+          },
+          "id": "Field_031imje",
+          "key": "angerateneBehandlungenDetails",
+          "conditional": {
+            "hide": "=angerateneBehandlungen != true"
+          }
+        },
+        {
+          "label": "Zahnfehlstellungen vorhanden?",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_09goayz",
+            "columns": null
+          },
+          "id": "Field_1vppx1n",
+          "key": "zahnfehlstellungenVorhanden"
+        },
+        {
+          "label": "Kieferorthopädische Behandlung geplant?",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_09goayz",
+            "columns": null
+          },
+          "id": "Field_0txwmp3",
+          "key": "kieferorthopaedieGeplant"
+        },
+        {
+          "label": "Aktuell laufende Zahnbehandlung?",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_09goayz",
+            "columns": null
+          },
+          "id": "Field_0uejwwq",
+          "key": "laufendeBehandlung"
+        },
+        {
+          "label": "Gewünschter Erstattungssatz (%)",
+          "values": [
+            {
+              "label": "70",
+              "value": "70"
+            },
+            {
+              "label": "80",
+              "value": "80"
+            },
+            {
+              "label": "90",
+              "value": "90"
+            },
+            {
+              "label": "100",
+              "value": "100"
+            }
+          ],
+          "type": "select",
+          "layout": {
+            "row": "Row_0yflouy",
+            "columns": null
+          },
+          "id": "Field_0j0zxf0",
+          "key": "gewuenschterErstattungssatzProzent"
+        },
+        {
+          "label": "Knirscherschiene verordnet?",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_0yflouy",
+            "columns": null
+          },
+          "id": "Field_0fmy2lw",
+          "key": "knirscherschieneVerordnet"
+        },
+        {
+          "label": "Parodontose-Behandlung angeraten / laufend?",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_0yflouy",
+            "columns": null
+          },
+          "id": "Field_0nl9jaf",
+          "key": "parodontoseBehandlung"
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_040yemn",
+        "columns": null
+      },
+      "id": "Field_1inwu8a",
+      "conditional": {
+        "hide": "=versicherungssparte != \"ZAHNZUSATZ\""
+      }
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_1yyc658",
+        "columns": null
+      },
+      "id": "Field_1vmey3o"
+    },
+    {
+      "label": "Angaben zum Pflegezusatz",
+      "components": [
+        {
+          "label": "Aktueller Pflegegrad",
+          "values": [
+            {
+              "label": "KEINER",
+              "value": "KEINER"
+            },
+            {
+              "label": "PFLEGEGRAD_1",
+              "value": "PFLEGEGRAD_1"
+            },
+            {
+              "label": "PFLEGEGRAD_2",
+              "value": "PFLEGEGRAD_2"
+            },
+            {
+              "label": "PFLEGEGRAD_3",
+              "value": "PFLEGEGRAD_3"
+            },
+            {
+              "label": "PFLEGEGRAD_4",
+              "value": "PFLEGEGRAD_4"
+            },
+            {
+              "label": "PFLEGEGRAD_5",
+              "value": "PFLEGEGRAD_5"
+            },
+            {
+              "label": "BEANTRAGT",
+              "value": "BEANTRAGT"
+            }
+          ],
+          "type": "select",
+          "layout": {
+            "row": "Row_10k8cve",
+            "columns": null
+          },
+          "id": "Field_075h2nz",
+          "key": "pflegegradStatus"
+        },
+        {
+          "label": "Einschränkungen im Alltag vorhanden?",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_10k8cve",
+            "columns": null
+          },
+          "id": "Field_0gcfw9y",
+          "key": "einschraenkungenAlltag"
+        },
+        {
+          "label": "Details zu Einschränkungen",
+          "type": "textarea",
+          "layout": {
+            "row": "Row_10k8cve",
+            "columns": null
+          },
+          "id": "Field_10sigc4",
+          "key": "einschraenkungenDetails",
+          "conditional": {
+            "hide": "=einschraenkungenAlltag != true"
+          }
+        },
+        {
+          "label": "Schwerbehindertenausweis vorhanden?",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_1bey00n",
+            "columns": null
+          },
+          "id": "Field_0kw0l54",
+          "key": "schwerbehindertenausweis"
+        },
+        {
+          "label": "Früherer Pflegeantrag abgelehnt / erschwert?",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_1bey00n",
+            "columns": null
+          },
+          "id": "Field_0a20m2f",
+          "key": "fruehererAntragAbgelehnt"
+        },
+        {
+          "label": "Pflege-Vorversicherung vorhanden?",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_1bey00n",
+            "columns": null
+          },
+          "id": "Field_0afw5je",
+          "key": "vorversicherungPflegeVorhanden"
+        },
+        {
+          "label": "Gewünschte Versorgungsart",
+          "values": [
+            {
+              "label": "AMBULANT_UND_STATIONAER",
+              "value": "AMBULANT_UND_STATIONAER"
+            },
+            {
+              "label": "NUR_VOLLSTATIONAER",
+              "value": "NUR_VOLLSTATIONAER"
+            },
+            {
+              "label": "AMBULANT_ZU_HAUSE",
+              "value": "AMBULANT_ZU_HAUSE"
+            }
+          ],
+          "type": "select",
+          "layout": {
+            "row": "Row_0h5080z",
+            "columns": null
+          },
+          "id": "Field_1izs4fv",
+          "key": "versorgungsart"
+        },
+        {
+          "label": "Gewünschte Monatsrente (€)",
+          "type": "number",
+          "layout": {
+            "row": "Row_03lzof2",
+            "columns": null
+          },
+          "id": "Field_1sg0awd",
+          "key": "gewuenschteMonatsrente"
+        },
+        {
+          "label": "Gewünschter Tagessatz (€)",
+          "type": "number",
+          "layout": {
+            "row": "Row_03lzof2",
+            "columns": null
+          },
+          "id": "Field_12n1xjx",
+          "key": "gewuenschterTagessatz"
+        },
+        {
+          "label": "Beitrags-/Leistungsdynamik einschließen?",
+          "type": "checkbox",
+          "layout": {
+            "row": "Row_03lzof2",
+            "columns": null
+          },
+          "id": "Field_0xbg4oa",
+          "key": "dynamikAktiv"
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_1dqxg3j",
+        "columns": null
+      },
+      "id": "Field_0ap0dgd",
+      "conditional": {
+        "hide": "=versicherungssparte != \"PFLEGE\""
+      }
+    },
+    {
+      "type": "separator",
+      "layout": {
+        "row": "Row_1n90eaa",
+        "columns": null
+      },
+      "id": "Field_1ir63pu"
+    },
+    {
+      "label": "Angaben zur KFZ-Versicherung",
+      "components": [
+        {
+          "label": "Gewünschte Tarifvariante",
+          "values": [
+            {
+              "label": "KFZ_HAFTPFLICHT",
+              "value": "KFZ_HAFTPFLICHT"
+            },
+            {
+              "label": "KFZ_VOLLKASKO",
+              "value": "KFZ_VOLLKASKO"
+            }
+          ],
+          "type": "select",
+          "layout": {
+            "row": "Row_0yl9to0",
+            "columns": null
+          },
+          "id": "Field_11gsr8g",
+          "key": "select_1uw58l"
+        },
+        {
+          "label": "Amtliches Kennzeichen",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0yl9to0",
+            "columns": null
+          },
+          "id": "Field_0yfnvz7",
+          "key": "kennzeichen"
+        },
+        {
+          "label": "Herstellerschlüsselnummer (HSN)",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0omvs1i",
+            "columns": null
+          },
+          "id": "Field_10j87df",
+          "key": "hsn"
+        },
+        {
+          "label": "Fahrzeug-Identifizierungsnummer (FIN)",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_04fb1ab",
+            "columns": null
+          },
+          "id": "Field_1cyecc2",
+          "key": "fin"
+        },
+        {
+          "label": "Fahrzeugmarke",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_04fb1ab",
+            "columns": null
+          },
+          "id": "Field_0try0n6",
+          "key": "marke"
+        },
+        {
+          "label": "Typschlüsselnummer (TSN)",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_04fb1ab",
+            "columns": null
+          },
+          "id": "Field_178ev1k",
+          "key": "tsn"
+        },
+        {
+          "label": "Fahrzeugmodell",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_18ym8g6",
+            "columns": null
+          },
+          "id": "Field_01978a8",
+          "key": "modell"
+        },
+        {
+          "label": "Antriebsart",
+          "values": [
+            {
+              "label": "VERBRENNER",
+              "value": "VERBRENNER"
+            },
+            {
+              "label": "HYBRID",
+              "value": "HYBRID"
+            },
+            {
+              "label": "ELEKTRO",
+              "value": "ELEKTRO"
+            }
+          ],
+          "type": "select",
+          "layout": {
+            "row": "Row_18ym8g6",
+            "columns": null
+          },
+          "id": "Field_067qas8",
+          "key": "antriebsart"
+        },
+        {
+          "label": "Leistung (in kW)",
+          "type": "number",
+          "layout": {
+            "row": "Row_18ym8g6",
+            "columns": null
+          },
+          "id": "Field_1cecfgs",
+          "key": "leistungKw"
+        },
+        {
+          "label": "Aktueller Fahrzeugwert (€)",
+          "type": "number",
+          "layout": {
+            "row": "Row_1v1wk96",
+            "columns": null
+          },
+          "id": "Field_15rzivm",
+          "key": "fahrzeugwert"
+        },
+        {
+          "subtype": "date",
+          "dateLabel": "Datum der Erstzulassung",
+          "type": "datetime",
+          "layout": {
+            "row": "Row_1v1wk96",
+            "columns": null
+          },
+          "id": "Field_1yir1t8",
+          "key": "erstzulassung"
+        },
+        {
+          "label": "Jährliche Fahrleistung (km)",
+          "type": "number",
+          "layout": {
+            "row": "Row_0plv4xa",
+            "columns": null
+          },
+          "id": "Field_05x05no",
+          "key": "jahreskilometer"
+        },
+        {
+          "label": "Nächtlicher Stellplatz",
+          "values": [
+            {
+              "label": "EINZELGARAGE",
+              "value": "EINZELGARAGE"
+            },
+            {
+              "label": "TIEFGARAGE_SAMMELGARAGE",
+              "value": "TIEFGARAGE_SAMMELGARAGE"
+            },
+            {
+              "label": "CARPORT_EIGENES_GRUNDSTUECK",
+              "value": "CARPORT_EIGENES_GRUNDSTUECK"
+            },
+            {
+              "label": "OEFFENTLICHE_STRASSE",
+              "value": "OEFFENTLICHE_STRASSE"
+            }
+          ],
+          "type": "select",
+          "layout": {
+            "row": "Row_0z8so42",
+            "columns": null
+          },
+          "id": "Field_1iv2shm",
+          "key": "stellplatz"
+        },
+        {
+          "subtype": "date",
+          "dateLabel": "Geburtsdatum jüngster Fahrer",
+          "type": "datetime",
+          "layout": {
+            "row": "Row_0uix6kr",
+            "columns": null
+          },
+          "id": "Field_0d6f8my",
+          "key": "juengsterFahrerGeburtsdatum"
+        },
+        {
+          "label": "Schadenfreiheitsklasse Haftpflicht",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_02qogy3",
+            "columns": null
+          },
+          "id": "Field_0zdmp7d",
+          "key": "sfKlasseHaftpflicht"
+        },
+        {
+          "label": "Schadenfreiheitsklasse Vollkasko",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_1abt7be",
+            "columns": null
+          },
+          "id": "Field_001keuk",
+          "key": "sfKlasseVollkasko",
+          "conditional": {
+            "hide": "=tarifvariante != \"KFZ_VOLLKASKO\""
+          }
+        }
+      ],
+      "showOutline": true,
+      "type": "group",
+      "layout": {
+        "row": "Row_0t4g582",
+        "columns": null
+      },
+      "id": "Field_1jfp4p7",
+      "conditional": {
+        "hide": "=ersicherungssparte != \"KFZ\""
+      }
+    },
+    {
+      "label": "Alle Einträge löschen",
+      "action": "reset",
+      "type": "button",
+      "layout": {
+        "row": "Row_124ii72",
+        "columns": 14
+      },
+      "id": "Field_0ddhl3v",
+      "properties": {
+        "allowSubmit": "true",
+        "key2": "value"
+      }
+    }
+  ],
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.52.0"
+  },
+  "schemaVersion": 19,
+  "id": "Form_lwg5hat",
+  "type": "default"
+}
