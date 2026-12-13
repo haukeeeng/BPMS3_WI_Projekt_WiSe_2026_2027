@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:biodi="http://bpmn.io/schema/dmn/biodi/2.0" id="Definitions_0j38hrc" name="DRD" namespace="http://camunda.org/schema/1.0/dmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <decision id="kfz_praemienzuschlaege" name="KFZ Prämienzuschläge berechnen">
+    <variable id="Variable_1" name="KFZ Prämienzuschläge berechnen" typeRef="Any" />
+    <decisionTable id="DecisionTable_1q9em2b" hitPolicy="COLLECT" aggregation="SUM">
+      <input id="Input_1" label="tarifvariante">
+        <inputExpression id="InputExpression_1" typeRef="string">
+          <text>tarifvariante</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_0078y69" label="jahreskilometer">
+        <inputExpression id="LiteralExpression_0cy01sb" typeRef="number">
+          <text>jahreskilometer</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_1efvp9w" label="stellplatz">
+        <inputExpression id="LiteralExpression_0wrq62q" typeRef="string">
+          <text>stellplatz</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_0wulyho" label="juengsterFahrerAlter" biodi:width="190">
+        <inputExpression id="LiteralExpression_1s8g4xz" typeRef="number">
+          <text>years and months duration(date(juengsterFahrer_Date), today()).years</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_1n93dvr" label="sfKlasseHaftpflicht">
+        <inputExpression id="LiteralExpression_13mjnui" typeRef="string">
+          <text>sfKlasseHaftpflicht</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_1w41guy" label="sfKlasseVollkasko">
+        <inputExpression id="LiteralExpression_17dewa4" typeRef="string">
+          <text>sfKlasseVollkasko</text>
+        </inputExpression>
+      </input>
+      <output id="Output_1" name="zuschlagJahrEuro" typeRef="number" />
+      <rule id="DecisionRule_1ho1hyu">
+        <inputEntry id="UnaryTests_05m3ape">
+          <text>"KFZ_VOLLKASKO"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_02mlb9c">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0hkoulw">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_07byrev">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_06wv0ql">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_18eksqf">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_1sc8xyk">
+          <text>260</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_1e9igac">
+        <inputEntry id="UnaryTests_09lx6tt">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_06qyy8o">
+          <text>&gt; 20000</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1pjnxto">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0enl3ht">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_01qog7v">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0kg9sj8">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_0z08usn">
+          <text>110</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_0wdzx26">
+        <inputEntry id="UnaryTests_0sqsort">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0tqhkit">
+          <text>[10001..20000]</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0ga3f20">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1uo0n8x">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_04stpy6">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_03li6xu">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_0xxyfjo">
+          <text>45</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_0ravotj">
+        <inputEntry id="UnaryTests_1ft3iix">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1djp4h9">
+          <text>&lt;= 10000</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0ujpz9k">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0a5i3w8">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1ad7adc">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1h0ympe">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_1os36ke">
+          <text>0</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_064u83d">
+        <inputEntry id="UnaryTests_02lc5y4">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0ml85ap">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1wy1kb4">
+          <text>"OEFFENTLICHE_STRASSE"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1el4yh3">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0brhw16">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0thilwy">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_1sdywbm">
+          <text>55</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_02cka5o">
+        <inputEntry id="UnaryTests_1h8nd5g">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0tsbjyk">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0kw0p2z">
+          <text>"EINZELGARAGE", "TIEFGARAGE_SAMMELGARAGE"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0yufa4s">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_19nujw2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0ipc0gg">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_03nxe40">
+          <text>0</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_093ftev">
+        <inputEntry id="UnaryTests_1tijeps">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0ht8uwk">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_06wnj2s">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_067j6qy">
+          <text>&lt; 23</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0o22ywm">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0s00rwk">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_0vwjih3">
+          <text>180</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_0wwjt7v">
+        <inputEntry id="UnaryTests_13lu7s8">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1k3my2s">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0zyaywj">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_027q6gl">
+          <text>&gt;= 23</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0b251wv">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0bss9u2">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_0809oep">
+          <text>0</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_1swp4s0">
+        <inputEntry id="UnaryTests_1eucqau">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_05i0mpd">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0uxpkqr">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1pbtcsz">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_07mkpio">
+          <text>"SF0"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0k6qp9h">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_0p64x5p">
+          <text>220</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_12wluej">
+        <inputEntry id="UnaryTests_19pm4ws">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0ihmf6d">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_19psg0z">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0dxz4sn">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0rk5io9">
+          <text>"SF10", "SF15", "SF20"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_07agyc1">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_1whal8p">
+          <text>-60</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram>
+      <dmndi:DMNShape id="Decision_181kv6m_di" dmnElementRef="kfz_praemienzuschlaege">
+        <dc:Bounds height="80" width="180" x="130" y="80" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

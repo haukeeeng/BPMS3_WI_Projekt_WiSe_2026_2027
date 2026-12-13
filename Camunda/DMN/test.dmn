@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_10z2wvb" name="DRD" namespace="http://camunda.org/schema/1.0/dmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <decision id="Decision_0icgrm7" name="KFZ Prämienzuschläge berechnen">
+    <variable id="Variable_1" name="KFZ Prämienzuschläge berechnen" typeRef="Any" />
+    <decisionTable id="DecisionTable_02w7usz" hitPolicy="COLLECT" aggregation="SUM">
+      <input id="Input_1">
+        <inputExpression id="InputExpression_1" typeRef="string">
+          <text>tarifvariante</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_0praifa" label="jahreskilometer">
+        <inputExpression id="LiteralExpression_06fq9v7" typeRef="number">
+          <text>jahreskilometer</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_1j2aka5">
+        <inputExpression id="LiteralExpression_02lo9h1" typeRef="string">
+          <text>stellplatz</text>
+        </inputExpression>
+      </input>
+      <output id="Output_1" label="zuschlagJahrEur" name="zuschlagJahrEur" typeRef="number" />
+      <rule id="DecisionRule_08qthou">
+        <inputEntry id="UnaryTests_09yu955">
+          <text>"KFZ_VOLLKASKO"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1tljh79">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_00ya3p4">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_13l1vs0">
+          <text>260</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_0yeh4xs">
+        <inputEntry id="UnaryTests_08ijwfr">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0pghh3k">
+          <text>&gt; 20000 </text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0j9f6en">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_1f40wui">
+          <text>110</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_1hghq26">
+        <inputEntry id="UnaryTests_09nwv3w">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1b8vvvf">
+          <text>[10001..20000]</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0vu21td">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_12tao8z">
+          <text>45</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_1eat13h">
+        <inputEntry id="UnaryTests_1mc0zlz">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0ez854h">
+          <text>&lt;= 10000</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_03ko5z5">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_1hs7foc">
+          <text>0</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_0cwftg5">
+        <inputEntry id="UnaryTests_17medum">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1uneir4">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_08ct8l9">
+          <text>"OEFENTLICHE_STRASSE"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_03mrv3a">
+          <text>55</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_1icofmy">
+        <inputEntry id="UnaryTests_1kvn8o0">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1ukigdv">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0qwt2ig">
+          <text>"EINZELGARAGE", "TIEFGARAGE_SAMMELGARAGE"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_1e2ehf4">
+          <text>0</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram>
+      <dmndi:DMNShape id="Decision_0icgrm7_di" dmnElementRef="Decision_0icgrm7">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

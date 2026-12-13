@@ -1,6 +1,8 @@
 package de.thkoeln.bpalab.kundendatensystem.versicherung.model
 
 import jakarta.validation.constraints.NotNull
+import java.math.BigDecimal
+
 
 
 class VertragDTO {
@@ -13,6 +15,8 @@ class VertragDTO {
 
     @NotNull
     var kundennummer: String? = null
+
+    var berechneteJahrespraemie: BigDecimal? = null
 
     var tarifID: Long? = null
 

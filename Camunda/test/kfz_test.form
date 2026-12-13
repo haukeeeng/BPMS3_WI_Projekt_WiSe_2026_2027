@@ -1,0 +1,106 @@
+{
+  "components": [
+    {
+      "label": "Fahrzeug",
+      "type": "select",
+      "layout": {
+        "row": "Row_0qmq7an",
+        "columns": null
+      },
+      "id": "Field_1721lfi",
+      "key": "fahrzeugFin",
+      "valuesExpression": "=fahrzeugeSource"
+    },
+    {
+      "label": "Tarif",
+      "type": "select",
+      "layout": {
+        "row": "Row_1pxplvn",
+        "columns": null
+      },
+      "id": "Field_1auj9jk",
+      "key": "tarifID",
+      "valuesExpression": "=tarifeSource"
+    },
+    {
+      "label": "Kundennummer",
+      "type": "select",
+      "layout": {
+        "row": "Row_0pu639t",
+        "columns": null
+      },
+      "id": "Field_1567vqm",
+      "key": "kundennummer",
+      "valuesExpression": "=for k in KundeList return { label: k.vorname + \" \" + k.nachname + \" (\" + k.kundennummer + \")\", value: k.kundennummer }"
+    },
+    {
+      "label": "tarifvariante",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_03buxj2",
+        "columns": null
+      },
+      "id": "Field_1eys40e",
+      "key": "tarifvariante"
+    },
+    {
+      "label": "stellplatz",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_00eluz8",
+        "columns": null
+      },
+      "id": "Field_09pi69g",
+      "key": "stellplatz"
+    },
+    {
+      "label": "jahreskilometer",
+      "type": "number",
+      "layout": {
+        "row": "Row_1e3nlxf",
+        "columns": null
+      },
+      "id": "Field_1kbt4xs",
+      "key": "jahreskilometer"
+    },
+    {
+      "label": "sfKlasseHaftpflicht",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_02txmia",
+        "columns": null
+      },
+      "id": "Field_00t4w4h",
+      "key": "sfKlasseHaftpflicht"
+    },
+    {
+      "label": "sfKlasseVollkasko",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_1h37b7g",
+        "columns": null
+      },
+      "id": "Field_06hc4bj",
+      "key": "sfKlasseVollkasko"
+    },
+    {
+      "label": "juengsterFahrer_Date",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_1a8q210",
+        "columns": null
+      },
+      "id": "Field_17xuxz1",
+      "key": "juengsterFahrer_Date"
+    }
+  ],
+  "type": "default",
+  "id": "Form_1qrpxnl",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.52.0"
+  },
+  "schemaVersion": 19
+}
