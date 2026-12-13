@@ -15,6 +15,8 @@ class VertragDTO {
     @NotNull
     var kundennummer: String? = null
 
+    var berechneteJahrespraemie: BigDecimal? = null
+
     var tarifID: Long? = null
 
     var tarifName: String? = null

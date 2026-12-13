@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 import java.time.Duration
 import java.lang.Long
+import java.math.BigDecimal
 
 @Component
 class VertragJobWorker(val camundaClient: CamundaClient,
@@ -126,6 +127,16 @@ class CreateVertragJobHandler(val vertragService: VertragService
             val bestehenderVertrag = variablesOut.get("Vertrag") as? Map<*, *>
             if (bestehenderVertrag != null && bestehenderVertrag.containsKey("id")) {
                 vertragDTO.id = Long.valueOf(bestehenderVertrag.get("id").toString())
+            }
+        }
+
+        val praemieRaw = variablesOut["berechneteJahrespraemie"]
+        if (praemieRaw != null) {
+            vertragDTO.berechneteJahrespraemie = when (praemieRaw) {
+                is BigDecimal -> praemieRaw
+                is Number -> BigDecimal.valueOf(praemieRaw.toDouble())
+                is String -> praemieRaw.trim().replace(",", ".").toBigDecimalOrNull()
+                else -> null
             }
         }
 

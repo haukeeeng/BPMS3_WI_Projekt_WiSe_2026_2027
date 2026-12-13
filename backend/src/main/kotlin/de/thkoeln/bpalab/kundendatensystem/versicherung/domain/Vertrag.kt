@@ -13,6 +13,7 @@ import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.SequenceGenerator
+import java.math.BigDecimal
 
 
 @Entity
@@ -38,6 +39,9 @@ class Vertrag {
     @Column
     @Enumerated(EnumType.STRING)
     var status: VertragsStatus? = null
+
+    @Column
+    var berechneteJahrespraemie: BigDecimal? = null
 
     @Column
     @Enumerated(EnumType.STRING)

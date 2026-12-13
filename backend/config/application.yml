@@ -40,6 +40,9 @@ jobworker:
   createVertragJobType: createVertragBPA-C
   updateVertragsstatusJobType: updateVertragsstatusBPA-C
   updateKundeLoeschvermerkJobType: updateKundeLoeschvermerkBPA-C
+  getAllFahrzeugeJobType: getAllFahrzeugeBPA-C
+  getAllTarifeJobType: getAllTarifeBPA-C
+  berechneKfzPraemieJobType: berechneKfzPraemieBPA-C
 
 
 

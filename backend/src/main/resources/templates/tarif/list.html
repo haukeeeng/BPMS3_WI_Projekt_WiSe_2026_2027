@@ -1,0 +1,54 @@
+<!DOCTYPE HTML>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+  <title>[[#{tarif.list.headline}]]</title>
+</head>
+<body>
+<div layout:fragment="content">
+  <div class="d-flex flex-wrap mb-4">
+    <h1 class="flex-grow-1">[[#{tarif.list.headline}]]</h1>
+    <div>
+      <a th:href="@{/tarifs/add}" class="btn btn-primary ms-2">[[#{tarif.list.createNew}]]</a>
+    </div>
+  </div>
+  <div th:if="${tarifs.empty}">[[#{tarif.list.empty}]]</div>
+  <div th:if="${!tarifs.empty}" class="table-responsive">
+    <table class="table table-striped table-hover align-middle">
+      <thead>
+      <tr>
+        <th scope="col">[[#{tarif.id.label}]]</th>
+        <th scope="col">[[#{tarif.tarifName.label}]]</th>
+        <th scope="col">[[#{tarif.tarifvariante.label}]]</th>
+        <th scope="col">[[#{tarif.grundpraemieMonatlich.label}]]</th>
+        <th scope="col">[[#{tarif.deckungssumme.label}]]</th>
+        <th scope="col">[[#{tarif.beschreibung.label}]]</th>
+        <th scope="col">[[#{tarif.versicherungssparteId.label}]]</th>
+        <th><!-- --></th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:each="tarif : ${tarifs}">
+        <td>[[${tarif.id}]]</td>
+        <td>[[${tarif.tarifName}]]</td>
+        <td>[[${tarif.tarifvariante}]]</td>
+        <td>[[${tarif.grundpraemieMonatlich}]]</td>
+        <td>[[${tarif.deckungssumme}]]</td>
+        <td>[[${tarif.beschreibung}]]</td>
+        <td>[[${tarif.versicherungssparteId}]]</td>
+        <td>
+          <div class="float-end text-nowrap">
+            <a th:href="@{/tarifs/edit/{id}(id=${tarif.id})}" class="btn btn-sm btn-secondary">[[#{tarif.list.edit}]]</a>
+            <form th:action="@{/tarifs/delete/{id}(id=${tarif.id})}"
+                  th:data-confirm-message="#{delete.confirm}" method="post" class="js-submit-confirm d-inline">
+              <button type="submit" class="btn btn-sm btn-secondary">[[#{tarif.list.delete}]]</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</body>
+</html>
