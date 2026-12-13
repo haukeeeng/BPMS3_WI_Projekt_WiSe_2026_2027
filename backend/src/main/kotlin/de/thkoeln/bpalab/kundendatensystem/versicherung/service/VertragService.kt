@@ -66,6 +66,8 @@ class VertragService(
         vertragDTO.versicherungssparteGenehmigungPflicht = versicherungssparte?.genehmigungspflichtig
         vertragDTO.gesundheitspruefungserforderlich = versicherungssparte?.gesundheitspruefungErforderlich
 
+        vertragDTO.berechneteJahrespraemie = vertrag.berechneteJahrespraemie
+
         /*
         vertragDTO.vertragssparte = vertrag.vertragssparte?.id
         val versicherungssparte = versicherungssparteRepository
@@ -102,6 +104,8 @@ class VertragService(
     private fun mapToEntity(vertragDTO: VertragDTO, vertrag: Vertrag): Vertrag {
         vertrag.status = vertragDTO.status
         vertrag.zahlungsweise = vertragDTO.zahlungsweise
+        vertragDTO.berechneteJahrespraemie?.let { vertrag.berechneteJahrespraemie = it }
+
         val kundennummer = if (vertragDTO.kundennummer == null) null else
             kundeRepository.findById(vertragDTO.kundennummer!!)
                 .orElseThrow { NotFoundException("kundennummer not found") }
