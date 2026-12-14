@@ -18,8 +18,11 @@ import {
   CheckCheckIcon,
   ClockIcon,
   DownloadIcon,
+  FileSearchIcon,
   FileTextIcon,
   FileX2Icon,
+  LifeBuoyIcon,
+  LockIcon,
   MailIcon,
   PrinterIcon,
   RefreshCwIcon,
@@ -45,6 +48,12 @@ import {
   saveKnownPostfachIds,
   subscribePostfachRead,
 } from "@/lib/postfach-read-storage"
+import {
+  getSchufaForContract,
+  linkSchufaToVertragId,
+  type StoredSchufaRecord,
+} from "@/lib/schufa-storage"
+import { openSupportModal } from "@/lib/support-modal-bus"
 import { cn } from "@/lib/utils"
 
 interface VertragItem {
@@ -62,6 +71,11 @@ interface VertragItem {
   grundpraemieMonatlich?: number | null
   deckungssumme?: number | null
   zahlungsweise?: string | null
+  schufaBonitaetsScore?: number | null
+  schufaDokumentName?: string | null
+  schufaAusstellungsdatum?: string | null
+  schufaNegativmerkmale?: string | null
+  schufaKorrekturHinweis?: string | null
 }
 
 type PostfachTab = "vertraege" | "dokumente"
@@ -253,6 +267,51 @@ function formatTarifTitle(
   return tarifName || "Gesundheitstarif"
 }
 
+function resolveContractSchufa(
+  contract: VertragItem
+): StoredSchufaRecord | null {
+  const local = getSchufaForContract(
+    contract.vertragsId,
+    contract.processInstanceKey
+  )
+  const hasBackendData = Boolean(
+    contract.schufaDokumentName ||
+      contract.schufaKorrekturHinweis ||
+      contract.schufaBonitaetsScore != null
+  )
+  if (!local && !hasBackendData) {
+    return null
+  }
+  return {
+    processInstanceKey:
+      contract.processInstanceKey ?? local?.processInstanceKey,
+    vertragsId: contract.vertragsId,
+    dokumentName:
+      contract.schufaDokumentName ??
+      local?.dokumentName ??
+      "SCHUFA-Auszug",
+    vollstaendigerName:
+      local?.vollstaendigerName ??
+      ([contract.vorname, contract.nachname].filter(Boolean).join(" ") || null),
+    vorname: local?.vorname ?? contract.vorname ?? null,
+    nachname: local?.nachname ?? contract.nachname ?? null,
+    bonitaetsScore:
+      contract.schufaBonitaetsScore ?? local?.bonitaetsScore ?? null,
+    bonitaetsScoreBasis: local?.bonitaetsScoreBasis ?? null,
+    ausstellungsdatum:
+      contract.schufaAusstellungsdatum ?? local?.ausstellungsdatum ?? null,
+    negativmerkmale:
+      contract.schufaNegativmerkmale ??
+      local?.negativmerkmale ??
+      "Keine Angabe",
+    negativmerkmaleVorhanden: local?.negativmerkmaleVorhanden,
+    hinweise: local?.hinweise,
+    korrekturHinweis:
+      contract.schufaKorrekturHinweis ?? local?.korrekturHinweis,
+    uploadedAt: local?.uploadedAt ?? new Date().toISOString(),
+  }
+}
+
 function getStatusPresentation(status: string) {
   switch (status) {
     case "AKTIVIERT":
@@ -387,6 +446,10 @@ function PostfachPageInner() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<PostfachTab>("vertraege")
   const [selectedDoc, setSelectedDoc] = useState<PostfachDocument | null>(null)
+  const [schufaInspectTarget, setSchufaInspectTarget] = useState<{
+    contract: VertragItem
+    schufa: StoredSchufaRecord
+  } | null>(null)
   const [cancelTarget, setCancelTarget] = useState<VertragItem | null>(null)
   const [cancelStep, setCancelStep] = useState<CancelModalStep>("grund")
   const [cancelReason, setCancelReason] = useState<CancelReasonId>("beitrag")
@@ -481,6 +544,11 @@ function PostfachPageInner() {
       setLoadError(null)
       setContracts(result.items)
       saveKnownPostfachIds(result.items.map((item) => item.vertragsId))
+      for (const item of result.items) {
+        if (item.processInstanceKey && item.vertragsId) {
+          linkSchufaToVertragId(item.processInstanceKey, item.vertragsId)
+        }
+      }
     },
     []
   )
@@ -513,6 +581,17 @@ function PostfachPageInner() {
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [selectedDoc])
+
+  useEffect(() => {
+    if (!schufaInspectTarget) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSchufaInspectTarget(null)
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [schufaInspectTarget])
 
   useEffect(() => {
     if (!cancelTarget) return
@@ -1003,6 +1082,7 @@ function PostfachPageInner() {
                             const statusHref = item.processInstanceKey
                               ? `/status?instanceKey=${item.processInstanceKey}`
                               : "/status"
+                            const schufaData = resolveContractSchufa(item)
 
                             return (
                               <li key={item.vertragsId} className="p-6">
@@ -1113,6 +1193,26 @@ function PostfachPageInner() {
                                 </dl>
 
                                 <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3.5">
+                                  {schufaData && (
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => {
+                                        markPostfachIdRead(item.vertragsId)
+                                        setSchufaInspectTarget({
+                                          contract: item,
+                                          schufa: schufaData,
+                                        })
+                                      }}
+                                    >
+                                      <FileSearchIcon
+                                        className="size-3.5"
+                                        aria-hidden="true"
+                                      />
+                                      Eingelesene Daten ansehen
+                                    </Button>
+                                  )}
                                   {isActiveContract && (
                                     <Button
                                       type="button"
@@ -1490,6 +1590,137 @@ function PostfachPageInner() {
                 </span>
               </div>
             </article>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Eingelesene SCHUFA-Daten ansehen */}
+      {schufaInspectTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="schufa-inspect-modal-title"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setSchufaInspectTarget(null)
+            }
+          }}
+          className="s4y-no-print fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-4 sm:p-6"
+        >
+          <div className="w-full max-w-lg overflow-hidden rounded-lg border border-line-strong bg-surface shadow-raised">
+            <div className="brand-bar h-[3px] w-full" aria-hidden="true" />
+            <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
+              <div>
+                <span className="eyebrow inline-flex items-center gap-1.5">
+                  <LockIcon className="size-3" aria-hidden="true" />
+                  Vertrag #{schufaInspectTarget.contract.vertragsId} ·
+                  Schreibgeschützte Einsicht
+                </span>
+                <h2
+                  id="schufa-inspect-modal-title"
+                  className="mt-1 font-display text-xl text-ink"
+                >
+                  Eingelesene SCHUFA-Daten
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSchufaInspectTarget(null)}
+                aria-label="Dialog schließen"
+                className="inline-grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border border-line-strong bg-paper text-ink transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <XIcon className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="space-y-4 p-6">
+              <dl className="divide-y divide-line rounded-lg border border-line bg-paper px-4 text-sm">
+                <div className="flex items-baseline justify-between gap-4 py-3">
+                  <dt className="text-xs text-slate">Dokument</dt>
+                  <dd className="font-mono text-xs font-medium text-ink">
+                    {schufaInspectTarget.schufa.dokumentName}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 py-3">
+                  <dt className="text-xs text-slate">Erkannter Name</dt>
+                  <dd className="font-medium text-ink">
+                    {schufaInspectTarget.schufa.vollstaendigerName ||
+                      "Nicht erkannt"}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 py-3">
+                  <dt className="text-xs text-slate">SCHUFA-Basisscore</dt>
+                  <dd className="font-mono text-sm font-semibold tabular text-ink">
+                    {schufaInspectTarget.schufa.bonitaetsScore != null
+                      ? `${schufaInspectTarget.schufa.bonitaetsScore} %`
+                      : "Nicht erkannt"}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 py-3">
+                  <dt className="text-xs text-slate">Ausstellungsdatum</dt>
+                  <dd className="font-mono text-xs tabular text-ink">
+                    {schufaInspectTarget.schufa.ausstellungsdatum ||
+                      "Nicht erkannt"}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 py-3">
+                  <dt className="text-xs text-slate">Negativmerkmale</dt>
+                  <dd className="text-right text-xs font-medium text-ink">
+                    {schufaInspectTarget.schufa.negativmerkmale}
+                  </dd>
+                </div>
+              </dl>
+
+              {schufaInspectTarget.schufa.korrekturHinweis && (
+                <div className="rounded-md border border-emerald/30 bg-emerald-tint/40 p-3.5 text-xs">
+                  <p className="font-semibold text-ink">
+                    Ihr Korrekturwunsch beim Antrag:
+                  </p>
+                  <p className="mt-1 whitespace-pre-wrap text-slate">
+                    {schufaInspectTarget.schufa.korrekturHinweis}
+                  </p>
+                </div>
+              )}
+
+              <p className="text-xs leading-relaxed text-slate">
+                Fällt Ihnen nachträglich ein Fehler bei den eingelesenen
+                SCHUFA-Werten auf? Über den Support können Sie direkt eine
+                Korrekturprüfung für diesen Vertrag anstoßen.
+              </p>
+
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSchufaInspectTarget(null)}
+                >
+                  Schließen
+                </Button>
+                <Button
+                  type="button"
+                  variant="spot"
+                  size="sm"
+                  onClick={() => {
+                    const target = schufaInspectTarget.contract
+                    setSchufaInspectTarget(null)
+                    openSupportModal({
+                      kategorie: "Korrekturwunsch zu eingelesenen Daten",
+                      vertragId: String(target.vertragsId),
+                      kundenName:
+                        [target.vorname, target.nachname]
+                          .filter(Boolean)
+                          .join(" ") || undefined,
+                      kundenEmail: target.email ?? clerkEmail ?? undefined,
+                    })
+                  }}
+                >
+                  <LifeBuoyIcon className="size-3.5" aria-hidden="true" />
+                  Korrekturwunsch an Support senden
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
       )}

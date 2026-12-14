@@ -34,4 +34,14 @@ class VertragDTO {
     var grundpraemieMonatlich: BigDecimal? = null
 
     var deckungssumme: BigDecimal? = null
+
+    var schufaBonitaetsScore: Int? = null
+
+    var schufaDokumentName: String? = null
+
+    var schufaAusstellungsdatum: String? = null
+
+    var schufaNegativmerkmale: String? = null
+
+    var schufaKorrekturHinweis: String? = null
 }

@@ -260,6 +260,91 @@
             "hide": "=vorerkrankungen != true"
           },
           "readonly": true
+        },
+        {
+          "label": "Eingelesener SCHUFA-Basisscore",
+          "type": "number",
+          "layout": {
+            "row": "Row_0schufa01",
+            "columns": null
+          },
+          "id": "Field_1schufascore01",
+          "key": "bonitaetsScore",
+          "appearance": {
+            "suffixAdorner": "%"
+          },
+          "conditional": {
+            "hide": "=schufaDokumentName = null and schufaKorrekturHinweis = null"
+          },
+          "readonly": true
+        },
+        {
+          "label": "SCHUFA-Dokument",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0schufa01",
+            "columns": null
+          },
+          "id": "Field_1schufadok01",
+          "key": "schufaDokumentName",
+          "conditional": {
+            "hide": "=schufaDokumentName = null or schufaDokumentName = \"\""
+          },
+          "readonly": true
+        },
+        {
+          "label": "SCHUFA-Ausstellungsdatum",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0schufa02",
+            "columns": null
+          },
+          "id": "Field_1schufadatum01",
+          "key": "schufaAusstellungsdatum",
+          "conditional": {
+            "hide": "=schufaAusstellungsdatum = null or schufaAusstellungsdatum = \"\""
+          },
+          "readonly": true
+        },
+        {
+          "label": "SCHUFA-Negativmerkmale",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_0schufa02",
+            "columns": null
+          },
+          "id": "Field_1schufaneg01",
+          "key": "schufaNegativmerkmale",
+          "conditional": {
+            "hide": "=schufaNegativmerkmale = null or schufaNegativmerkmale = \"\""
+          },
+          "readonly": true
+        },
+        {
+          "text": "### ⚠️ Korrekturwunsch des Kunden zu den eingelesenen SCHUFA-Daten\nDer Kunde hat eine Abweichung zu den automatisch ausgelesenen SCHUFA-Angaben gemeldet. Bitte prüfen Sie die Anmerkung vor der Genehmigungsentscheidung:",
+          "type": "text",
+          "layout": {
+            "row": "Row_0schufa03_hint",
+            "columns": null
+          },
+          "id": "Field_1schufakorrhint01",
+          "conditional": {
+            "hide": "=schufaKorrekturHinweis = null or schufaKorrekturHinweis = \"\""
+          }
+        },
+        {
+          "label": "Korrekturwunsch des Kunden zu den eingelesenen SCHUFA-Daten",
+          "type": "textarea",
+          "layout": {
+            "row": "Row_0schufa03",
+            "columns": null
+          },
+          "id": "Field_1schufakorr01",
+          "key": "schufaKorrekturHinweis",
+          "conditional": {
+            "hide": "=schufaKorrekturHinweis = null or schufaKorrekturHinweis = \"\""
+          },
+          "readonly": true
         }
       ],
       "showOutline": true,

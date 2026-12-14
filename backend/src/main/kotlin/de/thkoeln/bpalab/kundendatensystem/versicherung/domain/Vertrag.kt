@@ -50,6 +50,21 @@ class Vertrag {
     @Column(name = "process_instance_key")
     var processInstanceKey: Long? = null
 
+    @Column
+    var schufaBonitaetsScore: Int? = null
+
+    @Column
+    var schufaDokumentName: String? = null
+
+    @Column
+    var schufaAusstellungsdatum: String? = null
+
+    @Column
+    var schufaNegativmerkmale: String? = null
+
+    @Column(length = 1000)
+    var schufaKorrekturHinweis: String? = null
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
         name = "kundennummer_id",

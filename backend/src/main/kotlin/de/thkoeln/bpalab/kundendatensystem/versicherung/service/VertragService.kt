@@ -70,6 +70,11 @@ class VertragService(
         vertragDTO.versicherungssparteGenehmigungPflicht = versicherungssparte?.genehmigungspflichtig
         vertragDTO.gesundheitspruefungserforderlich = versicherungssparte?.gesundheitspruefungErforderlich
         vertragDTO.berechneteJahrespraemie = vertrag.berechneteJahrespraemie
+        vertragDTO.schufaBonitaetsScore = vertrag.schufaBonitaetsScore
+        vertragDTO.schufaDokumentName = vertrag.schufaDokumentName
+        vertragDTO.schufaAusstellungsdatum = vertrag.schufaAusstellungsdatum
+        vertragDTO.schufaNegativmerkmale = vertrag.schufaNegativmerkmale
+        vertragDTO.schufaKorrekturHinweis = vertrag.schufaKorrekturHinweis
 
         /*
         vertragDTO.vertragssparte = vertrag.vertragssparte?.id
@@ -111,6 +116,11 @@ class VertragService(
         if (vertragDTO.processInstanceKey != null) {
             vertrag.processInstanceKey = vertragDTO.processInstanceKey
         }
+        vertragDTO.schufaBonitaetsScore?.let { vertrag.schufaBonitaetsScore = it }
+        vertragDTO.schufaDokumentName?.let { vertrag.schufaDokumentName = it }
+        vertragDTO.schufaAusstellungsdatum?.let { vertrag.schufaAusstellungsdatum = it }
+        vertragDTO.schufaNegativmerkmale?.let { vertrag.schufaNegativmerkmale = it }
+        vertragDTO.schufaKorrekturHinweis?.let { vertrag.schufaKorrekturHinweis = it }
         val kundennummer = if (vertragDTO.kundennummer == null) null else
             kundeRepository.findById(vertragDTO.kundennummer!!)
                 .orElseThrow { NotFoundException("kundennummer not found") }

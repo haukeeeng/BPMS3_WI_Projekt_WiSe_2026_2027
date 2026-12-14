@@ -28,6 +28,7 @@ camunda:
   process:
     onboarding-id: BPA-C-Online-Gesundheit
     rueckgewinnung-id: BPA-C-Rueckgewinnung
+    support-id: BPA-C-Support
 
 # Job Types from Service Tasks
 jobworker:
@@ -49,6 +50,10 @@ jobworker:
 
 # ------------ no changes below this line !!! -----------------
 spring:
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   h2:
     console:
       enabled: true

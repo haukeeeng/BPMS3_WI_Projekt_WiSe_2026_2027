@@ -7,15 +7,19 @@ import de.thkoeln.bpalab.kundendatensystem.versicherung.model.VertragsStatus
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.TarifRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VersicherungssparteRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VertragRepository
+import de.thkoeln.bpalab.kundendatensystem.versicherung.service.SchufaPdfParserService
 import io.camunda.client.CamundaClient
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.json.JsonParserFactory
 import org.springframework.data.domain.Sort
 import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.*
+import org.springframework.web.multipart.MaxUploadSizeExceededException
+import org.springframework.web.multipart.MultipartFile
 import java.math.BigDecimal
 import java.net.URI
 import java.net.http.HttpClient
@@ -64,6 +68,11 @@ class AntragRequest {
     var raucher: Boolean? = null
     var vorerkrankungen: Boolean? = null
     var vorerkrankungenDetails: String? = null
+    // Optionale SCHUFA-Nachweis-Felder
+    var schufaKorrekturHinweis: String? = null
+    var schufaAusstellungsdatum: String? = null
+    var schufaNegativmerkmale: String? = null
+    var schufaDokumentName: String? = null
 }
 
 data class AntragResponse(
@@ -101,7 +110,12 @@ data class AntragLiveStatusResponse(
     val tarifvariante: String? = null,
     val grundpraemieMonatlich: BigDecimal? = null,
     val deckungssumme: BigDecimal? = null,
-    val zahlungsweise: String? = null
+    val zahlungsweise: String? = null,
+    val schufaBonitaetsScore: Int? = null,
+    val schufaDokumentName: String? = null,
+    val schufaAusstellungsdatum: String? = null,
+    val schufaNegativmerkmale: String? = null,
+    val schufaKorrekturHinweis: String? = null
 )
 
 data class VertragUebersichtItem(
@@ -117,7 +131,12 @@ data class VertragUebersichtItem(
     val tarifvariante: String? = null,
     val grundpraemieMonatlich: BigDecimal? = null,
     val deckungssumme: BigDecimal? = null,
-    val zahlungsweise: String? = null
+    val zahlungsweise: String? = null,
+    val schufaBonitaetsScore: Int? = null,
+    val schufaDokumentName: String? = null,
+    val schufaAusstellungsdatum: String? = null,
+    val schufaNegativmerkmale: String? = null,
+    val schufaKorrekturHinweis: String? = null
 )
 
 class KuendigungRequest {
@@ -164,6 +183,7 @@ class AntragRestController(
     private val versicherungssparteRepository: VersicherungssparteRepository,
     private val tarifRepository: TarifRepository,
     private val vertragRepository: VertragRepository,
+    private val schufaPdfParserService: SchufaPdfParserService,
     @Value("\${camunda.process.onboarding-id:BPA-C-Online-Gesundheit}")
     private val onboardingProcessId: String,
     @Value("\${camunda.process.rueckgewinnung-id:BPA-C-Rueckgewinnung}")
@@ -266,6 +286,10 @@ class AntragRestController(
         putIfNotBlank(variablen, "iban", request.iban)
         putIfNotBlank(variablen, "versicherungsbeginn", request.versicherungsbeginn)
         putIfNotBlank(variablen, "vorerkrankungenDetails", request.vorerkrankungenDetails)
+        putIfNotBlank(variablen, "schufaDokumentName", request.schufaDokumentName)
+        putIfNotBlank(variablen, "schufaAusstellungsdatum", request.schufaAusstellungsdatum)
+        putIfNotBlank(variablen, "schufaNegativmerkmale", request.schufaNegativmerkmale)
+        putIfNotBlank(variablen, "schufaKorrekturHinweis", request.schufaKorrekturHinweis)
 
         request.selbstbeteiligung?.let { variablen["selbstbeteiligung"] = it }
         request.koerpergroesseCm?.let { variablen["koerpergroesseCm"] = it }
@@ -319,6 +343,68 @@ class AntragRestController(
             )
         }
     }
+
+    @PostMapping("/dokument/schufa", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
+    fun parseSchufaDokument(
+        @RequestParam("file") file: MultipartFile,
+        @RequestParam(required = false) vorname: String?,
+        @RequestParam(required = false) nachname: String?
+    ): ResponseEntity<Any> {
+        if (file.isEmpty) {
+            return ResponseEntity.badRequest().body(
+                AntragErrorResponse("Die hochgeladene Datei ist leer.")
+            )
+        }
+        if (file.size > MAX_SCHUFA_PDF_BYTES) {
+            return ResponseEntity.badRequest().body(
+                AntragErrorResponse("Die PDF-Datei darf maximal 5 MB groß sein.")
+            )
+        }
+
+        val mimeType = file.contentType?.substringBefore(';')?.trim()?.lowercase()
+        if (mimeType != "application/pdf") {
+            return ResponseEntity.badRequest().body(
+                AntragErrorResponse("Ungültiges Dateiformat. Es werden nur PDF-Dateien (application/pdf) akzeptiert.")
+            )
+        }
+
+        val bytes = try {
+            file.bytes
+        } catch (ex: Exception) {
+            logger.warn("Fehler beim Lesen des SCHUFA-Uploads: {}", ex.message)
+            return ResponseEntity.badRequest().body(
+                AntragErrorResponse("Die hochgeladene Datei konnte nicht gelesen werden.")
+            )
+        }
+
+        val hasPdfHeader = bytes.size >= 4 &&
+            bytes[0] == '%'.code.toByte() &&
+            bytes[1] == 'P'.code.toByte() &&
+            bytes[2] == 'D'.code.toByte() &&
+            bytes[3] == 'F'.code.toByte()
+        if (!hasPdfHeader) {
+            return ResponseEntity.badRequest().body(
+                AntragErrorResponse("Ungültiges Dateiformat. Die Datei enthält keinen gültigen PDF-Header.")
+            )
+        }
+
+        return try {
+            val dokumentName = file.originalFilename?.trim()?.ifBlank { null } ?: "schufa-nachweis.pdf"
+            val result = schufaPdfParserService.parse(bytes, dokumentName, vorname, nachname)
+            ResponseEntity.ok(result)
+        } catch (ex: Exception) {
+            logger.warn("Fehler beim Auslesen des SCHUFA-PDFs: {}", ex.message)
+            ResponseEntity.badRequest().body(
+                AntragErrorResponse("Das PDF-Dokument konnte nicht ausgelesen werden. Bitte prüfen Sie die Datei.")
+            )
+        }
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException::class)
+    fun handleMaxUploadSize(): ResponseEntity<AntragErrorResponse> =
+        ResponseEntity.badRequest().body(
+            AntragErrorResponse("Die PDF-Datei darf maximal 5 MB groß sein.")
+        )
 
     @GetMapping("/status/{processInstanceKey}")
     @Transactional(readOnly = true)
@@ -507,7 +593,12 @@ class AntragRestController(
         tarifvariante = tarif?.tarifvariante,
         grundpraemieMonatlich = tarif?.grundpraemieMonatlich,
         deckungssumme = tarif?.deckungssumme,
-        zahlungsweise = zahlungsweise?.name
+        zahlungsweise = zahlungsweise?.name,
+        schufaBonitaetsScore = schufaBonitaetsScore,
+        schufaDokumentName = schufaDokumentName,
+        schufaAusstellungsdatum = schufaAusstellungsdatum,
+        schufaNegativmerkmale = schufaNegativmerkmale,
+        schufaKorrekturHinweis = schufaKorrekturHinweis
     )
 
     private fun fetchCamundaInstance(processInstanceKey: Long): CamundaInstanceInfo? {
@@ -658,5 +749,6 @@ class AntragRestController(
 
     companion object {
         private const val DEFAULT_BONITAET_SCORE = 80
+        private const val MAX_SCHUFA_PDF_BYTES = 5L * 1024L * 1024L
     }
 }

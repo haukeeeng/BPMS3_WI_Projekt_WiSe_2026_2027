@@ -3,10 +3,11 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react"
-import { MailIcon, MenuIcon } from "lucide-react"
+import { LifeBuoyIcon, MailIcon, MenuIcon } from "lucide-react"
 
 import { Logo } from "@/components/brand/logo"
 import { CustomerAuthControls } from "@/components/site/customer-auth-controls"
+import { SupportModal } from "@/components/site/support-modal"
 import { ThemeToggle } from "@/components/site/theme-toggle"
 import {
   Sheet,
@@ -24,6 +25,7 @@ import {
 } from "@/lib/postfach-read-storage"
 import { BACKEND_SLOTS } from "@/lib/backend-slots"
 import { NAV_ITEMS, isActivePath } from "@/lib/nav"
+import { openSupportModal } from "@/lib/support-modal-bus"
 import { cn } from "@/lib/utils"
 
 export function SiteHeader() {
@@ -122,6 +124,16 @@ export function SiteHeader() {
           </div>
 
           <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => openSupportModal()}
+              aria-label="Hilfe & Support"
+              title="Hilfe & Support"
+              className="inline-grid size-11 cursor-pointer place-items-center rounded-full border border-line-strong bg-surface text-ink transition-[background-color,border-color,transform] duration-150 ease-out-strong outline-none hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] lg:size-10"
+            >
+              <LifeBuoyIcon className="size-4" aria-hidden="true" />
+            </button>
+
             <Link
               href="/postfach"
               aria-label={postfachLabel}
@@ -243,6 +255,22 @@ export function SiteHeader() {
                         )}
                       </Link>
                     </li>
+
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false)
+                          openSupportModal()
+                        }}
+                        className="flex min-h-12 w-full cursor-pointer items-center justify-between rounded-lg px-3 text-left text-base font-medium text-slate transition-colors hover:bg-tint hover:text-ink"
+                      >
+                        <span className="inline-flex items-center gap-2.5">
+                          <LifeBuoyIcon className="size-4" aria-hidden="true" />
+                          <span>Hilfe &amp; Support</span>
+                        </span>
+                      </button>
+                    </li>
                   </ul>
                 </nav>
 
@@ -268,6 +296,7 @@ export function SiteHeader() {
       </div>
 
       <div className="brand-bar h-[3px] w-full" aria-hidden="true" />
+      <SupportModal />
     </header>
   )
 }

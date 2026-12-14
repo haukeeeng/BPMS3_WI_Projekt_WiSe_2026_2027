@@ -41,6 +41,7 @@ dependencies {
     implementation("org.webjars.npm:flatpickr:4.6.13")
 // Source: https://mvnrepository.com/artifact/io.camunda/camunda-spring-boot-4-starter
     implementation("io.camunda:camunda-spring-boot-4-starter:8.8.17")
+    implementation("org.apache.pdfbox:pdfbox:3.0.3")
 }
 
 tasks.withType<KotlinCompile>().configureEach {

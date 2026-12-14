@@ -143,6 +143,23 @@ class CreateVertragJobHandler(val vertragService: VertragService
         val statusInput = variablesOut["vertragsstatus"]?.toString()
         vertragDTO.status = parseVertragsStatus(statusInput, VertragsStatus.IN_PRUEFUNG)
 
+        val schufaDokumentName = variablesOut["schufaDokumentName"]?.toString()?.trim()?.ifBlank { null }
+        val schufaAusstellungsdatum = variablesOut["schufaAusstellungsdatum"]?.toString()?.trim()?.ifBlank { null }
+        val schufaNegativmerkmale = variablesOut["schufaNegativmerkmale"]?.toString()?.trim()?.ifBlank { null }
+        val schufaKorrekturHinweis = variablesOut["schufaKorrekturHinweis"]?.toString()?.trim()?.ifBlank { null }
+        vertragDTO.schufaDokumentName = schufaDokumentName
+        vertragDTO.schufaAusstellungsdatum = schufaAusstellungsdatum
+        vertragDTO.schufaNegativmerkmale = schufaNegativmerkmale
+        vertragDTO.schufaKorrekturHinweis = schufaKorrekturHinweis
+        if (schufaDokumentName != null || schufaKorrekturHinweis != null) {
+            val scoreRaw = variablesOut["bonitaetsScore"]
+            vertragDTO.schufaBonitaetsScore = when (scoreRaw) {
+                is Number -> scoreRaw.toInt()
+                is String -> scoreRaw.trim().toIntOrNull()
+                else -> null
+            }
+        }
+
         val vertragId = vertragService.create(vertragDTO)
         vertragDTO = vertragService.get(vertragId)
         variablesOut.put("Vertrag", vertragDTO)

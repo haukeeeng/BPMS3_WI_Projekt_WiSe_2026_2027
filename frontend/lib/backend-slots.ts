@@ -36,6 +36,8 @@ export const BACKEND_SLOTS = {
   startAntragPath: "/api/antrag/start",
   statusPath: "/api/antrag/status",
   contractsPath: "/api/antrag/vertraege",
+  schufaUploadPath: "/api/antrag/dokument/schufa",
+  supportAnfragePath: "/api/support/anfrage",
   cancelContractPath: (id: number) => `/api/antrag/vertraege/${id}/kuendigen`,
   policyPdfPath: (id: number) => `/api/antrag/vertraege/${id}/police.pdf`,
   endpoints: {
@@ -49,6 +51,7 @@ export const BACKEND_SLOTS = {
 export const CAMUNDA_SLOTS = {
   onboardingProcessId: "BPA-C-Online-Gesundheit",
   retentionProcessId: "BPA-C-Rueckgewinnung",
+  supportProcessId: "BPA-C-Support",
   revocationMessageName: "msg_widerruf",
   revocationFormKey: "camunda-form:widerruf-v1",
 } as const
