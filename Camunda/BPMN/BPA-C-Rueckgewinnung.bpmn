@@ -80,7 +80,7 @@
         <di:waypoint x="320" y="310" />
         <di:waypoint x="450" y="310" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="342" y="286" width="90" height="14" />
+          <dc:Bounds x="332" y="286" width="116" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_DeaktiviertToEnd_di" bpmnElement="Flow_DeaktiviertToEnd">
