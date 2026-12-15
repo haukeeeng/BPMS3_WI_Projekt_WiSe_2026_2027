@@ -5,6 +5,7 @@ export interface StoredSchufaRecord {
   vollstaendigerName?: string | null
   vorname?: string | null
   nachname?: string | null
+  geburtsdatum?: string | null
   bonitaetsScore: number | null
   bonitaetsScoreBasis?: number | null
   ausstellungsdatum?: string | null

@@ -136,9 +136,9 @@
           <text>Risikobewertung.risikostufe</text>
         </inputExpression>
       </input>
-      <input id="InputClause_korrekturwunsch" label="korrekturwunsch">
+      <input id="InputClause_korrekturwunsch" label="manuellePruefung">
         <inputExpression id="LiteralExpression_korrekturwunsch" typeRef="boolean">
-          <text>schufaKorrekturHinweis != null and schufaKorrekturHinweis != ""</text>
+          <text>manuellePruefungErforderlich = true or (schufaKorrekturHinweis != null and schufaKorrekturHinweis != "")</text>
         </inputExpression>
       </input>
       <output id="OutputClause_0q9tedm" name="vertragsstatus" typeRef="string" />
@@ -162,27 +162,6 @@
           <text>"ABGELEHNT"</text>
         </outputEntry>
       </rule>
-      <rule id="DecisionRule_korrekturwunsch">
-        <description>Kunde hat Korrekturwunsch zu eingelesenen SCHUFA-Daten gemeldet</description>
-        <inputEntry id="UnaryTests_korr_tarif">
-          <text></text>
-        </inputEntry>
-        <inputEntry id="UnaryTests_korr_score">
-          <text></text>
-        </inputEntry>
-        <inputEntry id="UnaryTests_korr_alter">
-          <text></text>
-        </inputEntry>
-        <inputEntry id="UnaryTests_korr_risiko">
-          <text></text>
-        </inputEntry>
-        <inputEntry id="UnaryTests_korr_flag">
-          <text>true</text>
-        </inputEntry>
-        <outputEntry id="LiteralExpression_korr_out">
-          <text>"IN_PRUEFUNG"</text>
-        </outputEntry>
-      </rule>
       <rule id="DecisionRule_0xp4wei">
         <inputEntry id="UnaryTests_0dtzpw9">
           <text>"KFZ-Vollkasko"</text>
@@ -201,6 +180,48 @@
         </inputEntry>
         <outputEntry id="LiteralExpression_0j17amh">
           <text>"ABGELEHNT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_gesundheit_kritisch">
+        <description>Gesundheitstarif bei kritischem Bonitaets-Basisscore (&lt;50) ablehnen</description>
+        <inputEntry id="UnaryTests_ges_krit_tarif">
+          <text>"Zahnzusatz", "Pflegezusatz"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ges_krit_score">
+          <text>&lt;50</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ges_krit_alter">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ges_krit_risiko">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ges_krit_korr">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ges_krit_out">
+          <text>"ABGELEHNT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_korrekturwunsch">
+        <description>Identitaetsabweichung oder Korrekturwunsch zu eingelesenen Bonitaetsdaten erfordert manuelle Pruefung</description>
+        <inputEntry id="UnaryTests_korr_tarif">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_korr_score">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_korr_alter">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_korr_risiko">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_korr_flag">
+          <text>true</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_korr_out">
+          <text>"IN_PRUEFUNG"</text>
         </outputEntry>
       </rule>
       <rule id="DecisionRule_0dknk20">
@@ -283,29 +304,8 @@
           <text>"IN_PRUEFUNG"</text>
         </outputEntry>
       </rule>
-      <rule id="DecisionRule_gesundheit_kritisch">
-        <description>Gesundheitstarif bei kritischem SCHUFA-Basisscore (&lt;50) ablehnen</description>
-        <inputEntry id="UnaryTests_ges_krit_tarif">
-          <text>"Zahnzusatz", "Pflegezusatz"</text>
-        </inputEntry>
-        <inputEntry id="UnaryTests_ges_krit_score">
-          <text>&lt;50</text>
-        </inputEntry>
-        <inputEntry id="UnaryTests_ges_krit_alter">
-          <text></text>
-        </inputEntry>
-        <inputEntry id="UnaryTests_ges_krit_risiko">
-          <text></text>
-        </inputEntry>
-        <inputEntry id="UnaryTests_ges_krit_korr">
-          <text></text>
-        </inputEntry>
-        <outputEntry id="LiteralExpression_ges_krit_out">
-          <text>"ABGELEHNT"</text>
-        </outputEntry>
-      </rule>
       <rule id="DecisionRule_gesundheit_mittel">
-        <description>Gesundheitstarif bei mittlerem SCHUFA-Basisscore (50-79) manuell pruefen</description>
+        <description>Gesundheitstarif bei mittlerem Bonitaets-Basisscore (50-79) manuell pruefen</description>
         <inputEntry id="UnaryTests_ges_mit_tarif">
           <text>"Zahnzusatz", "Pflegezusatz"</text>
         </inputEntry>

@@ -274,7 +274,7 @@
             "suffixAdorner": "%"
           },
           "conditional": {
-            "hide": "=schufaDokumentName = null and schufaKorrekturHinweis = null"
+            "hide": "=schufaDokumentName = null and schufaKorrekturHinweis = null and bonitaetAbweichungHinweis = null"
           },
           "readonly": true
         },
@@ -317,6 +317,32 @@
           "key": "schufaNegativmerkmale",
           "conditional": {
             "hide": "=schufaNegativmerkmale = null or schufaNegativmerkmale = \"\""
+          },
+          "readonly": true
+        },
+        {
+          "text": "### ⚠️ Identitäts- / Datenabweichung im Bonitätsnachweis\nDie Personendaten im hochgeladenen Bonitätsnachweis weichen von den Antragsangaben ab. Die automatische Aktivierung wurde daher gesperrt:",
+          "type": "text",
+          "layout": {
+            "row": "Row_0bonitaet_abw_hint",
+            "columns": null
+          },
+          "id": "Field_1bonitaetabwhint01",
+          "conditional": {
+            "hide": "=bonitaetAbweichungHinweis = null or bonitaetAbweichungHinweis = \"\""
+          }
+        },
+        {
+          "label": "Erkannte Abweichung (Antrag vs. Bonitätsnachweis)",
+          "type": "textarea",
+          "layout": {
+            "row": "Row_0bonitaet_abw",
+            "columns": null
+          },
+          "id": "Field_1bonitaetabw01",
+          "key": "bonitaetAbweichungHinweis",
+          "conditional": {
+            "hide": "=bonitaetAbweichungHinweis = null or bonitaetAbweichungHinweis = \"\""
           },
           "readonly": true
         },

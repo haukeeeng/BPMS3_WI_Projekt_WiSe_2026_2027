@@ -86,6 +86,7 @@ class VertragService(
         vertragDTO.schufaAusstellungsdatum = vertrag.schufaAusstellungsdatum
         vertragDTO.schufaNegativmerkmale = vertrag.schufaNegativmerkmale
         vertragDTO.schufaKorrekturHinweis = vertrag.schufaKorrekturHinweis
+        vertragDTO.bonitaetAbweichungHinweis = vertrag.bonitaetAbweichungHinweis
         vertragDTO.ablehnungsgrund = vertrag.ablehnungsgrund
         vertragDTO.pruefnotiz = vertrag.pruefnotiz
 
@@ -134,6 +135,7 @@ class VertragService(
         vertragDTO.schufaAusstellungsdatum?.let { vertrag.schufaAusstellungsdatum = it }
         vertragDTO.schufaNegativmerkmale?.let { vertrag.schufaNegativmerkmale = it }
         vertragDTO.schufaKorrekturHinweis?.let { vertrag.schufaKorrekturHinweis = it }
+        vertragDTO.bonitaetAbweichungHinweis?.let { vertrag.bonitaetAbweichungHinweis = it }
         vertragDTO.ablehnungsgrund?.let { vertrag.ablehnungsgrund = it }
         vertragDTO.pruefnotiz?.let { vertrag.pruefnotiz = it }
         val kundennummer = if (vertragDTO.kundennummer == null) null else

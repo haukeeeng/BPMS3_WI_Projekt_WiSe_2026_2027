@@ -128,7 +128,7 @@
     <bpmn:sequenceFlow id="Flow_dmn_to_vertrag" sourceRef="Task_DmnEntscheidung" targetRef="Task_CreateVertrag" />
     <bpmn:sequenceFlow id="Flow_vertrag_to_gw" sourceRef="Task_CreateVertrag" targetRef="Gateway_DmnErgebnis" />
     <bpmn:sequenceFlow id="Flow_dmn_aktiviert" name="AKTIVIERT" sourceRef="Gateway_DmnErgebnis" targetRef="Gateway_ActivateMerge">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=vertragsstatus = "AKTIVIERT"</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=vertragsstatus = "AKTIVIERT" and not(manuellePruefungErforderlich = true)</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_dmn_pruefung" name="IN_PRUEFUNG" sourceRef="Gateway_DmnErgebnis" targetRef="Task_RisikoPruefung" />
     <bpmn:sequenceFlow id="Flow_dmn_abgelehnt" name="ABGELEHNT" sourceRef="Gateway_DmnErgebnis" targetRef="Gateway_RejectMerge">

@@ -67,15 +67,64 @@ interface GesundheitDraft {
 interface SchufaExtraktionResult {
   erkannt: boolean
   dokumentName: string
+  nachweisToken?: string | null
   vorname?: string | null
   nachname?: string | null
   vollstaendigerName?: string | null
+  geburtsdatum?: string | null
+  strasse?: string | null
+  hausnummer?: string | null
+  plz?: string | null
+  ort?: string | null
   bonitaetsScoreBasis?: number | null
   bonitaetsScore?: number | null
   ausstellungsdatum?: string | null
   negativmerkmaleVorhanden: boolean
   negativmerkmale: string
   hinweise: string[]
+}
+
+function normalizeTextToken(raw: string | null | undefined): string {
+  return (raw ?? "").trim().replace(/\s+/g, " ").toLowerCase()
+}
+
+function computeIdentityMismatch(
+  result: SchufaExtraktionResult | null,
+  vorname: string,
+  nachname: string,
+  geburtsdatum: string
+): { hasMismatch: boolean; reasons: string[] } {
+  if (!result) return { hasMismatch: false, reasons: [] }
+
+  const reasons: string[] = []
+  const antragName = [vorname.trim(), nachname.trim()].filter(Boolean).join(" ")
+  const pdfVorname = result.vorname?.trim() || ""
+  const pdfNachname = result.nachname?.trim() || ""
+
+  if (!pdfVorname || !pdfNachname) {
+    reasons.push(
+      "Name im hochgeladenen Nachweis konnte nicht eindeutig verifiziert werden."
+    )
+  } else if (
+    normalizeTextToken(vorname) !== normalizeTextToken(pdfVorname) ||
+    normalizeTextToken(nachname) !== normalizeTextToken(pdfNachname)
+  ) {
+    reasons.push(
+      `Abweichender Name: Antrag „${antragName || "—"}“ vs. Nachweis „${pdfVorname} ${pdfNachname}“.`
+    )
+  }
+
+  const pdfBirth = result.geburtsdatum?.trim() || ""
+  const antragBirth = geburtsdatum.trim()
+  if (!pdfBirth) {
+    reasons.push("Geburtsdatum im hochgeladenen Nachweis nicht erkannt.")
+  } else if (antragBirth && antragBirth !== pdfBirth) {
+    reasons.push(
+      `Abweichendes Geburtsdatum: Antrag „${formatBirthDateDE(antragBirth)}“ vs. Nachweis „${formatBirthDateDE(pdfBirth)}“.`
+    )
+  }
+
+  return { hasMismatch: reasons.length > 0, reasons }
 }
 
 function getSchufaScoreBadge(score: number | null | undefined) {
@@ -369,6 +418,7 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
     useState<boolean>(false)
   const [schufaKorrekturHinweis, setSchufaKorrekturHinweis] =
     useState<string>("")
+  const [autoFilledFields, setAutoFilledFields] = useState<string[]>([])
   const schufaFileInputRef = useRef<HTMLInputElement>(null)
 
   const [fieldErrors, setFieldErrors] = useState<
@@ -518,6 +568,7 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
     setSchufaUploadError(null)
     setSchufaKorrekturOffen(false)
     setSchufaKorrekturHinweis("")
+    setAutoFilledFields([])
     if (schufaFileInputRef.current) {
       schufaFileInputRef.current.value = ""
     }
@@ -551,8 +602,6 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
     try {
       const formData = new FormData()
       formData.append("file", file)
-      if (vorname.trim()) formData.append("vorname", vorname.trim())
-      if (nachname.trim()) formData.append("nachname", nachname.trim())
 
       const response = await fetch(
         `${BACKEND_SLOTS.baseUrl}${BACKEND_SLOTS.schufaUploadPath}`,
@@ -587,10 +636,58 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
       if (!extracted.erkannt) {
         setSchufaKorrekturOffen(true)
       }
+
+      const filled: string[] = []
+      const keysToClear: FieldKey[] = []
+
+      if (extracted.vorname?.trim()) {
+        setVorname(extracted.vorname.trim())
+        filled.push("Vorname")
+        keysToClear.push("vorname")
+      }
+      if (extracted.nachname?.trim()) {
+        setNachname(extracted.nachname.trim())
+        filled.push("Nachname")
+        keysToClear.push("nachname")
+      }
+      if (extracted.geburtsdatum?.trim()) {
+        setGeburtsdatum(extracted.geburtsdatum.trim())
+        filled.push("Geburtsdatum")
+        keysToClear.push("geburtsdatum")
+      }
+      if (extracted.strasse?.trim()) {
+        setStrasse(extracted.strasse.trim())
+        filled.push("Straße")
+      }
+      if (extracted.hausnummer?.trim()) {
+        setHausnummer(extracted.hausnummer.trim())
+        filled.push("Hausnummer")
+      }
+      if (extracted.plz?.trim()) {
+        setPlz(extracted.plz.trim())
+        filled.push("PLZ")
+        keysToClear.push("plz")
+      }
+      if (extracted.ort?.trim()) {
+        setOrt(extracted.ort.trim())
+        filled.push("Ort")
+      }
+
+      if (keysToClear.length > 0) {
+        setFieldErrors((prev) => {
+          const next = { ...prev }
+          for (const key of keysToClear) {
+            delete next[key]
+          }
+          return next
+        })
+      }
+      setAutoFilledFields(filled)
+
       toast.success("Bonitätsnachweis eingelesen", {
         description:
           extracted.bonitaetsScore != null
-            ? `Erkannter Basisscore: ${extracted.bonitaetsScore} %`
+            ? `Basisscore ${extracted.bonitaetsScore} % · ${filled.length} Stammdatenfelder übernommen`
             : extracted.dokumentName,
       })
     } catch {
@@ -878,6 +975,11 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
               ? vorerkrankungenDetails.trim() || undefined
               : undefined,
             bonitaetsScore: schufaResult?.bonitaetsScore ?? undefined,
+            bonitaetNachweisToken: schufaResult?.nachweisToken || undefined,
+            bonitaetDokumentName: schufaResult?.dokumentName || undefined,
+            bonitaetPdfVorname: schufaResult?.vorname || undefined,
+            bonitaetPdfNachname: schufaResult?.nachname || undefined,
+            bonitaetPdfGeburtsdatum: schufaResult?.geburtsdatum || undefined,
             schufaDokumentName: schufaResult?.dokumentName || undefined,
             schufaAusstellungsdatum:
               schufaResult?.ausstellungsdatum || undefined,
@@ -948,6 +1050,7 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
           vollstaendigerName: schufaResult?.vollstaendigerName,
           vorname: schufaResult?.vorname,
           nachname: schufaResult?.nachname,
+          geburtsdatum: schufaResult?.geburtsdatum,
           bonitaetsScore: schufaResult?.bonitaetsScore ?? null,
           bonitaetsScoreBasis: schufaResult?.bonitaetsScoreBasis ?? null,
           ausstellungsdatum: schufaResult?.ausstellungsdatum ?? null,
@@ -1188,6 +1291,13 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
     )
   }
 
+  const identityCheck = computeIdentityMismatch(
+    schufaResult,
+    vorname,
+    nachname,
+    geburtsdatum
+  )
+
   if (step === "pruefen") {
     const addressSummary = formatAddress(strasse, hausnummer, plz, ort)
     const reviewSections: {
@@ -1342,6 +1452,13 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
                   id: "schufaNegativ",
                   label: "Negativmerkmale",
                   value: schufaResult.negativmerkmale,
+                },
+                {
+                  id: "schufaIdentitaet",
+                  label: "Identitätsabgleich (Bonitätsnachweis)",
+                  value: identityCheck.hasMismatch
+                    ? "Abweichung erkannt – manuelle Prüfung durch Fachteam"
+                    : "Übereinstimmung bestätigt",
                 },
               ]
             : []),
@@ -2364,7 +2481,288 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
               Angaben zur versicherten Person
             </h2>
 
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {/* Schnellstart: Bonitätsnachweis (PDF) ganz oben */}
+            <div className="mt-4 rounded-lg border border-line bg-paper p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-ink">
+                    Schnellstart: Bonitätsnachweis (PDF) hochladen
+                  </h3>
+                  <p className="mt-0.5 text-xs text-slate">
+                    Laden Sie Ihre Bonitäts- bzw. Selbstauskunft als PDF (max.
+                    5 MB) hoch. Name, Geburtsdatum und Anschrift werden direkt
+                    in die Felder übernommen; Bonitätswerte bleiben
+                    schreibgeschützt.
+                  </p>
+                </div>
+                {schufaResult && (
+                  <button
+                    type="button"
+                    onClick={clearSchufaUpload}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-line-strong bg-surface px-3 py-1 text-xs font-medium text-slate transition-colors hover:bg-tint hover:text-ink"
+                  >
+                    <XIcon className="size-3.5" aria-hidden="true" />
+                    Dokument entfernen
+                  </button>
+                )}
+              </div>
+
+              <div className="mt-3">
+                <label
+                  htmlFor="schufa-upload-input"
+                  className={cn(
+                    "flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-line-strong bg-surface px-4 py-4 text-center transition-colors hover:border-emerald/60 hover:bg-tint/50",
+                    schufaUploading && "pointer-events-none opacity-65"
+                  )}
+                >
+                  <UploadIcon
+                    className="size-5 text-emerald"
+                    aria-hidden="true"
+                  />
+                  <span className="text-sm font-medium text-ink">
+                    {schufaUploading
+                      ? "Bonitätsnachweis wird analysiert…"
+                      : schufaResult
+                        ? "Anderen Bonitätsnachweis (PDF) auswählen"
+                        : "Bonitätsnachweis als PDF hier auswählen und automatisch auslesen"}
+                  </span>
+                  <span className="text-xs text-slate">
+                    Format: PDF, maximale Dateigröße 5 MB
+                  </span>
+                  <input
+                    ref={schufaFileInputRef}
+                    id="schufa-upload-input"
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    disabled={schufaUploading}
+                    onChange={(e) => void handleSchufaFileChange(e)}
+                    className="sr-only"
+                  />
+                </label>
+                <p className="mt-2.5 flex items-start gap-1.5 text-[0.6875rem] leading-relaxed text-slate">
+                  <LockIcon
+                    className="mt-0.5 size-3 shrink-0 text-emerald"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    Datenminimierung (DSGVO): Ihr PDF wird ausschließlich zur
+                    Auslesung der Antragsdaten im Arbeitsspeicher verarbeitet
+                    und nicht dauerhaft gespeichert. Bei Abweichungen oder
+                    Korrekturwünschen erfolgt immer eine menschliche Prüfung.
+                  </span>
+                </p>
+              </div>
+
+              {schufaUploadError && (
+                <div
+                  role="alert"
+                  className="mt-3 flex items-start gap-2.5 rounded-md border border-[var(--status-danger)] bg-risk-red-tint/60 p-3 text-xs text-ink"
+                >
+                  <AlertCircleIcon
+                    className="mt-0.5 size-4 shrink-0 text-[var(--status-danger)]"
+                    aria-hidden="true"
+                  />
+                  <span>{schufaUploadError}</span>
+                </div>
+              )}
+
+              {schufaResult && autoFilledFields.length > 0 && (
+                <div className="mt-3 flex items-start gap-2 rounded-md border border-emerald/30 bg-emerald-tint/45 px-3 py-2 text-xs text-ink">
+                  <CheckCircle2Icon
+                    className="mt-0.5 size-3.5 shrink-0 text-emerald"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    Automatisch in die Eingabefelder übernommen (frei
+                    bearbeitbar):{" "}
+                    <span className="font-medium">
+                      {autoFilledFields.join(", ")}
+                    </span>
+                    .
+                  </span>
+                </div>
+              )}
+
+              {schufaResult && identityCheck.hasMismatch && (
+                <div
+                  role="status"
+                  className="mt-3 flex items-start gap-2.5 rounded-md border border-line-strong bg-risk-amber-tint/70 p-3 text-xs text-ink"
+                >
+                  <AlertCircleIcon
+                    className="mt-0.5 size-4 shrink-0 text-ink"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <p className="font-semibold text-ink">
+                      Die geänderten Personendaten weichen vom hochgeladenen
+                      Nachweis ab – Ihr Antrag wird daher automatisch manuell
+                      geprüft.
+                    </p>
+                    {identityCheck.reasons.length > 0 && (
+                      <ul className="mt-1 space-y-0.5 text-slate">
+                        {identityCheck.reasons.map((reason, idx) => (
+                          <li key={idx}>• {reason}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {schufaResult &&
+                (() => {
+                  const scoreMeta = getSchufaScoreBadge(
+                    schufaResult.bonitaetsScore
+                  )
+                  return (
+                    <div className="mt-3 space-y-3">
+                      <div className="rounded-lg border border-line-strong bg-surface p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+                          <div className="flex items-center gap-2">
+                            <FileSearchIcon
+                              className="size-4 text-emerald"
+                              aria-hidden="true"
+                            />
+                            <h4 className="text-sm font-semibold text-ink">
+                              Eingelesene Bonitätsdaten
+                            </h4>
+                          </div>
+                          <span className="inline-flex items-center gap-1 rounded-full border border-line bg-paper px-2.5 py-0.5 text-[0.6875rem] font-medium text-slate">
+                            <LockIcon
+                              className="size-3"
+                              aria-hidden="true"
+                            />
+                            Schreibgeschützt übernommen
+                          </span>
+                        </div>
+
+                        <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+                          <div>
+                            <dt className="text-xs text-slate">
+                              Personendaten lt. Nachweis
+                            </dt>
+                            <dd className="mt-0.5 font-medium text-ink">
+                              {schufaResult.vollstaendigerName ||
+                                "Nicht erkannt"}
+                              {schufaResult.geburtsdatum && (
+                                <span className="ml-1.5 font-mono text-xs text-slate">
+                                  ({formatBirthDateDE(schufaResult.geburtsdatum)})
+                                </span>
+                              )}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-xs text-slate">
+                              Basisscore (automatisch übernommen)
+                            </dt>
+                            <dd className="mt-1 flex flex-wrap items-center gap-2">
+                              <span
+                                className={cn(
+                                  "inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold tabular",
+                                  scoreMeta.badgeClass
+                                )}
+                              >
+                                {schufaResult.bonitaetsScore != null
+                                  ? `${schufaResult.bonitaetsScore} %`
+                                  : "Nicht erkannt"}
+                              </span>
+                              <span className="text-xs text-slate">
+                                {scoreMeta.label}
+                                {schufaResult.bonitaetsScoreBasis != null &&
+                                schufaResult.bonitaetsScoreBasis !==
+                                  schufaResult.bonitaetsScore
+                                  ? ` (${schufaResult.bonitaetsScoreBasis.toFixed(1).replace(".", ",")} %)`
+                                  : ""}
+                              </span>
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-xs text-slate">
+                              Ausstellungsdatum
+                            </dt>
+                            <dd className="mt-0.5 font-mono text-xs font-medium tabular text-ink">
+                              {schufaResult.ausstellungsdatum ||
+                                "Nicht erkannt"}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-xs text-slate">
+                              Negativmerkmale
+                            </dt>
+                            <dd className="mt-0.5 text-xs font-medium text-ink">
+                              {schufaResult.negativmerkmale}
+                            </dd>
+                          </div>
+                          <div className="sm:col-span-2">
+                            <dt className="text-xs text-slate">Dokument</dt>
+                            <dd className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-xs text-slate">
+                              <FileTextIcon
+                                className="size-3.5"
+                                aria-hidden="true"
+                              />
+                              <span>{schufaResult.dokumentName}</span>
+                            </dd>
+                          </div>
+                        </dl>
+
+                        {schufaResult.hinweise.length > 0 && (
+                          <ul className="mt-3 space-y-1 border-t border-line pt-3 text-xs text-slate">
+                            {schufaResult.hinweise.map((hinweis, idx) => (
+                              <li key={idx}>• {hinweis}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            setSchufaKorrekturOffen((prev) => !prev)
+                          }
+                        >
+                          {schufaKorrekturOffen
+                            ? "Korrekturfeld ausblenden"
+                            : "Abweichung melden / Korrekturwunsch äußern"}
+                        </Button>
+                        {schufaKorrekturHinweis.trim() && (
+                          <span className="text-xs font-medium text-emerald">
+                            Korrekturwunsch erfasst (wird manuell geprüft)
+                          </span>
+                        )}
+                      </div>
+
+                      {schufaKorrekturOffen && (
+                        <div className="rounded-lg border border-line bg-surface p-4">
+                          <FormField
+                            id="schufaKorrekturHinweis"
+                            label="Korrekturwunsch zu den eingelesenen Bonitätsdaten"
+                            hint="Beschreiben Sie kurz, welche Angabe falsch ausgelesen wurde. Bei einem Korrekturwunsch prüft ein Mitarbeiter Ihren Antrag manuell."
+                          >
+                            {({ id, describedBy, className }) => (
+                              <textarea
+                                id={id}
+                                rows={3}
+                                aria-describedby={describedBy}
+                                placeholder="z. B. Mein Basisscore liegt laut aktuellem Schreiben bei 94 %, oder der Nachname wurde verwechselt..."
+                                value={schufaKorrekturHinweis}
+                                onChange={(e) =>
+                                  setSchufaKorrekturHinweis(e.target.value)
+                                }
+                                className={cn(className, "min-h-20")}
+                              />
+                            )}
+                          </FormField>
+                        </div>
+                      )}
+                    </div>
+                  )
+                })()}
+            </div>
+
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <FormField
                 id="vorname"
                 label="Vorname"
@@ -2723,249 +3121,6 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
                 </FormField>
               </div>
             )}
-
-            {/* Bonitäts- & Selbstauskunft (PDF) */}
-            <div className="mt-6 border-t border-line pt-6">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-semibold text-ink">
-                    Bonitäts- &amp; Selbstauskunft als PDF (optional)
-                  </h3>
-                  <p className="mt-0.5 text-xs text-slate">
-                    Laden Sie Ihren aktuellen Bonitätsnachweis bzw. Ihre
-                    Selbstauskunft als PDF (max. 5 MB) hoch. Relevante Werte
-                    werden automatisch schreibgeschützt übernommen.
-                  </p>
-                </div>
-                {schufaResult && (
-                  <button
-                    type="button"
-                    onClick={clearSchufaUpload}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-line-strong bg-paper px-3 py-1 text-xs font-medium text-slate transition-colors hover:bg-tint hover:text-ink"
-                  >
-                    <XIcon className="size-3.5" aria-hidden="true" />
-                    Dokument entfernen
-                  </button>
-                )}
-              </div>
-
-              <div className="mt-3">
-                <label
-                  htmlFor="schufa-upload-input"
-                  className={cn(
-                    "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong bg-paper px-4 py-5 text-center transition-colors hover:border-emerald/60 hover:bg-tint/50",
-                    schufaUploading && "pointer-events-none opacity-65"
-                  )}
-                >
-                  <UploadIcon
-                    className="size-5 text-emerald"
-                    aria-hidden="true"
-                  />
-                  <span className="text-sm font-medium text-ink">
-                    {schufaUploading
-                      ? "Bonitätsnachweis wird analysiert…"
-                      : schufaResult
-                        ? "Anderen Bonitätsnachweis (PDF) auswählen"
-                        : "Bonitätsnachweis als PDF hier auswählen und automatisch auslesen"}
-                  </span>
-                  <span className="text-xs text-slate">
-                    Format: PDF, maximale Dateigröße 5 MB
-                  </span>
-                  <input
-                    ref={schufaFileInputRef}
-                    id="schufa-upload-input"
-                    type="file"
-                    accept="application/pdf,.pdf"
-                    disabled={schufaUploading}
-                    onChange={(e) => void handleSchufaFileChange(e)}
-                    className="sr-only"
-                  />
-                </label>
-              </div>
-
-              {schufaUploadError && (
-                <div
-                  role="alert"
-                  className="mt-3 flex items-start gap-2.5 rounded-md border border-[var(--status-danger)] bg-risk-red-tint/60 p-3 text-xs text-ink"
-                >
-                  <AlertCircleIcon
-                    className="mt-0.5 size-4 shrink-0 text-[var(--status-danger)]"
-                    aria-hidden="true"
-                  />
-                  <span>{schufaUploadError}</span>
-                </div>
-              )}
-
-              {schufaResult &&
-                (() => {
-                  const scoreMeta = getSchufaScoreBadge(
-                    schufaResult.bonitaetsScore
-                  )
-                  const erwarteterName = [vorname.trim(), nachname.trim()]
-                    .filter(Boolean)
-                    .join(" ")
-                  const liveNameAbweichung =
-                    Boolean(erwarteterName) &&
-                    Boolean(schufaResult.vollstaendigerName) &&
-                    !schufaResult.vollstaendigerName!.toLowerCase().includes(
-                      erwarteterName.toLowerCase()
-                    ) &&
-                    erwarteterName.toLowerCase() !==
-                      schufaResult.vollstaendigerName!.toLowerCase()
-
-                  return (
-                    <div className="mt-4 space-y-3">
-                      <div className="rounded-lg border border-line-strong bg-paper p-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-                          <div className="flex items-center gap-2">
-                            <FileSearchIcon
-                              className="size-4 text-emerald"
-                              aria-hidden="true"
-                            />
-                            <h4 className="text-sm font-semibold text-ink">
-                              Eingelesene Bonitätsdaten
-                            </h4>
-                          </div>
-                          <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 text-[0.6875rem] font-medium text-slate">
-                            <LockIcon
-                              className="size-3"
-                              aria-hidden="true"
-                            />
-                            Schreibgeschützt übernommen
-                          </span>
-                        </div>
-
-                        <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-                          <div>
-                            <dt className="text-xs text-slate">
-                              Erkannter Name
-                            </dt>
-                            <dd className="mt-0.5 font-medium text-ink">
-                              {schufaResult.vollstaendigerName ||
-                                "Nicht erkannt"}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt className="text-xs text-slate">
-                              Basisscore (automatisch übernommen)
-                            </dt>
-                            <dd className="mt-1 flex flex-wrap items-center gap-2">
-                              <span
-                                className={cn(
-                                  "inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold tabular",
-                                  scoreMeta.badgeClass
-                                )}
-                              >
-                                {schufaResult.bonitaetsScore != null
-                                  ? `${schufaResult.bonitaetsScore} %`
-                                  : "Nicht erkannt"}
-                              </span>
-                              <span className="text-xs text-slate">
-                                {scoreMeta.label}
-                                {schufaResult.bonitaetsScoreBasis != null &&
-                                schufaResult.bonitaetsScoreBasis !==
-                                  schufaResult.bonitaetsScore
-                                  ? ` (${schufaResult.bonitaetsScoreBasis.toFixed(1).replace(".", ",")} %)`
-                                  : ""}
-                              </span>
-                            </dd>
-                          </div>
-                          <div>
-                            <dt className="text-xs text-slate">
-                              Ausstellungsdatum
-                            </dt>
-                            <dd className="mt-0.5 font-mono text-xs font-medium tabular text-ink">
-                              {schufaResult.ausstellungsdatum ||
-                                "Nicht erkannt"}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt className="text-xs text-slate">
-                              Negativmerkmale
-                            </dt>
-                            <dd className="mt-0.5 text-xs font-medium text-ink">
-                              {schufaResult.negativmerkmale}
-                            </dd>
-                          </div>
-                          <div className="sm:col-span-2">
-                            <dt className="text-xs text-slate">Dokument</dt>
-                            <dd className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-xs text-slate">
-                              <FileTextIcon
-                                className="size-3.5"
-                                aria-hidden="true"
-                              />
-                              <span>{schufaResult.dokumentName}</span>
-                            </dd>
-                          </div>
-                        </dl>
-
-                        {(schufaResult.hinweise.length > 0 ||
-                          liveNameAbweichung) && (
-                          <ul className="mt-3 space-y-1 border-t border-line pt-3 text-xs text-slate">
-                            {liveNameAbweichung &&
-                              !schufaResult.hinweise.some((h) =>
-                                h.includes("Namensabweichung")
-                              ) && (
-                                <li className="text-ink">
-                                  • Hinweis: Im Antrag steht „{erwarteterName}“,
-                                  im Dokument steht „
-                                  {schufaResult.vollstaendigerName}“.
-                                </li>
-                              )}
-                            {schufaResult.hinweise.map((hinweis, idx) => (
-                              <li key={idx}>• {hinweis}</li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            setSchufaKorrekturOffen((prev) => !prev)
-                          }
-                        >
-                          {schufaKorrekturOffen
-                            ? "Korrekturfeld ausblenden"
-                            : "Abweichung melden / Korrekturwunsch äußern"}
-                        </Button>
-                        {schufaKorrekturHinweis.trim() && (
-                          <span className="text-xs font-medium text-emerald">
-                            Korrekturwunsch erfasst (wird manuell geprüft)
-                          </span>
-                        )}
-                      </div>
-
-                      {schufaKorrekturOffen && (
-                        <div className="rounded-lg border border-line bg-paper p-4">
-                          <FormField
-                            id="schufaKorrekturHinweis"
-                            label="Korrekturwunsch zu den eingelesenen Bonitätsdaten"
-                            hint="Beschreiben Sie kurz, welche Angabe falsch ausgelesen wurde. Bei einem Korrekturwunsch prüft ein Mitarbeiter Ihren Antrag manuell."
-                          >
-                            {({ id, describedBy, className }) => (
-                              <textarea
-                                id={id}
-                                rows={3}
-                                aria-describedby={describedBy}
-                                placeholder="z. B. Mein Basisscore liegt laut aktuellem Schreiben bei 94 %, oder der Nachname wurde verwechselt..."
-                                value={schufaKorrekturHinweis}
-                                onChange={(e) =>
-                                  setSchufaKorrekturHinweis(e.target.value)
-                                }
-                                className={cn(className, "min-h-20")}
-                              />
-                            )}
-                          </FormField>
-                        </div>
-                      )}
-                    </div>
-                  )
-                })()}
-            </div>
           </section>
         </div>
 

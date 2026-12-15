@@ -45,6 +45,8 @@ class VertragDTO {
 
     var schufaKorrekturHinweis: String? = null
 
+    var bonitaetAbweichungHinweis: String? = null
+
     var ablehnungsgrund: String? = null
 
     var pruefnotiz: String? = null

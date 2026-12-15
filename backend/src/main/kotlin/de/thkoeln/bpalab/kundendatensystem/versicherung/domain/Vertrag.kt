@@ -66,6 +66,9 @@ class Vertrag {
     var schufaKorrekturHinweis: String? = null
 
     @Column(length = 1000)
+    var bonitaetAbweichungHinweis: String? = null
+
+    @Column(length = 1000)
     var ablehnungsgrund: String? = null
 
     @Column(length = 1000)

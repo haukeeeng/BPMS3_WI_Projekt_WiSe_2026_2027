@@ -7,6 +7,7 @@ import de.thkoeln.bpalab.kundendatensystem.versicherung.model.VertragsStatus
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.TarifRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VersicherungssparteRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VertragRepository
+import de.thkoeln.bpalab.kundendatensystem.versicherung.service.SchufaExtraktionResult
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.SchufaPdfParserService
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.VertragService
 import io.camunda.client.CamundaClient
@@ -34,6 +35,7 @@ import java.time.Period
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.Base64
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 class AntragRequest {
@@ -69,11 +71,16 @@ class AntragRequest {
     var raucher: Boolean? = null
     var vorerkrankungen: Boolean? = null
     var vorerkrankungenDetails: String? = null
-    // Optionale SCHUFA-Nachweis-Felder
+    // Optionale Bonitätsnachweis-Felder
     var schufaKorrekturHinweis: String? = null
     var schufaAusstellungsdatum: String? = null
     var schufaNegativmerkmale: String? = null
     var schufaDokumentName: String? = null
+    var bonitaetNachweisToken: String? = null
+    var bonitaetPdfVorname: String? = null
+    var bonitaetPdfNachname: String? = null
+    var bonitaetPdfGeburtsdatum: String? = null
+    var bonitaetDokumentName: String? = null
 }
 
 data class AntragResponse(
@@ -117,6 +124,7 @@ data class AntragLiveStatusResponse(
     val schufaAusstellungsdatum: String? = null,
     val schufaNegativmerkmale: String? = null,
     val schufaKorrekturHinweis: String? = null,
+    val bonitaetAbweichungHinweis: String? = null,
     val ablehnungsgrund: String? = null,
     val pruefnotiz: String? = null
 )
@@ -140,6 +148,7 @@ data class VertragUebersichtItem(
     val schufaAusstellungsdatum: String? = null,
     val schufaNegativmerkmale: String? = null,
     val schufaKorrekturHinweis: String? = null,
+    val bonitaetAbweichungHinweis: String? = null,
     val ablehnungsgrund: String? = null,
     val pruefnotiz: String? = null
 )
@@ -178,6 +187,16 @@ private data class PendingAntragSnapshot(
     val startedAt: String
 )
 
+private data class CachedNachweis(
+    val result: SchufaExtraktionResult,
+    val createdAt: Instant
+)
+
+data class IdentityCheckOutcome(
+    val manuellePruefungErforderlich: Boolean,
+    val bonitaetAbweichungHinweis: String?
+)
+
 private data class CamundaInstanceInfo(
     val state: String,
     val hasIncident: Boolean,
@@ -208,6 +227,7 @@ class AntragRestController(
         .connectTimeout(Duration.ofSeconds(2))
         .build()
     private val pendingSnapshots = ConcurrentHashMap<Long, PendingAntragSnapshot>()
+    private val nachweisCache = ConcurrentHashMap<String, CachedNachweis>()
 
     @PostMapping("/start")
     fun starteAntrag(@RequestBody request: AntragRequest): ResponseEntity<Any> {
@@ -253,8 +273,40 @@ class AntragRestController(
         val effectiveTarifName = tarifEntity?.tarifName ?: request.tarifName?.trim().orEmpty()
         val effectiveTarifVariante = tarifEntity?.tarifvariante ?: request.tarifvariante?.trim().orEmpty()
         val effectiveZahlungsweise = request.zahlungsweise?.trim()?.uppercase()?.ifBlank { null } ?: "MONATLICH"
-        val effectiveBonitaet = request.bonitaetsScore ?: DEFAULT_BONITAET_SCORE
         val effectiveGewicht = request.gewichtKg ?: request.koerpergewichtKg
+
+        val cachedNachweis = request.bonitaetNachweisToken
+            ?.trim()
+            ?.ifBlank { null }
+            ?.let { token -> lookupCachedNachweis(token) }
+
+        val effectiveDokumentName = cachedNachweis?.dokumentName
+            ?: request.bonitaetDokumentName?.trim()?.ifBlank { null }
+            ?: request.schufaDokumentName?.trim()?.ifBlank { null }
+        val effectivePdfVorname = cachedNachweis?.vorname
+            ?: request.bonitaetPdfVorname?.trim()?.ifBlank { null }
+        val effectivePdfNachname = cachedNachweis?.nachname
+            ?: request.bonitaetPdfNachname?.trim()?.ifBlank { null }
+        val effectivePdfGeburtsdatum = cachedNachweis?.geburtsdatum
+            ?: request.bonitaetPdfGeburtsdatum?.trim()?.ifBlank { null }
+        val effectiveAusstellungsdatum = cachedNachweis?.ausstellungsdatum
+            ?: request.schufaAusstellungsdatum?.trim()?.ifBlank { null }
+        val effectiveNegativmerkmale = cachedNachweis?.negativmerkmale
+            ?: request.schufaNegativmerkmale?.trim()?.ifBlank { null }
+        val effectiveBonitaet = cachedNachweis?.bonitaetsScore
+            ?: request.bonitaetsScore
+            ?: DEFAULT_BONITAET_SCORE
+
+        val identityCheck = evaluateIdentityCheck(
+            antragVorname = vorname,
+            antragNachname = nachname,
+            antragGeburtsdatum = geburtsdatum,
+            dokumentName = effectiveDokumentName,
+            pdfVorname = effectivePdfVorname,
+            pdfNachname = effectivePdfNachname,
+            pdfGeburtsdatum = effectivePdfGeburtsdatum,
+            korrekturHinweis = request.schufaKorrekturHinweis
+        )
 
         val strasse = request.strasse?.trim().orEmpty()
         val hausnummer = request.hausnummer?.trim().orEmpty()
@@ -276,6 +328,7 @@ class AntragRestController(
             "mitarbeiter" to mitarbeiter,
             "bestandskunde" to bestandskunde,
             "bonitaetsScore" to effectiveBonitaet,
+            "manuellePruefungErforderlich" to identityCheck.manuellePruefungErforderlich,
             "raucher" to (request.raucher ?: false),
             "vorerkrankungen" to (request.vorerkrankungen ?: false),
             "zahlungsweise" to effectiveZahlungsweise
@@ -297,10 +350,15 @@ class AntragRestController(
         putIfNotBlank(variablen, "iban", request.iban)
         putIfNotBlank(variablen, "versicherungsbeginn", request.versicherungsbeginn)
         putIfNotBlank(variablen, "vorerkrankungenDetails", request.vorerkrankungenDetails)
-        putIfNotBlank(variablen, "schufaDokumentName", request.schufaDokumentName)
-        putIfNotBlank(variablen, "schufaAusstellungsdatum", request.schufaAusstellungsdatum)
-        putIfNotBlank(variablen, "schufaNegativmerkmale", request.schufaNegativmerkmale)
+        putIfNotBlank(variablen, "bonitaetDokumentName", effectiveDokumentName)
+        putIfNotBlank(variablen, "schufaDokumentName", effectiveDokumentName)
+        putIfNotBlank(variablen, "bonitaetPdfVorname", effectivePdfVorname)
+        putIfNotBlank(variablen, "bonitaetPdfNachname", effectivePdfNachname)
+        putIfNotBlank(variablen, "bonitaetPdfGeburtsdatum", effectivePdfGeburtsdatum)
+        putIfNotBlank(variablen, "schufaAusstellungsdatum", effectiveAusstellungsdatum)
+        putIfNotBlank(variablen, "schufaNegativmerkmale", effectiveNegativmerkmale)
         putIfNotBlank(variablen, "schufaKorrekturHinweis", request.schufaKorrekturHinweis)
+        putIfNotBlank(variablen, "bonitaetAbweichungHinweis", identityCheck.bonitaetAbweichungHinweis)
 
         request.selbstbeteiligung?.let { variablen["selbstbeteiligung"] = it }
         request.koerpergroesseCm?.let { variablen["koerpergroesseCm"] = it }
@@ -359,7 +417,8 @@ class AntragRestController(
     fun parseSchufaDokument(
         @RequestParam("file") file: MultipartFile,
         @RequestParam(required = false) vorname: String?,
-        @RequestParam(required = false) nachname: String?
+        @RequestParam(required = false) nachname: String?,
+        @RequestParam(required = false) geburtsdatum: String?
     ): ResponseEntity<Any> {
         if (file.isEmpty) {
             return ResponseEntity.badRequest().body(
@@ -382,7 +441,7 @@ class AntragRestController(
         val bytes = try {
             file.bytes
         } catch (ex: Exception) {
-            logger.warn("Fehler beim Lesen des SCHUFA-Uploads: {}", ex.message)
+            logger.warn("Fehler beim Lesen des Bonitäts-Uploads: {}", ex.message)
             return ResponseEntity.badRequest().body(
                 AntragErrorResponse("Die hochgeladene Datei konnte nicht gelesen werden.")
             )
@@ -401,10 +460,11 @@ class AntragRestController(
 
         return try {
             val dokumentName = file.originalFilename?.trim()?.ifBlank { null } ?: "bonitaetsnachweis.pdf"
-            val result = schufaPdfParserService.parse(bytes, dokumentName, vorname, nachname)
-            ResponseEntity.ok(result)
+            val parsed = schufaPdfParserService.parse(bytes, dokumentName, vorname, nachname, geburtsdatum)
+            val token = storeCachedNachweis(parsed)
+            ResponseEntity.ok(parsed.copy(nachweisToken = token))
         } catch (ex: Exception) {
-            logger.warn("Fehler beim Auslesen des SCHUFA-PDFs: {}", ex.message)
+            logger.warn("Fehler beim Auslesen des Bonitäts-PDFs: {}", ex.message)
             ResponseEntity.badRequest().body(
                 AntragErrorResponse("Das PDF-Dokument konnte nicht ausgelesen werden. Bitte prüfen Sie die Datei.")
             )
@@ -458,6 +518,7 @@ class AntragRestController(
                     schufaAusstellungsdatum = vertrag.schufaAusstellungsdatum,
                     schufaNegativmerkmale = vertrag.schufaNegativmerkmale,
                     schufaKorrekturHinweis = vertrag.schufaKorrekturHinweis,
+                    bonitaetAbweichungHinweis = vertrag.bonitaetAbweichungHinweis,
                     ablehnungsgrund = vertrag.effectiveAblehnungsgrund(),
                     pruefnotiz = vertrag.pruefnotiz
                 )
@@ -630,6 +691,7 @@ class AntragRestController(
         schufaAusstellungsdatum = schufaAusstellungsdatum,
         schufaNegativmerkmale = schufaNegativmerkmale,
         schufaKorrekturHinweis = schufaKorrekturHinweis,
+        bonitaetAbweichungHinweis = bonitaetAbweichungHinweis,
         ablehnungsgrund = effectiveAblehnungsgrund(),
         pruefnotiz = pruefnotiz
     )
@@ -785,6 +847,28 @@ class AntragRestController(
         return if (cleanName.isBlank()) spartenTarife.firstOrNull() else null
     }
 
+    private fun storeCachedNachweis(result: SchufaExtraktionResult): String {
+        val now = Instant.now()
+        val cutoff = now.minus(NACHWEIS_CACHE_TTL)
+        nachweisCache.entries.removeIf { it.value.createdAt.isBefore(cutoff) }
+        if (nachweisCache.size >= MAX_NACHWEIS_CACHE_ENTRIES) {
+            val oldestKey = nachweisCache.entries.minByOrNull { it.value.createdAt }?.key
+            if (oldestKey != null) nachweisCache.remove(oldestKey)
+        }
+        val token = UUID.randomUUID().toString()
+        nachweisCache[token] = CachedNachweis(result = result.copy(nachweisToken = token), createdAt = now)
+        return token
+    }
+
+    private fun lookupCachedNachweis(token: String): SchufaExtraktionResult? {
+        val entry = nachweisCache[token] ?: return null
+        if (entry.createdAt.isBefore(Instant.now().minus(NACHWEIS_CACHE_TTL))) {
+            nachweisCache.remove(token)
+            return null
+        }
+        return entry.result
+    }
+
     private fun putIfNotBlank(map: MutableMap<String, Any>, key: String, value: String?) {
         val trimmed = value?.trim()
         if (!trimmed.isNullOrBlank()) {
@@ -795,5 +879,63 @@ class AntragRestController(
     companion object {
         private const val DEFAULT_BONITAET_SCORE = 80
         private const val MAX_SCHUFA_PDF_BYTES = 5L * 1024L * 1024L
+        private val NACHWEIS_CACHE_TTL: Duration = Duration.ofMinutes(30)
+        private const val MAX_NACHWEIS_CACHE_ENTRIES = 100
+
+        private fun normalizeTextToken(raw: String?): String =
+            raw?.trim()?.replace(Regex("\\s+"), " ")?.lowercase().orEmpty()
+
+        fun evaluateIdentityCheck(
+            antragVorname: String,
+            antragNachname: String,
+            antragGeburtsdatum: String,
+            dokumentName: String?,
+            pdfVorname: String?,
+            pdfNachname: String?,
+            pdfGeburtsdatum: String?,
+            korrekturHinweis: String?
+        ): IdentityCheckOutcome {
+            val hasDocument = !dokumentName.isNullOrBlank() ||
+                !pdfVorname.isNullOrBlank() ||
+                !pdfNachname.isNullOrBlank() ||
+                !pdfGeburtsdatum.isNullOrBlank()
+
+            val abweichungen = mutableListOf<String>()
+
+            if (hasDocument) {
+                val cleanAntragVorname = antragVorname.trim().replace(Regex("\\s+"), " ")
+                val cleanAntragNachname = antragNachname.trim().replace(Regex("\\s+"), " ")
+                val cleanPdfVorname = pdfVorname?.trim()?.replace(Regex("\\s+"), " ").orEmpty()
+                val cleanPdfNachname = pdfPdfSafeName(cleanPdfVorname, pdfNachname)
+
+                if (cleanPdfVorname.isBlank() || cleanPdfNachname.isBlank()) {
+                    abweichungen += "Name im Bonitätsnachweis konnte nicht eindeutig verifiziert werden (Antrag: '$cleanAntragVorname $cleanAntragNachname')"
+                } else if (
+                    normalizeTextToken(cleanAntragVorname) != normalizeTextToken(cleanPdfVorname) ||
+                    normalizeTextToken(cleanAntragNachname) != normalizeTextToken(cleanPdfNachname)
+                ) {
+                    abweichungen += "Namensabweichung: Antrag '$cleanAntragVorname $cleanAntragNachname' vs. Nachweis '$cleanPdfVorname $cleanPdfNachname'"
+                }
+
+                val antragIsoDate = SchufaPdfParserService.normalizeIsoDate(antragGeburtsdatum)
+                val pdfIsoDate = SchufaPdfParserService.normalizeIsoDate(pdfGeburtsdatum)
+                val antragDateDisplay = SchufaPdfParserService.formatDeDate(antragIsoDate ?: antragGeburtsdatum)
+                if (pdfIsoDate == null) {
+                    abweichungen += "Geburtsdatum im Bonitätsnachweis nicht erkannt (Antrag: '$antragDateDisplay')"
+                } else if (antragIsoDate != null && antragIsoDate != pdfIsoDate) {
+                    val pdfDateDisplay = SchufaPdfParserService.formatDeDate(pdfIsoDate)
+                    abweichungen += "Geburtsdatumsabweichung: Antrag '$antragDateDisplay' vs. Nachweis '$pdfDateDisplay'"
+                }
+            }
+
+            val hasKorrektur = !korrekturHinweis.isNullOrBlank()
+            return IdentityCheckOutcome(
+                manuellePruefungErforderlich = abweichungen.isNotEmpty() || hasKorrektur,
+                bonitaetAbweichungHinweis = abweichungen.joinToString(" · ").ifBlank { null }
+            )
+        }
+
+        private fun pdfPdfSafeName(pdfVorname: String, rawNachname: String?): String =
+            rawNachname?.trim()?.replace(Regex("\\s+"), " ").orEmpty()
     }
 }

@@ -144,14 +144,25 @@ class CreateVertragJobHandler(val vertragService: VertragService
         vertragDTO.status = parseVertragsStatus(statusInput, VertragsStatus.IN_PRUEFUNG)
 
         val schufaDokumentName = variablesOut["schufaDokumentName"]?.toString()?.trim()?.ifBlank { null }
+            ?: variablesOut["bonitaetDokumentName"]?.toString()?.trim()?.ifBlank { null }
         val schufaAusstellungsdatum = variablesOut["schufaAusstellungsdatum"]?.toString()?.trim()?.ifBlank { null }
         val schufaNegativmerkmale = variablesOut["schufaNegativmerkmale"]?.toString()?.trim()?.ifBlank { null }
         val schufaKorrekturHinweis = variablesOut["schufaKorrekturHinweis"]?.toString()?.trim()?.ifBlank { null }
+        val bonitaetAbweichungHinweis = variablesOut["bonitaetAbweichungHinweis"]?.toString()?.trim()?.ifBlank { null }
+        val manuellePruefungErforderlich = isFlagTrue(variablesOut["manuellePruefungErforderlich"])
+
+        if (manuellePruefungErforderlich && vertragDTO.status == VertragsStatus.AKTIVIERT) {
+            // Verbindlicher serverseitiger Guard: bei Identitätsabweichung oder Korrekturwunsch niemals auto-aktivieren
+            vertragDTO.status = VertragsStatus.IN_PRUEFUNG
+            variablesOut["vertragsstatus"] = "IN_PRUEFUNG"
+        }
+
         vertragDTO.schufaDokumentName = schufaDokumentName
         vertragDTO.schufaAusstellungsdatum = schufaAusstellungsdatum
         vertragDTO.schufaNegativmerkmale = schufaNegativmerkmale
         vertragDTO.schufaKorrekturHinweis = schufaKorrekturHinweis
-        if (schufaDokumentName != null || schufaKorrekturHinweis != null) {
+        vertragDTO.bonitaetAbweichungHinweis = bonitaetAbweichungHinweis
+        if (schufaDokumentName != null || schufaKorrekturHinweis != null || bonitaetAbweichungHinweis != null) {
             val scoreRaw = variablesOut["bonitaetsScore"]
             vertragDTO.schufaBonitaetsScore = when (scoreRaw) {
                 is Number -> scoreRaw.toInt()
@@ -273,6 +284,12 @@ private fun parseVertragsStatus(raw: String?, default: VertragsStatus): Vertrags
             default
         }
     }
+}
+
+private fun isFlagTrue(raw: Any?): Boolean = when (raw) {
+    is Boolean -> raw
+    is String -> raw.trim().equals("true", ignoreCase = true)
+    else -> false
 }
 
 private fun resolveAblehnungsgrund(
