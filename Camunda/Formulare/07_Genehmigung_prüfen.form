@@ -262,7 +262,7 @@
           "readonly": true
         },
         {
-          "label": "Eingelesener SCHUFA-Basisscore",
+          "label": "Eingelesener Bonitäts-Basisscore",
           "type": "number",
           "layout": {
             "row": "Row_0schufa01",
@@ -279,7 +279,7 @@
           "readonly": true
         },
         {
-          "label": "SCHUFA-Dokument",
+          "label": "Bonitätsnachweis (Dokument)",
           "type": "textfield",
           "layout": {
             "row": "Row_0schufa01",
@@ -293,7 +293,7 @@
           "readonly": true
         },
         {
-          "label": "SCHUFA-Ausstellungsdatum",
+          "label": "Ausstellungsdatum (Bonitätsnachweis)",
           "type": "textfield",
           "layout": {
             "row": "Row_0schufa02",
@@ -307,7 +307,7 @@
           "readonly": true
         },
         {
-          "label": "SCHUFA-Negativmerkmale",
+          "label": "Negativmerkmale (Bonitätsnachweis)",
           "type": "textfield",
           "layout": {
             "row": "Row_0schufa02",
@@ -321,7 +321,7 @@
           "readonly": true
         },
         {
-          "text": "### ⚠️ Korrekturwunsch des Kunden zu den eingelesenen SCHUFA-Daten\nDer Kunde hat eine Abweichung zu den automatisch ausgelesenen SCHUFA-Angaben gemeldet. Bitte prüfen Sie die Anmerkung vor der Genehmigungsentscheidung:",
+          "text": "### ⚠️ Korrekturwunsch des Kunden zu den eingelesenen Bonitätsdaten\nDer Kunde hat eine Abweichung zu den automatisch ausgelesenen Bonitätsangaben gemeldet. Bitte prüfen Sie die Anmerkung vor der Genehmigungsentscheidung:",
           "type": "text",
           "layout": {
             "row": "Row_0schufa03_hint",
@@ -333,7 +333,7 @@
           }
         },
         {
-          "label": "Korrekturwunsch des Kunden zu den eingelesenen SCHUFA-Daten",
+          "label": "Korrekturwunsch des Kunden zu den eingelesenen Bonitätsdaten",
           "type": "textarea",
           "layout": {
             "row": "Row_0schufa03",

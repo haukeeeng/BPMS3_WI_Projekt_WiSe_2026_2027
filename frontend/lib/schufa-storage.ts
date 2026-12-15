@@ -111,3 +111,12 @@ export function getSchufaForContract(
   }
   return null
 }
+
+export function clearAllSchufaStorage(): void {
+  if (typeof window === "undefined") return
+  try {
+    window.localStorage.removeItem(SCHUFA_STORAGE_KEY)
+  } catch {
+    // localStorage kann im privaten Modus deaktiviert sein
+  }
+}

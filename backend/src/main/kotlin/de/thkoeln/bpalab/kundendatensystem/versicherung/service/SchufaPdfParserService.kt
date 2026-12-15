@@ -47,7 +47,7 @@ class SchufaPdfParserService {
         val hinweise = buildList {
             if (!erkannt) {
                 add(
-                    "Kein gültiger SCHUFA-Basisscore im Dokument erkannt. Bitte prüfen Sie die Datei oder geben Sie unten einen Korrekturhinweis an."
+                    "Kein gültiger Bonitäts-Basisscore im Dokument erkannt. Bitte prüfen Sie die Datei oder geben Sie unten einen Korrekturhinweis an."
                 )
             }
 

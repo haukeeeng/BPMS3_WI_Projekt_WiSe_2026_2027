@@ -576,7 +576,7 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
         const msg =
           (typeof payload?.error === "string" && payload.error.trim()) ||
           (typeof payload?.message === "string" && payload.message.trim()) ||
-          `SCHUFA-PDF konnte nicht ausgelesen werden (HTTP ${response.status}).`
+          `Bonitätsnachweis konnte nicht ausgelesen werden (HTTP ${response.status}).`
         setSchufaUploadError(msg)
         event.target.value = ""
         return
@@ -587,7 +587,7 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
       if (!extracted.erkannt) {
         setSchufaKorrekturOffen(true)
       }
-      toast.success("SCHUFA-Auszug eingelesen", {
+      toast.success("Bonitätsnachweis eingelesen", {
         description:
           extracted.bonitaetsScore != null
             ? `Erkannter Basisscore: ${extracted.bonitaetsScore} %`
@@ -944,7 +944,7 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
       if (schufaResult || schufaKorrekturHinweis.trim()) {
         saveSchufaForProcessInstance(instanceKey, {
           dokumentName:
-            schufaResult?.dokumentName ?? "Manuelle SCHUFA-Anmerkung",
+            schufaResult?.dokumentName ?? "Manuelle Bonitäts-Anmerkung",
           vollstaendigerName: schufaResult?.vollstaendigerName,
           vorname: schufaResult?.vorname,
           nachname: schufaResult?.nachname,
@@ -1322,12 +1322,12 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
             ? [
                 {
                   id: "schufaDokument",
-                  label: "SCHUFA-Nachweis (eingelesen)",
+                  label: "Bonitätsnachweis (eingelesen)",
                   value: schufaResult.dokumentName,
                 },
                 {
                   id: "schufaScore",
-                  label: "SCHUFA-Basisscore (schreibgeschützt)",
+                  label: "Bonitäts-Basisscore (schreibgeschützt)",
                   value:
                     schufaResult.bonitaetsScore != null
                       ? `${schufaResult.bonitaetsScore} %`
@@ -1349,7 +1349,7 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
             ? [
                 {
                   id: "schufaKorrektur",
-                  label: "Korrekturwunsch (SCHUFA)",
+                  label: "Korrekturwunsch (Bonitätsdaten)",
                   value: schufaKorrekturHinweis.trim(),
                 },
               ]
@@ -2724,17 +2724,17 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
               </div>
             )}
 
-            {/* Bonitätsnachweis (SCHUFA-PDF) */}
+            {/* Bonitäts- & Selbstauskunft (PDF) */}
             <div className="mt-6 border-t border-line pt-6">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-semibold text-ink">
-                    Bonitätsnachweis per SCHUFA-PDF (optional)
+                    Bonitäts- &amp; Selbstauskunft als PDF (optional)
                   </h3>
                   <p className="mt-0.5 text-xs text-slate">
-                    Laden Sie Ihre aktuelle SCHUFA-Auskunft als PDF (max. 5 MB)
-                    hoch. Relevante Werte werden automatisch schreibgeschützt
-                    übernommen.
+                    Laden Sie Ihren aktuellen Bonitätsnachweis bzw. Ihre
+                    Selbstauskunft als PDF (max. 5 MB) hoch. Relevante Werte
+                    werden automatisch schreibgeschützt übernommen.
                   </p>
                 </div>
                 {schufaResult && (
@@ -2763,13 +2763,13 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
                   />
                   <span className="text-sm font-medium text-ink">
                     {schufaUploading
-                      ? "SCHUFA-PDF wird analysiert…"
+                      ? "Bonitätsnachweis wird analysiert…"
                       : schufaResult
-                        ? "Anderes SCHUFA-PDF auswählen"
-                        : "SCHUFA-PDF hier auswählen und automatisch auslesen"}
+                        ? "Anderen Bonitätsnachweis (PDF) auswählen"
+                        : "Bonitätsnachweis als PDF hier auswählen und automatisch auslesen"}
                   </span>
                   <span className="text-xs text-slate">
-                    Format: PDF (`application/pdf`), maximale Dateigröße 5 MB
+                    Format: PDF, maximale Dateigröße 5 MB
                   </span>
                   <input
                     ref={schufaFileInputRef}
@@ -2823,7 +2823,7 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
                               aria-hidden="true"
                             />
                             <h4 className="text-sm font-semibold text-ink">
-                              Eingelesene SCHUFA-Daten
+                              Eingelesene Bonitätsdaten
                             </h4>
                           </div>
                           <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 text-[0.6875rem] font-medium text-slate">
@@ -2943,7 +2943,7 @@ function AntragForm({ initialTarif }: { initialTarif: TarifName }) {
                         <div className="rounded-lg border border-line bg-paper p-4">
                           <FormField
                             id="schufaKorrekturHinweis"
-                            label="Korrekturwunsch zu den eingelesenen SCHUFA-Daten"
+                            label="Korrekturwunsch zu den eingelesenen Bonitätsdaten"
                             hint="Beschreiben Sie kurz, welche Angabe falsch ausgelesen wurde. Bei einem Korrekturwunsch prüft ein Mitarbeiter Ihren Antrag manuell."
                           >
                             {({ id, describedBy, className }) => (

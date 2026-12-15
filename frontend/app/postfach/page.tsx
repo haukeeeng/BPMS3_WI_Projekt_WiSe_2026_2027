@@ -11,6 +11,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react"
+import { createPortal } from "react-dom"
 import {
   AlertCircleIcon,
   ArrowLeftIcon,
@@ -29,6 +30,7 @@ import {
   SearchIcon,
   ShieldCheckIcon,
   SparklesIcon,
+  Trash2Icon,
   XCircleIcon,
   XIcon,
 } from "lucide-react"
@@ -37,18 +39,21 @@ import { toast } from "sonner"
 import { Logo } from "@/components/brand/logo"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { readRecentInstanceKeys } from "@/lib/active-antrag-storage"
+import { clearActiveAntragStorage } from "@/lib/active-antrag-storage"
 import { BACKEND_SLOTS } from "@/lib/backend-slots"
 import { isClerkConfigured } from "@/lib/clerk-config"
 import {
+  clearAllPostfachStorage,
+  computeUnreadPostfachCount,
+  fetchVisiblePostfachContracts,
   getReadPostfachIdsRawSnapshot,
   markAllPostfachIdsRead,
   markPostfachIdRead,
   parseReadPostfachIds,
-  saveKnownPostfachIds,
   subscribePostfachRead,
 } from "@/lib/postfach-read-storage"
 import {
+  clearAllSchufaStorage,
   getSchufaForContract,
   linkSchufaToVertragId,
   type StoredSchufaRecord,
@@ -76,6 +81,8 @@ interface VertragItem {
   schufaAusstellungsdatum?: string | null
   schufaNegativmerkmale?: string | null
   schufaKorrekturHinweis?: string | null
+  ablehnungsgrund?: string | null
+  pruefnotiz?: string | null
 }
 
 type PostfachTab = "vertraege" | "dokumente"
@@ -185,6 +192,8 @@ interface PostfachDocument {
   actionLabel: string
   letterHeading: string
   letterBody: string
+  ablehnungsgrund?: string | null
+  mailDeliveryNotice?: string | null
   extraHint?: string
 }
 
@@ -289,7 +298,7 @@ function resolveContractSchufa(
     dokumentName:
       contract.schufaDokumentName ??
       local?.dokumentName ??
-      "SCHUFA-Auszug",
+      "Bonitätsnachweis",
     vollstaendigerName:
       local?.vollstaendigerName ??
       ([contract.vorname, contract.nachname].filter(Boolean).join(" ") || null),
@@ -384,18 +393,24 @@ function buildDocumentForContract(contract: VertragItem): PostfachDocument {
         letterHeading: `Eingangsbestätigung zu Antrag #${contract.vertragsId}`,
         letterBody: `Vielen Dank für Ihren Antrag auf den Tarif ${tarifTitle}. Ihre Angaben befinden sich derzeit in der fachlichen Risikoprüfung durch unsere Abteilung. Sobald eine Entscheidung vorliegt, wird Ihr Status automatisch aktualisiert.`,
       }
-    case "ABGELEHNT":
+    case "ABGELEHNT": {
+      const grund =
+        contract.ablehnungsgrund?.trim() ||
+        "Ablehnung nach Prüfung der Annahmerichtlinien."
       return {
         id: `doc-${contract.vertragsId}-bescheid`,
         contract,
         category: "Bescheid",
-        title: "Prüfbescheid zum Antrag",
-        summary:
-          "Ihr Antrag konnte nach Prüfung der Annahmerichtlinien nicht angenommen werden.",
-        actionLabel: "Bescheid ansehen / drucken",
-        letterHeading: `Prüfbescheid zu Antrag #${contract.vertragsId}`,
-        letterBody: `Nach Prüfung Ihrer Angaben zum Tarif ${tarifTitle} können wir leider keinen Versicherungsvertrag anbieten. Aus diesem Antrag entstehen Ihnen keinerlei Kosten oder Verpflichtungen.`,
+        title: "Ablehnungsbescheid zu Ihrem Antrag",
+        summary: `Ihr Antrag wurde abgelehnt. Grund: ${grund}`,
+        actionLabel: "Ablehnungsbescheid ansehen / drucken",
+        letterHeading: `Ablehnungsbescheid zu Ihrem Antrag #${contract.vertragsId}`,
+        letterBody: `Nach sorgfältiger Prüfung Ihrer Angaben zum Tarif ${tarifTitle} müssen wir Ihnen leider mitteilen, dass Ihr Antrag nicht angenommen werden konnte und kein Versicherungsvertrag zustande kommt. Aus diesem Antrag entstehen Ihnen keinerlei Kosten oder Verpflichtungen.`,
+        ablehnungsgrund: grund,
+        mailDeliveryNotice:
+          "E-Mail-Versand (Mailpit-Anbindung vorbereitet): Dieser Ablehnungsbescheid liegt direkt in Ihrem Digitalen Postfach bereit und ist für den automatischen E-Mail-Versand an Ihre hinterlegte Adresse vorbereitet.",
       }
+    }
     case "DEAKTIVIERT":
       return {
         id: `doc-${contract.vertragsId}-kuendigungsbestaetigung`,
@@ -439,8 +454,16 @@ function ClerkEmailBridge({
   return null
 }
 
+const subscribeNoop = () => () => {}
+
 function PostfachPageInner() {
+  const mounted = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false
+  )
   const [clerkEmail, setClerkEmail] = useState<string | null>(null)
+  const [clerkReady, setClerkReady] = useState<boolean>(!isClerkConfigured)
   const [contracts, setContracts] = useState<VertragItem[]>([])
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -456,6 +479,9 @@ function PostfachPageInner() {
   const [cancelCustomNote, setCancelCustomNote] = useState("")
   const [isSubmittingCancel, setIsSubmittingCancel] = useState(false)
   const [cancelError, setCancelError] = useState<string | null>(null)
+  const [deleteAllOpen, setDeleteAllOpen] = useState(false)
+  const [isDeletingAll, setIsDeletingAll] = useState(false)
+  const [deleteAllError, setDeleteAllError] = useState<string | null>(null)
   const refreshTimerRef = useRef<number | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
   const [sparteFilter, setSparteFilter] = useState<SparteFilter>("alle")
@@ -467,66 +493,23 @@ function PostfachPageInner() {
   )
   const readIdSet = useMemo(() => parseReadPostfachIds(readIdsRaw), [readIdsRaw])
   const unreadCount = useMemo(
-    () => contracts.filter((item) => !readIdSet.has(item.vertragsId)).length,
-    [contracts, readIdSet]
+    () =>
+      computeUnreadPostfachCount(
+        contracts.map((item) => item.vertragsId),
+        readIdsRaw
+      ),
+    [contracts, readIdsRaw]
   )
 
   const handleClerkEmail = useCallback((email: string | null) => {
     setClerkEmail(email)
+    setClerkReady(true)
   }, [])
 
-  const fetchContracts = useCallback(async (): Promise<{
-    ok: true
-    items: VertragItem[]
-  } | {
-    ok: false
-    message: string
-  }> => {
-    try {
-      if (clerkEmail) {
-        const params = new URLSearchParams()
-        params.set("email", clerkEmail)
-        const recentKeys = readRecentInstanceKeys()
-        if (recentKeys.length > 0) {
-          params.set("keys", recentKeys.join(","))
-        }
-        const filteredRes = await fetch(
-          `${BACKEND_SLOTS.baseUrl}${BACKEND_SLOTS.contractsPath}?${params.toString()}`,
-          { cache: "no-store" }
-        )
-        if (filteredRes.ok) {
-          const filteredData = (await filteredRes.json()) as VertragItem[]
-          if (Array.isArray(filteredData) && filteredData.length > 0) {
-            const sorted = [...filteredData].sort(
-              (a, b) => b.vertragsId - a.vertragsId
-            )
-            return { ok: true, items: sorted }
-          }
-        }
-      }
-
-      const response = await fetch(
-        `${BACKEND_SLOTS.baseUrl}${BACKEND_SLOTS.contractsPath}`,
-        { cache: "no-store" }
-      )
-      if (!response.ok) {
-        return {
-          ok: false,
-          message: `Vertragsdaten konnten nicht geladen werden (HTTP ${response.status}).`,
-        }
-      }
-      const data = (await response.json()) as VertragItem[]
-      const sorted = Array.isArray(data)
-        ? [...data].sort((a, b) => b.vertragsId - a.vertragsId)
-        : []
-      return { ok: true, items: sorted }
-    } catch {
-      return {
-        ok: false,
-        message: "Der Vertragsdienst ist derzeit nicht erreichbar.",
-      }
-    }
-  }, [clerkEmail])
+  const fetchContracts = useCallback(
+    () => fetchVisiblePostfachContracts<VertragItem>(clerkEmail),
+    [clerkEmail]
+  )
 
   const applyContractsResult = useCallback(
     (
@@ -543,7 +526,6 @@ function PostfachPageInner() {
       }
       setLoadError(null)
       setContracts(result.items)
-      saveKnownPostfachIds(result.items.map((item) => item.vertragsId))
       for (const item of result.items) {
         if (item.processInstanceKey && item.vertragsId) {
           linkSchufaToVertragId(item.processInstanceKey, item.vertragsId)
@@ -554,6 +536,7 @@ function PostfachPageInner() {
   )
 
   useEffect(() => {
+    if (!clerkReady) return
     let ignore = false
     void fetchContracts().then((res) =>
       applyContractsResult(res, () => ignore)
@@ -561,7 +544,7 @@ function PostfachPageInner() {
     return () => {
       ignore = true
     }
-  }, [fetchContracts, applyContractsResult])
+  }, [clerkReady, fetchContracts, applyContractsResult])
 
   useEffect(() => {
     return () => {
@@ -603,6 +586,70 @@ function PostfachPageInner() {
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [cancelTarget, isSubmittingCancel])
+
+  useEffect(() => {
+    if (!deleteAllOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !isDeletingAll) {
+        setDeleteAllOpen(false)
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [deleteAllOpen, isDeletingAll])
+
+  const handleDeleteAllContracts = useCallback(async () => {
+    setIsDeletingAll(true)
+    setDeleteAllError(null)
+
+    try {
+      const res = await fetch(
+        `${BACKEND_SLOTS.baseUrl}${BACKEND_SLOTS.contractsPath}`,
+        { method: "DELETE" }
+      )
+      const rawText = await res.text()
+      let payload: Record<string, unknown> | null = null
+      if (rawText) {
+        try {
+          payload = JSON.parse(rawText) as Record<string, unknown>
+        } catch {
+          payload = null
+        }
+      }
+
+      if (!res.ok) {
+        const message =
+          (typeof payload?.error === "string" && payload.error.trim()) ||
+          (typeof payload?.message === "string" && payload.message.trim()) ||
+          `Demo-Reset fehlgeschlagen (HTTP ${res.status}).`
+        setDeleteAllError(message)
+        return
+      }
+
+      clearAllPostfachStorage()
+      clearActiveAntragStorage()
+      clearAllSchufaStorage()
+      setContracts([])
+      setSelectedDoc(null)
+      setSchufaInspectTarget(null)
+      setCancelTarget(null)
+      setDeleteAllOpen(false)
+
+      const count = Number(payload?.deletedCount)
+      toast.success("Alle Demo-Verträge gelöscht", {
+        description:
+          Number.isFinite(count) && count >= 0
+            ? `${count} Vertrag/Verträge entfernt. Tarife, Sparten und Demo-Kundendaten bleiben erhalten.`
+            : "Alle Demo-Verträge wurden entfernt.",
+      })
+    } catch {
+      setDeleteAllError(
+        "Der Vertragsdienst ist derzeit nicht erreichbar. Bitte versuchen Sie es gleich erneut."
+      )
+    } finally {
+      setIsDeletingAll(false)
+    }
+  }, [])
 
   const openCancelModal = useCallback((contract: VertragItem) => {
     markPostfachIdRead(contract.vertragsId)
@@ -792,6 +839,21 @@ function PostfachPageInner() {
               >
                 <CheckCheckIcon className="size-3.5" aria-hidden="true" />
                 Alle als gelesen markieren
+              </Button>
+            )}
+            {contracts.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setDeleteAllError(null)
+                  setDeleteAllOpen(true)
+                }}
+                className="text-slate hover:border-[var(--status-danger)]/50 hover:text-[var(--risk-red)]"
+              >
+                <Trash2Icon className="size-3.5" aria-hidden="true" />
+                Alle Verträge löschen (Demo)
               </Button>
             )}
             <Button
@@ -1192,7 +1254,38 @@ function PostfachPageInner() {
                                   )}
                                 </dl>
 
+                                {item.vertragsstatus === "ABGELEHNT" && (
+                                  <div className="mt-3.5 rounded-md border border-[var(--status-danger)]/30 bg-risk-red-tint/40 px-3.5 py-2.5 text-xs text-ink">
+                                    <span className="font-semibold">
+                                      Ablehnungsgrund:{" "}
+                                    </span>
+                                    <span className="text-slate">
+                                      {item.ablehnungsgrund?.trim() ||
+                                        "Ablehnung nach Prüfung der Annahmerichtlinien."}
+                                    </span>
+                                  </div>
+                                )}
+
                                 <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3.5">
+                                  {item.vertragsstatus === "ABGELEHNT" && (
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => {
+                                        markPostfachIdRead(item.vertragsId)
+                                        setSelectedDoc(
+                                          buildDocumentForContract(item)
+                                        )
+                                      }}
+                                    >
+                                      <FileTextIcon
+                                        className="size-3.5"
+                                        aria-hidden="true"
+                                      />
+                                      Ablehnungsbescheid öffnen
+                                    </Button>
+                                  )}
                                   {schufaData && (
                                     <Button
                                       type="button"
@@ -1574,6 +1667,26 @@ function PostfachPageInner() {
                 </div>
               </dl>
 
+              {selectedDoc.ablehnungsgrund && (
+                <div className="mt-5 rounded-md border border-[var(--status-danger)]/35 bg-risk-red-tint/45 p-4 text-sm text-ink">
+                  <p className="text-xs font-semibold tracking-wide uppercase">
+                    Grund der Ablehnung
+                  </p>
+                  <p className="mt-1 leading-relaxed text-ink">
+                    {selectedDoc.ablehnungsgrund}
+                  </p>
+                </div>
+              )}
+
+              {selectedDoc.mailDeliveryNotice && (
+                <p
+                  data-slot="mailpit-email-dispatch"
+                  className="s4y-print-hint mt-4 rounded-md border border-line bg-paper p-3.5 text-xs leading-relaxed text-slate"
+                >
+                  {selectedDoc.mailDeliveryNotice}
+                </p>
+              )}
+
               {selectedDoc.extraHint && (
                 <p className="s4y-print-hint mt-5 rounded-md border border-line bg-paper p-4 text-xs leading-relaxed text-slate">
                   {selectedDoc.extraHint}
@@ -1594,7 +1707,7 @@ function PostfachPageInner() {
         </div>
       )}
 
-      {/* Modal: Eingelesene SCHUFA-Daten ansehen */}
+      {/* Modal: Eingelesene Bonitätsdaten ansehen */}
       {schufaInspectTarget && (
         <div
           role="dialog"
@@ -1620,7 +1733,7 @@ function PostfachPageInner() {
                   id="schufa-inspect-modal-title"
                   className="mt-1 font-display text-xl text-ink"
                 >
-                  Eingelesene SCHUFA-Daten
+                  Eingelesene Bonitätsdaten
                 </h2>
               </div>
 
@@ -1650,7 +1763,7 @@ function PostfachPageInner() {
                   </dd>
                 </div>
                 <div className="flex items-baseline justify-between gap-4 py-3">
-                  <dt className="text-xs text-slate">SCHUFA-Basisscore</dt>
+                  <dt className="text-xs text-slate">Bonitäts-Basisscore</dt>
                   <dd className="font-mono text-sm font-semibold tabular text-ink">
                     {schufaInspectTarget.schufa.bonitaetsScore != null
                       ? `${schufaInspectTarget.schufa.bonitaetsScore} %`
@@ -1685,7 +1798,7 @@ function PostfachPageInner() {
 
               <p className="text-xs leading-relaxed text-slate">
                 Fällt Ihnen nachträglich ein Fehler bei den eingelesenen
-                SCHUFA-Werten auf? Über den Support können Sie direkt eine
+                Bonitätswerten auf? Über den Support können Sie direkt eine
                 Korrekturprüfung für diesen Vertrag anstoßen.
               </p>
 
@@ -1724,6 +1837,103 @@ function PostfachPageInner() {
           </div>
         </div>
       )}
+
+      {/* Bestätigungsmodal: Alle Verträge löschen (Demo) */}
+      {mounted &&
+        deleteAllOpen &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-all-modal-title"
+            onClick={(event) => {
+              if (event.target === event.currentTarget && !isDeletingAll) {
+                setDeleteAllOpen(false)
+              }
+            }}
+            className="s4y-no-print fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm sm:p-6"
+          >
+            <div className="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-lg border border-line-strong bg-surface text-ink shadow-raised">
+              <div className="brand-bar h-[3px] w-full shrink-0" aria-hidden="true" />
+              <div className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-6 py-4">
+                <div>
+                  <span className="eyebrow inline-flex items-center gap-1.5">
+                    <Trash2Icon className="size-3.5" aria-hidden="true" />
+                    Demo-Reset
+                  </span>
+                  <h2
+                    id="delete-all-modal-title"
+                    className="mt-1 font-display text-xl text-ink"
+                  >
+                    Alle Verträge löschen?
+                  </h2>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={isDeletingAll}
+                  onClick={() => setDeleteAllOpen(false)}
+                  aria-label="Dialog schließen"
+                  className="inline-grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border border-line-strong bg-paper text-ink transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                >
+                  <XIcon className="size-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="space-y-4 overflow-y-auto p-6">
+                {deleteAllError && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2.5 rounded-md border border-[var(--status-danger)] bg-risk-red-tint/60 p-3 text-xs text-ink"
+                  >
+                    <AlertCircleIcon
+                      className="mt-0.5 size-4 shrink-0 text-[var(--status-danger)]"
+                      aria-hidden="true"
+                    />
+                    <span>{deleteAllError}</span>
+                  </div>
+                )}
+
+                <p className="text-sm leading-relaxed text-slate">
+                  Möchten Sie wirklich alle vorhandenen Verträge (aktuell{" "}
+                  <span className="font-mono font-semibold text-ink">
+                    {contracts.length}
+                  </span>
+                  ) sowie die zugehörigen lokalen Vorgangs-Caches zurücksetzen?
+                </p>
+                <p className="rounded-md border border-line bg-paper p-3 text-xs leading-relaxed text-slate">
+                  Alle Stammdaten (Tarife, Versicherungssparten, Mitarbeiter und
+                  Demo-Kundendaten) bleiben vollständig erhalten.
+                </p>
+
+                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isDeletingAll}
+                    onClick={() => setDeleteAllOpen(false)}
+                  >
+                    Abbrechen
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    disabled={isDeletingAll}
+                    onClick={() => void handleDeleteAllContracts()}
+                  >
+                    <Trash2Icon className="size-3.5" aria-hidden="true" />
+                    {isDeletingAll
+                      ? "Wird gelöscht…"
+                      : "Ja, alle Verträge löschen"}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {/* 2-stufiges Modal: Kündigung / Widerruf & Rückgewinnung */}
       {cancelTarget && (

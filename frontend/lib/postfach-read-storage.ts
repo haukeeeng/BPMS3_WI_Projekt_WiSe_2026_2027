@@ -1,3 +1,6 @@
+import { readRecentInstanceKeys } from "@/lib/active-antrag-storage"
+import { BACKEND_SLOTS } from "@/lib/backend-slots"
+
 export const POSTFACH_READ_IDS_STORAGE_KEY = "s4y_postfach_read_ids"
 export const POSTFACH_KNOWN_IDS_STORAGE_KEY = "s4y_postfach_known_ids"
 
@@ -92,6 +95,98 @@ export function getUnreadPostfachCountSnapshot(): number {
     return unread
   } catch {
     return 0
+  }
+}
+
+export function computeUnreadPostfachCount(
+  contractIds: number[],
+  readIdsRaw: string
+): number {
+  const readSet = parseReadPostfachIds(readIdsRaw)
+  let unread = 0
+  for (const id of contractIds) {
+    if (Number.isInteger(id) && id > 0 && !readSet.has(id)) {
+      unread += 1
+    }
+  }
+  return unread
+}
+
+export type VisiblePostfachContractsResult<T extends { vertragsId: number }> =
+  | { ok: true; items: T[] }
+  | { ok: false; message: string }
+
+/**
+ * Gemeinsame Quelle für sichtbare Verträge im Header-Badge und im Digitalen Postfach.
+ * Filtert bei vorhandener Clerk-E-Mail konsistent über E-Mail + lokale Vorgangs-Keys
+ * und synchronisiert `s4y_postfach_known_ids` automatisch.
+ */
+export async function fetchVisiblePostfachContracts<
+  T extends { vertragsId: number },
+>(clerkEmail?: string | null): Promise<VisiblePostfachContractsResult<T>> {
+  try {
+    const cleanEmail = clerkEmail?.trim()
+    if (cleanEmail) {
+      const params = new URLSearchParams()
+      params.set("email", cleanEmail)
+      const recentKeys = readRecentInstanceKeys()
+      if (recentKeys.length > 0) {
+        params.set("keys", recentKeys.join(","))
+      }
+      const filteredRes = await fetch(
+        `${BACKEND_SLOTS.baseUrl}${BACKEND_SLOTS.contractsPath}?${params.toString()}`,
+        { cache: "no-store" }
+      )
+      if (filteredRes.ok) {
+        const filteredData = (await filteredRes.json()) as T[]
+        if (Array.isArray(filteredData) && filteredData.length > 0) {
+          const sorted = [...filteredData].sort(
+            (a, b) => b.vertragsId - a.vertragsId
+          )
+          saveKnownPostfachIds(sorted.map((item) => item.vertragsId))
+          return { ok: true, items: sorted }
+        }
+      }
+    }
+
+    const response = await fetch(
+      `${BACKEND_SLOTS.baseUrl}${BACKEND_SLOTS.contractsPath}`,
+      { cache: "no-store" }
+    )
+    if (!response.ok) {
+      return {
+        ok: false,
+        message: `Vertragsdaten konnten nicht geladen werden (HTTP ${response.status}).`,
+      }
+    }
+    const data = (await response.json()) as T[]
+    const sorted = Array.isArray(data)
+      ? [...data].sort((a, b) => b.vertragsId - a.vertragsId)
+      : []
+    saveKnownPostfachIds(sorted.map((item) => item.vertragsId))
+    return { ok: true, items: sorted }
+  } catch {
+    return {
+      ok: false,
+      message: "Der Vertragsdienst ist derzeit nicht erreichbar.",
+    }
+  }
+}
+
+export async function syncVisiblePostfachUnread(
+  clerkEmail?: string | null
+): Promise<void> {
+  await fetchVisiblePostfachContracts<{ vertragsId: number }>(clerkEmail)
+}
+
+export function clearAllPostfachStorage(): void {
+  if (typeof window === "undefined") return
+  try {
+    window.localStorage.removeItem(POSTFACH_READ_IDS_STORAGE_KEY)
+    window.localStorage.setItem(POSTFACH_KNOWN_IDS_STORAGE_KEY, "[]")
+    window.dispatchEvent(new Event(POSTFACH_READ_EVENT))
+  } catch {
+    // localStorage kann im privaten Modus deaktiviert sein
   }
 }
 

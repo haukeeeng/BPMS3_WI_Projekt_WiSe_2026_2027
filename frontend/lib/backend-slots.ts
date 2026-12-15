@@ -43,6 +43,7 @@ export const BACKEND_SLOTS = {
   endpoints: {
     createApplication: "POST /api/antrag/start",
     listOwnProcesses: "GET /api/antrag/vertraege",
+    deleteAllContracts: "DELETE /api/antrag/vertraege",
     downloadPolicyPdf: "GET /api/antrag/vertraege/{id}/police.pdf",
     revokeProcess: "POST /api/antrag/vertraege/{id}/kuendigen",
   },

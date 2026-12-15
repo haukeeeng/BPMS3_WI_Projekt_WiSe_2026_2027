@@ -8,6 +8,7 @@ import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.TarifRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VersicherungssparteRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VertragRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.SchufaPdfParserService
+import de.thkoeln.bpalab.kundendatensystem.versicherung.service.VertragService
 import io.camunda.client.CamundaClient
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
@@ -115,7 +116,9 @@ data class AntragLiveStatusResponse(
     val schufaDokumentName: String? = null,
     val schufaAusstellungsdatum: String? = null,
     val schufaNegativmerkmale: String? = null,
-    val schufaKorrekturHinweis: String? = null
+    val schufaKorrekturHinweis: String? = null,
+    val ablehnungsgrund: String? = null,
+    val pruefnotiz: String? = null
 )
 
 data class VertragUebersichtItem(
@@ -136,7 +139,14 @@ data class VertragUebersichtItem(
     val schufaDokumentName: String? = null,
     val schufaAusstellungsdatum: String? = null,
     val schufaNegativmerkmale: String? = null,
-    val schufaKorrekturHinweis: String? = null
+    val schufaKorrekturHinweis: String? = null,
+    val ablehnungsgrund: String? = null,
+    val pruefnotiz: String? = null
+)
+
+data class DeleteVertraegeResponse(
+    val deletedCount: Long,
+    val status: String = "DELETED"
 )
 
 class KuendigungRequest {
@@ -183,6 +193,7 @@ class AntragRestController(
     private val versicherungssparteRepository: VersicherungssparteRepository,
     private val tarifRepository: TarifRepository,
     private val vertragRepository: VertragRepository,
+    private val vertragService: VertragService,
     private val schufaPdfParserService: SchufaPdfParserService,
     @Value("\${camunda.process.onboarding-id:BPA-C-Online-Gesundheit}")
     private val onboardingProcessId: String,
@@ -389,7 +400,7 @@ class AntragRestController(
         }
 
         return try {
-            val dokumentName = file.originalFilename?.trim()?.ifBlank { null } ?: "schufa-nachweis.pdf"
+            val dokumentName = file.originalFilename?.trim()?.ifBlank { null } ?: "bonitaetsnachweis.pdf"
             val result = schufaPdfParserService.parse(bytes, dokumentName, vorname, nachname)
             ResponseEntity.ok(result)
         } catch (ex: Exception) {
@@ -441,7 +452,14 @@ class AntragRestController(
                     tarifvariante = vertrag.tarif?.tarifvariante,
                     grundpraemieMonatlich = vertrag.tarif?.grundpraemieMonatlich,
                     deckungssumme = vertrag.tarif?.deckungssumme,
-                    zahlungsweise = vertrag.zahlungsweise?.name
+                    zahlungsweise = vertrag.zahlungsweise?.name,
+                    schufaBonitaetsScore = vertrag.schufaBonitaetsScore,
+                    schufaDokumentName = vertrag.schufaDokumentName,
+                    schufaAusstellungsdatum = vertrag.schufaAusstellungsdatum,
+                    schufaNegativmerkmale = vertrag.schufaNegativmerkmale,
+                    schufaKorrekturHinweis = vertrag.schufaKorrekturHinweis,
+                    ablehnungsgrund = vertrag.effectiveAblehnungsgrund(),
+                    pruefnotiz = vertrag.pruefnotiz
                 )
             )
         }
@@ -507,6 +525,19 @@ class AntragRestController(
         }
 
         return gefiltert.map { it.toUebersichtItem() }
+    }
+
+    @DeleteMapping("/vertraege")
+    fun deleteAlleVertraegeDemo(): ResponseEntity<DeleteVertraegeResponse> {
+        val deletedCount = vertragService.deleteAllVertraegeForDemo()
+        pendingSnapshots.clear()
+        logger.info("Demo-Reset: {} Verträge gelöscht (Stammdaten blieben erhalten).", deletedCount)
+        return ResponseEntity.ok(
+            DeleteVertraegeResponse(
+                deletedCount = deletedCount,
+                status = "DELETED"
+            )
+        )
     }
 
     @PostMapping("/vertraege/{id}/kuendigen")
@@ -598,8 +629,22 @@ class AntragRestController(
         schufaDokumentName = schufaDokumentName,
         schufaAusstellungsdatum = schufaAusstellungsdatum,
         schufaNegativmerkmale = schufaNegativmerkmale,
-        schufaKorrekturHinweis = schufaKorrekturHinweis
+        schufaKorrekturHinweis = schufaKorrekturHinweis,
+        ablehnungsgrund = effectiveAblehnungsgrund(),
+        pruefnotiz = pruefnotiz
     )
+
+    private fun Vertrag.effectiveAblehnungsgrund(): String? {
+        val stored = ablehnungsgrund?.trim()?.ifBlank { null }
+        if (stored != null) return stored
+        if (status != VertragsStatus.ABGELEHNT) return null
+        val score = schufaBonitaetsScore
+        return if (score != null && score < 50) {
+            "Automatische Ablehnung nach Risikoprüfung: Bonitätsscore ($score %) unterhalb des erforderlichen Mindestwerts."
+        } else {
+            "Ablehnung nach Prüfung der Annahmerichtlinien."
+        }
+    }
 
     private fun fetchCamundaInstance(processInstanceKey: Long): CamundaInstanceInfo? {
         return try {

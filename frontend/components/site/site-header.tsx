@@ -1,13 +1,25 @@
 "use client"
 
+import { useUser } from "@clerk/nextjs"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Suspense, useEffect, useState, useSyncExternalStore } from "react"
-import { LifeBuoyIcon, MailIcon, MenuIcon } from "lucide-react"
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react"
+import {
+  LifeBuoyIcon,
+  MailIcon,
+  Maximize2Icon,
+  MenuIcon,
+  Minimize2Icon,
+} from "lucide-react"
 
 import { Logo } from "@/components/brand/logo"
 import { CustomerAuthControls } from "@/components/site/customer-auth-controls"
-import { SupportModal } from "@/components/site/support-modal"
 import { ThemeToggle } from "@/components/site/theme-toggle"
 import {
   Sheet,
@@ -17,52 +29,106 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { subscribeActiveAntrag } from "@/lib/active-antrag-storage"
+import { isClerkConfigured } from "@/lib/clerk-config"
 import {
   getUnreadPostfachCountSnapshot,
-  hasKnownPostfachIds,
-  saveKnownPostfachIds,
   subscribePostfachRead,
+  syncVisiblePostfachUnread,
 } from "@/lib/postfach-read-storage"
-import { BACKEND_SLOTS } from "@/lib/backend-slots"
 import { NAV_ITEMS, isActivePath } from "@/lib/nav"
 import { openSupportModal } from "@/lib/support-modal-bus"
 import { cn } from "@/lib/utils"
 
+function subscribeFullscreen(listener: () => void): () => void {
+  if (typeof document === "undefined") return () => {}
+  document.addEventListener("fullscreenchange", listener)
+  return () => document.removeEventListener("fullscreenchange", listener)
+}
+
+function getFullscreenSnapshot(): boolean {
+  if (typeof document === "undefined") return false
+  return Boolean(document.fullscreenElement)
+}
+
+function ClerkHeaderEmailBridge({
+  onResolved,
+}: {
+  onResolved: (email: string | null) => void
+}) {
+  const { user, isLoaded } = useUser()
+
+  useEffect(() => {
+    if (!isLoaded) return
+    onResolved(user?.primaryEmailAddress?.emailAddress ?? null)
+  }, [isLoaded, user, onResolved])
+
+  return null
+}
+
 export function SiteHeader() {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [clerkEmail, setClerkEmail] = useState<string | null>(null)
+  const [clerkReady, setClerkReady] = useState<boolean>(!isClerkConfigured)
   const unreadCount = useSyncExternalStore(
     subscribePostfachRead,
     getUnreadPostfachCountSnapshot,
     () => 0
   )
+  const isFullscreen = useSyncExternalStore(
+    subscribeFullscreen,
+    getFullscreenSnapshot,
+    () => false
+  )
+
+  const handleClerkResolved = useCallback((email: string | null) => {
+    setClerkEmail(email)
+    setClerkReady(true)
+  }, [])
 
   useEffect(() => {
-    if (pathname.startsWith("/postfach")) return
-    if (hasKnownPostfachIds() && !pathname.startsWith("/status")) return
+    if (!clerkReady) return
     let ignore = false
-    void fetch(`${BACKEND_SLOTS.baseUrl}${BACKEND_SLOTS.contractsPath}`, {
-      cache: "no-store",
+    let followUpTimer: number | null = null
+
+    const runSync = () => {
+      if (!ignore) {
+        void syncVisiblePostfachUnread(clerkEmail)
+      }
+    }
+
+    runSync()
+
+    const unsubscribe = subscribeActiveAntrag(() => {
+      runSync()
+      if (followUpTimer !== null) {
+        window.clearTimeout(followUpTimer)
+      }
+      followUpTimer = window.setTimeout(runSync, 1500)
     })
-      .then((res) => (res.ok ? (res.json() as Promise<unknown>) : null))
-      .then((data) => {
-        if (ignore || !Array.isArray(data)) return
-        const ids = data
-          .map((item) =>
-            item && typeof item === "object" && "vertragsId" in item
-              ? Number((item as { vertragsId?: unknown }).vertragsId)
-              : NaN
-          )
-          .filter((id) => Number.isInteger(id) && id > 0)
-        saveKnownPostfachIds(ids)
-      })
-      .catch(() => {
-        // Stille Degradierung, falls Backend lokal noch nicht läuft
-      })
+
     return () => {
       ignore = true
+      unsubscribe()
+      if (followUpTimer !== null) {
+        window.clearTimeout(followUpTimer)
+      }
     }
-  }, [pathname])
+  }, [pathname, clerkReady, clerkEmail])
+
+  const handleToggleFullscreen = useCallback(async () => {
+    if (typeof document === "undefined") return
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen()
+      } else {
+        await document.documentElement.requestFullscreen()
+      }
+    } catch {
+      // Browser kann Vollbildmodus in eingeschränkten Kontexten ablehnen
+    }
+  }, [])
 
   const postfachActive = isActivePath(pathname, "/postfach")
   const postfachLabel =
@@ -72,6 +138,11 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 bg-paper/95 text-ink backdrop-blur-sm">
+      {isClerkConfigured && (
+        <Suspense fallback={null}>
+          <ClerkHeaderEmailBridge onResolved={handleClerkResolved} />
+        </Suspense>
+      )}
       <a
         href="#inhalt"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:border focus:border-line-strong focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-ink"
@@ -158,6 +229,25 @@ export function SiteHeader() {
             </Link>
 
             <ThemeToggle surface="bar" />
+
+            <button
+              type="button"
+              onClick={() => void handleToggleFullscreen()}
+              aria-label="Vollbildmodus für Demo umschalten"
+              title={
+                isFullscreen
+                  ? "Vollbildmodus beenden"
+                  : "Vollbildmodus für Demo umschalten"
+              }
+              aria-pressed={isFullscreen}
+              className="hidden size-11 cursor-pointer place-items-center rounded-full border border-line-strong bg-surface text-ink transition-[background-color,border-color,transform] duration-150 ease-out-strong outline-none hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] sm:inline-grid lg:size-10"
+            >
+              {isFullscreen ? (
+                <Minimize2Icon className="size-4" aria-hidden="true" />
+              ) : (
+                <Maximize2Icon className="size-4" aria-hidden="true" />
+              )}
+            </button>
 
             <div className="hidden md:block">
               <Suspense
@@ -271,6 +361,36 @@ export function SiteHeader() {
                         </span>
                       </button>
                     </li>
+
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false)
+                          void handleToggleFullscreen()
+                        }}
+                        className="flex min-h-12 w-full cursor-pointer items-center justify-between rounded-lg px-3 text-left text-base font-medium text-slate transition-colors hover:bg-tint hover:text-ink"
+                      >
+                        <span className="inline-flex items-center gap-2.5">
+                          {isFullscreen ? (
+                            <Minimize2Icon
+                              className="size-4"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <Maximize2Icon
+                              className="size-4"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>
+                            {isFullscreen
+                              ? "Vollbildmodus beenden"
+                              : "Vollbildmodus für Demo"}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
                   </ul>
                 </nav>
 
@@ -296,7 +416,6 @@ export function SiteHeader() {
       </div>
 
       <div className="brand-bar h-[3px] w-full" aria-hidden="true" />
-      <SupportModal />
     </header>
   )
 }

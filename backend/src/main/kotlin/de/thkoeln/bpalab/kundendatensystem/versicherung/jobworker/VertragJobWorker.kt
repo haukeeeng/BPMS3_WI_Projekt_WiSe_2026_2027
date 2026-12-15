@@ -160,6 +160,14 @@ class CreateVertragJobHandler(val vertragService: VertragService
             }
         }
 
+        val pruefnotiz = variablesOut["pruefnotiz"]?.toString()?.trim()?.ifBlank { null }
+        if (pruefnotiz != null) {
+            vertragDTO.pruefnotiz = pruefnotiz
+        }
+        if (vertragDTO.status == VertragsStatus.ABGELEHNT) {
+            vertragDTO.ablehnungsgrund = resolveAblehnungsgrund(variablesOut, null)
+        }
+
         val vertragId = vertragService.create(vertragDTO)
         vertragDTO = vertragService.get(vertragId)
         variablesOut.put("Vertrag", vertragDTO)
@@ -214,6 +222,17 @@ class UpdateVertragsstatusJobHandler(val vertragService: VertragService) : JobHa
             val neuerStatus = parseVertragsStatus(neuerStatusString, VertragsStatus.AKTIVIERT)
             bestehenderVertrag.status = neuerStatus
 
+            val pruefnotiz = variablesOut["pruefnotiz"]?.toString()?.trim()?.ifBlank { null }
+            if (pruefnotiz != null) {
+                bestehenderVertrag.pruefnotiz = pruefnotiz
+            }
+            if (neuerStatus == VertragsStatus.ABGELEHNT) {
+                bestehenderVertrag.ablehnungsgrund = resolveAblehnungsgrund(
+                    variablesOut,
+                    bestehenderVertrag.ablehnungsgrund
+                )
+            }
+
             vertragService.update(finaleId, bestehenderVertrag)
 
             variablesOut.put("Vertrag", bestehenderVertrag)
@@ -254,4 +273,38 @@ private fun parseVertragsStatus(raw: String?, default: VertragsStatus): Vertrags
             default
         }
     }
+}
+
+private fun resolveAblehnungsgrund(
+    variables: Map<String, Any>,
+    existingReason: String?
+): String {
+    val manualReason = variables["ablehnungsgrund"]?.toString()?.trim()?.ifBlank { null }
+    if (manualReason != null) {
+        return manualReason
+    }
+    val existing = existingReason?.trim()?.ifBlank { null }
+    if (existing != null) {
+        return existing
+    }
+
+    val alter = when (val raw = variables["alter"]) {
+        is Number -> raw.toInt()
+        is String -> raw.trim().toIntOrNull()
+        else -> null
+    }
+    if (alter != null && alter < 18) {
+        return "Automatische Ablehnung nach Annahmerichtlinien: Mindestalter (18 Jahre) nicht erreicht."
+    }
+
+    val score = when (val raw = variables["bonitaetsScore"]) {
+        is Number -> raw.toInt()
+        is String -> raw.trim().toIntOrNull()
+        else -> null
+    }
+    if (score != null && score < 50) {
+        return "Automatische Ablehnung nach Risikoprüfung: Bonitätsscore ($score %) unterhalb des erforderlichen Mindestwerts."
+    }
+
+    return "Automatische Ablehnung nach Tarif- und Risikoprüfung gemäß Annahmerichtlinien."
 }

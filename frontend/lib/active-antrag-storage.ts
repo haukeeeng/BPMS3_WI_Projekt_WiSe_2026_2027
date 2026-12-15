@@ -135,6 +135,19 @@ export function getPostfachCountSnapshot(): number | null {
   }
 }
 
+export function clearActiveAntragStorage(): void {
+  if (typeof window === "undefined") return
+  try {
+    window.localStorage.removeItem(ACTIVE_INSTANCE_STORAGE_KEY)
+    window.localStorage.removeItem(ACTIVE_ANTRAG_META_STORAGE_KEY)
+    window.localStorage.removeItem(RECENT_INSTANCES_STORAGE_KEY)
+    window.localStorage.removeItem(POSTFACH_COUNT_STORAGE_KEY)
+    window.dispatchEvent(new Event(ACTIVE_ANTRAEG_EVENT))
+  } catch {
+    // localStorage kann im privaten Modus deaktiviert sein
+  }
+}
+
 export function subscribeActiveAntrag(listener: () => void): () => void {
   if (typeof window === "undefined") return () => {}
   const onStorage = (event: StorageEvent) => {

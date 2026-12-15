@@ -2,6 +2,7 @@ import { Suspense } from "react"
 
 import { SiteFooter } from "@/components/site/site-footer"
 import { SiteHeader } from "@/components/site/site-header"
+import { SupportModal } from "@/components/site/support-modal"
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -17,6 +18,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
       <SiteFooter />
+      <Suspense fallback={null}>
+        <SupportModal />
+      </Suspense>
     </div>
   )
 }

@@ -65,6 +65,12 @@ class Vertrag {
     @Column(length = 1000)
     var schufaKorrekturHinweis: String? = null
 
+    @Column(length = 1000)
+    var ablehnungsgrund: String? = null
+
+    @Column(length = 1000)
+    var pruefnotiz: String? = null
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
         name = "kundennummer_id",

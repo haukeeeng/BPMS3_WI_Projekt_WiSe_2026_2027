@@ -5,6 +5,7 @@ import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Vertrag
 import de.thkoeln.bpalab.kundendatensystem.versicherung.events.BeforeDeleteKunde
 import de.thkoeln.bpalab.kundendatensystem.versicherung.events.BeforeDeleteVersicherungssparte
 import de.thkoeln.bpalab.kundendatensystem.versicherung.model.VertragDTO
+import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.GesundheitsdatenRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.KundeRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.TarifRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VersicherungssparteRepository
@@ -15,6 +16,7 @@ import de.thkoeln.bpalab.kundendatensystem.versicherung.util.ReferencedException
 import org.springframework.context.event.EventListener
 import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 
 
 @Service
@@ -22,7 +24,8 @@ class VertragService(
     private val vertragRepository: VertragRepository,
     private val kundeRepository: KundeRepository,
     private val versicherungssparteRepository: VersicherungssparteRepository,
-    private val tarifRepository: TarifRepository
+    private val tarifRepository: TarifRepository,
+    private val gesundheitsdatenRepository: GesundheitsdatenRepository
 ) {
 
     fun findAll(): List<VertragDTO> {
@@ -53,6 +56,14 @@ class VertragService(
         vertragRepository.delete(vertrag)
     }
 
+    @Transactional
+    fun deleteAllVertraegeForDemo(): Long {
+        val count = vertragRepository.count()
+        gesundheitsdatenRepository.deleteAllInBatch()
+        vertragRepository.deleteAllInBatch()
+        return count
+    }
+
     private fun mapToDTO(vertrag: Vertrag, vertragDTO: VertragDTO): VertragDTO {
         vertragDTO.id = vertrag.id
         vertragDTO.status = vertrag.status
@@ -75,6 +86,8 @@ class VertragService(
         vertragDTO.schufaAusstellungsdatum = vertrag.schufaAusstellungsdatum
         vertragDTO.schufaNegativmerkmale = vertrag.schufaNegativmerkmale
         vertragDTO.schufaKorrekturHinweis = vertrag.schufaKorrekturHinweis
+        vertragDTO.ablehnungsgrund = vertrag.ablehnungsgrund
+        vertragDTO.pruefnotiz = vertrag.pruefnotiz
 
         /*
         vertragDTO.vertragssparte = vertrag.vertragssparte?.id
@@ -121,6 +134,8 @@ class VertragService(
         vertragDTO.schufaAusstellungsdatum?.let { vertrag.schufaAusstellungsdatum = it }
         vertragDTO.schufaNegativmerkmale?.let { vertrag.schufaNegativmerkmale = it }
         vertragDTO.schufaKorrekturHinweis?.let { vertrag.schufaKorrekturHinweis = it }
+        vertragDTO.ablehnungsgrund?.let { vertrag.ablehnungsgrund = it }
+        vertragDTO.pruefnotiz?.let { vertrag.pruefnotiz = it }
         val kundennummer = if (vertragDTO.kundennummer == null) null else
             kundeRepository.findById(vertragDTO.kundennummer!!)
                 .orElseThrow { NotFoundException("kundennummer not found") }

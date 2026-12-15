@@ -30,6 +30,7 @@ import {
 } from "@/lib/active-antrag-storage"
 import { BACKEND_SLOTS } from "@/lib/backend-slots"
 import { isClerkConfigured } from "@/lib/clerk-config"
+import { syncVisiblePostfachUnread } from "@/lib/postfach-read-storage"
 import { cn } from "@/lib/utils"
 
 interface LiveStatusData {
@@ -51,6 +52,8 @@ interface LiveStatusData {
   grundpraemieMonatlich?: number | null
   deckungssumme?: number | null
   zahlungsweise?: string | null
+  ablehnungsgrund?: string | null
+  pruefnotiz?: string | null
 }
 
 interface VertragListItem {
@@ -67,6 +70,8 @@ interface VertragListItem {
   grundpraemieMonatlich?: number | null
   deckungssumme?: number | null
   zahlungsweise?: string | null
+  ablehnungsgrund?: string | null
+  pruefnotiz?: string | null
 }
 
 const EUR_FORMATTER = new Intl.NumberFormat("de-DE", {
@@ -357,6 +362,11 @@ function StatusPageInner() {
     }
   }, [targetInstanceKey, shouldPoll, loadLiveStatus, applyLiveStatusResult])
 
+  useEffect(() => {
+    if (!currentLiveStatus?.vertragsId) return
+    void syncVisiblePostfachUnread(clerkEmail)
+  }, [currentLiveStatus?.vertragsId, currentLiveStatus?.vertragsstatus, clerkEmail])
+
   const storedMeta = readActiveAntragMeta(targetInstanceKey)
 
   const activeDetail: LiveStatusData | null =
@@ -397,6 +407,8 @@ function StatusPageInner() {
             grundpraemieMonatlich: latestContract.grundpraemieMonatlich,
             deckungssumme: latestContract.deckungssumme,
             zahlungsweise: latestContract.zahlungsweise,
+            ablehnungsgrund: latestContract.ablehnungsgrund,
+            pruefnotiz: latestContract.pruefnotiz,
           }
         : null)
 
@@ -691,6 +703,40 @@ function StatusPageInner() {
                     </dd>
                   </div>
                 </dl>
+
+                {isRejected && (
+                  <div
+                    role="status"
+                    className="mt-6 rounded-lg border border-[var(--status-danger)]/35 bg-risk-red-tint/45 p-4"
+                  >
+                    <div className="flex items-start gap-3">
+                      <XCircleIcon
+                        className="mt-0.5 size-5 shrink-0 text-[var(--status-danger)]"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-sm font-semibold text-ink">
+                          Ablehnungsgrund
+                        </h3>
+                        <p className="mt-1 text-sm leading-relaxed text-ink">
+                          {activeDetail.ablehnungsgrund?.trim() ||
+                            "Ablehnung nach Prüfung der Annahmerichtlinien."}
+                        </p>
+                        <p className="mt-2 text-xs leading-relaxed text-slate">
+                          Ihr ausführlicher Ablehnungsbescheid liegt im{" "}
+                          <Link
+                            href="/postfach"
+                            className="font-medium text-ink underline underline-offset-4 hover:no-underline"
+                          >
+                            Digitalen Postfach
+                          </Link>{" "}
+                          zum Abruf bereit (und wird künftig zusätzlich
+                          automatisiert per E-Mail versendet).
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </section>
 

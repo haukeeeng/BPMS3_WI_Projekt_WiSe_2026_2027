@@ -44,4 +44,8 @@ class VertragDTO {
     var schufaNegativmerkmale: String? = null
 
     var schufaKorrekturHinweis: String? = null
+
+    var ablehnungsgrund: String? = null
+
+    var pruefnotiz: String? = null
 }
