@@ -1,6 +1,7 @@
 package de.thkoeln.bpalab.kundendatensystem.versicherung.service
 
 import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.HausratDetails
+import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Vertrag
 import de.thkoeln.bpalab.kundendatensystem.versicherung.model.HausratDetailsDTO
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.HausratDetailsRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VertragRepository
@@ -33,6 +34,13 @@ class HausratDetailsService(
         val details = hausratDetailsRepository.findById(id)
             .orElseThrow { NotFoundException() }
         mapToEntity(dto, details)
+        hausratDetailsRepository.save(details)
+    }
+
+    fun linkToVertrag(id: Long, vertrag: Vertrag) {
+        val details = hausratDetailsRepository.findById(id)
+            .orElseThrow { NotFoundException("HausratDetails not found") }
+        details.vertrag = vertrag
         hausratDetailsRepository.save(details)
     }
 
@@ -71,8 +79,8 @@ class HausratDetailsService(
         details.fahrraddiebstahlSumme = dto.fahrraddiebstahlSumme
         details.elementarschaedenAktiv = dto.elementarschaedenAktiv
         details.glasbruchAktiv = dto.glasbruchAktiv
-        details.vertrag = dto.vertragId?.let { vertragId ->
-            vertragRepository.findById(vertragId)
+        dto.vertragId?.let { vertragId ->
+            details.vertrag = vertragRepository.findById(vertragId)
                 .orElseThrow { NotFoundException("vertrag not found") }
         }
     }

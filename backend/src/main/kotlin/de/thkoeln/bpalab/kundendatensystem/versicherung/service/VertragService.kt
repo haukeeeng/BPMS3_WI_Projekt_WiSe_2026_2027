@@ -22,7 +22,8 @@ class VertragService(
     private val vertragRepository: VertragRepository,
     private val kundeRepository: KundeRepository,
     private val versicherungssparteRepository: VersicherungssparteRepository,
-    private val tarifRepository: TarifRepository
+    private val tarifRepository: TarifRepository,
+    private val hausratDetailsService: HausratDetailsService
 ) {
 
     fun findAll(): List<VertragDTO> {
@@ -37,14 +38,17 @@ class VertragService(
     fun create(vertragDTO: VertragDTO): Long {
         val vertrag = Vertrag()
         mapToEntity(vertragDTO, vertrag)
-        return vertragRepository.save(vertrag).id!!
+        val savedVertrag = vertragRepository.save(vertrag)
+        vertragDTO.hausratDetailsId?.let { hausratDetailsService.linkToVertrag(it, savedVertrag) }
+        return savedVertrag.id!!
     }
 
     fun update(id: Long, vertragDTO: VertragDTO) {
         val vertrag = vertragRepository.findById(id)
                 .orElseThrow { NotFoundException() }
         mapToEntity(vertragDTO, vertrag)
-        vertragRepository.save(vertrag)
+        val savedVertrag = vertragRepository.save(vertrag)
+        vertragDTO.hausratDetailsId?.let { hausratDetailsService.linkToVertrag(it, savedVertrag) }
     }
 
     fun delete(id: Long) {

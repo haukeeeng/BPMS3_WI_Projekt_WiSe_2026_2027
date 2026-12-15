@@ -100,6 +100,9 @@ class CreateVertragJobHandler(val vertragService: VertragService
         var vertragDTO = VertragDTO()
 
         vertragDTO.kundennummer = variablesOut.getOrDefault("kundennummer", "").toString()
+        variablesOut["hausratDetailsId"]?.let {
+            vertragDTO.hausratDetailsId = parseHausratDetailsId(it)
+        }
 
         val tarifRaw = (variablesOut["tarifID"] ?: variablesOut["tarifId"] ?: variablesOut["tarif"])
             ?.toString()?.trim()
@@ -131,13 +134,10 @@ class CreateVertragJobHandler(val vertragService: VertragService
         }
 
         val praemieRaw = variablesOut["berechneteJahrespraemie"]
+            ?: variablesOut["hausratJahrespraemieEuro"]
+            ?: variablesOut["berechnetePraemie"]
         if (praemieRaw != null) {
-            vertragDTO.berechneteJahrespraemie = when (praemieRaw) {
-                is BigDecimal -> praemieRaw
-                is Number -> BigDecimal.valueOf(praemieRaw.toDouble())
-                is String -> praemieRaw.trim().replace(",", ".").toBigDecimalOrNull()
-                else -> null
-            }
+            vertragDTO.berechneteJahrespraemie = parsePraemie(praemieRaw)
         }
 
         val statusInput = variablesOut.getOrDefault("vertragsstatus", "IN_PRUEFUNG").toString()
@@ -146,6 +146,9 @@ class CreateVertragJobHandler(val vertragService: VertragService
         val vertragId = vertragService.create(vertragDTO)
         vertragDTO = vertragService.get(vertragId)
         variablesOut.put("Vertrag", vertragDTO)
+        vertragDTO.berechneteJahrespraemie?.let {
+            variablesOut["berechneteJahrespraemie"] = it
+        }
 
         logger.info("Variables Out {}", variablesOut)
 
@@ -195,10 +198,22 @@ class UpdateVertragsstatusJobHandler(val vertragService: VertragService) : JobHa
 
             val neuerStatusString = variablesOut.getOrDefault("vertragsstatus", "AKTIVIERT").toString()
             bestehenderVertrag.status = VertragsStatus.valueOf(neuerStatusString)
+            variablesOut["hausratDetailsId"]?.let {
+                bestehenderVertrag.hausratDetailsId = parseHausratDetailsId(it)
+            }
+            val praemieRaw = variablesOut["berechneteJahrespraemie"]
+                ?: variablesOut["hausratJahrespraemieEuro"]
+                ?: variablesOut["berechnetePraemie"]
+            if (praemieRaw != null) {
+                bestehenderVertrag.berechneteJahrespraemie = parsePraemie(praemieRaw)
+            }
 
             vertragService.update(finaleId, bestehenderVertrag)
 
             variablesOut.put("Vertrag", bestehenderVertrag)
+            bestehenderVertrag.berechneteJahrespraemie?.let {
+                variablesOut["berechneteJahrespraemie"] = it
+            }
             logger.info("Vertrag ID {} erfolgreich auf Status {} gesetzt.", finaleId, neuerStatusString)
         } else {
             logger.error("Fehler: Keine Vertrag-ID im Prozess gefunden!")
@@ -208,6 +223,17 @@ class UpdateVertragsstatusJobHandler(val vertragService: VertragService) : JobHa
             .variables(variablesOut)
             .send().join()
     }
+}
+
+private fun parseHausratDetailsId(value: Any): kotlin.Long =
+    value.toString().trim().toLongOrNull()?.takeIf { it > 0 }
+        ?: throw IllegalArgumentException("Invalid positive hausratDetailsId: $value")
+
+private fun parsePraemie(value: Any): BigDecimal? = when (value) {
+    is BigDecimal -> value
+    is Number -> value.toString().toBigDecimalOrNull()
+    is String -> value.trim().replace(",", ".").toBigDecimalOrNull()
+    else -> null
 }
 
 data class VertragssparteOption(

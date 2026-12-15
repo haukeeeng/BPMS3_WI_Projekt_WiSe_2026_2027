@@ -18,6 +18,8 @@ class VertragDTO {
 
     var berechneteJahrespraemie: BigDecimal? = null
 
+    var hausratDetailsId: Long? = null
+
     var tarifID: Long? = null
 
     var tarifName: String? = null
