@@ -6,7 +6,7 @@
     </bpmn:startEvent>
     <bpmn:businessRuleTask id="Definitions_0j38hrc" name="kfzPraemienzuschlaege">
       <bpmn:extensionElements>
-        <zeebe:calledDecision decisionId="kfz_praemienzuschlaege" resultVariable="zuschlagJahrEuro" />
+        <zeebe:calledDecision decisionId="kfz_praemienzuschlaege" resultVariable="zuschlagJahrEur" />
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_1wsqxn2</bpmn:incoming>
       <bpmn:outgoing>Flow_0338q4d</bpmn:outgoing>
