@@ -7,14 +7,17 @@ import de.thkoeln.bpalab.kundendatensystem.versicherung.model.VertragsStatus
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.TarifRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VersicherungssparteRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VertragRepository
+import de.thkoeln.bpalab.kundendatensystem.versicherung.service.MailNotificationService
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.SchufaExtraktionResult
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.SchufaPdfParserService
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.VertragService
+import de.thkoeln.bpalab.kundendatensystem.versicherung.util.NotFoundException
 import io.camunda.client.CamundaClient
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.json.JsonParserFactory
 import org.springframework.data.domain.Sort
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
@@ -214,6 +217,7 @@ class AntragRestController(
     private val vertragRepository: VertragRepository,
     private val vertragService: VertragService,
     private val schufaPdfParserService: SchufaPdfParserService,
+    private val mailNotificationService: MailNotificationService,
     @Value("\${camunda.process.onboarding-id:BPA-C-Online-Gesundheit}")
     private val onboardingProcessId: String,
     @Value("\${camunda.process.rueckgewinnung-id:BPA-C-Rueckgewinnung}")
@@ -651,6 +655,11 @@ class AntragRestController(
                 .join()
 
             val erwarteterStatus = if (aktion == "ANGEBOT_ANGENOMMEN") "AKTIVIERT" else "DEAKTIVIERT"
+            if (aktion == "ANGEBOT_ANGENOMMEN") {
+                runCatching { vertragService.get(id) }
+                    .getOrNull()
+                    ?.let { mailNotificationService.sendVertragReaktiviertMail(it) }
+            }
             ResponseEntity.ok(
                 KuendigungResponse(
                     processInstanceKey = result.processInstanceKey,
@@ -670,6 +679,20 @@ class AntragRestController(
                 )
             )
         }
+    }
+
+    @GetMapping("/vertraege/{id}/police.pdf", produces = [MediaType.APPLICATION_PDF_VALUE])
+    fun downloadPolicePdf(@PathVariable id: Long): ResponseEntity<ByteArray> {
+        val vertragDto = try {
+            vertragService.get(id)
+        } catch (_: NotFoundException) {
+            return ResponseEntity.notFound().build()
+        }
+        val pdfBytes = mailNotificationService.generatePolicePdf(vertragDto)
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"Police_Vertrag_${id}.pdf\"")
+            .contentType(MediaType.APPLICATION_PDF)
+            .body(pdfBytes)
     }
 
     private fun Vertrag.toUebersichtItem(): VertragUebersichtItem = VertragUebersichtItem(

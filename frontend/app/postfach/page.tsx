@@ -16,9 +16,12 @@ import {
   AlertCircleIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
+  BellIcon,
+  BellRingIcon,
   CheckCheckIcon,
   ClockIcon,
   DownloadIcon,
+  ExternalLinkIcon,
   FileSearchIcon,
   FileTextIcon,
   FileX2Icon,
@@ -46,10 +49,14 @@ import {
   clearAllPostfachStorage,
   computeUnreadPostfachCount,
   fetchVisiblePostfachContracts,
+  getBrowserNotificationsEnabledSnapshot,
   getReadPostfachIdsRawSnapshot,
   markAllPostfachIdsRead,
   markPostfachIdRead,
   parseReadPostfachIds,
+  setBrowserNotificationsEnabled,
+  subscribeBrowserNotificationsPref,
+  subscribePostfachContractsUpdated,
   subscribePostfachRead,
 } from "@/lib/postfach-read-storage"
 import {
@@ -378,6 +385,8 @@ function buildDocumentForContract(contract: VertragItem): PostfachDocument {
         actionLabel: "Versicherungsschein ansehen / drucken",
         letterHeading: `Versicherungsschein zu Vertrag #${contract.vertragsId}`,
         letterBody: `Wir bestätigen Ihren aktiven Versicherungsschutz im Tarif ${tarifTitle} bei der Secure4You AG. Alle vereinbarten Leistungen gelten ab sofort im Rahmen der unten aufgeführten Vertragskonditionen.`,
+        mailDeliveryNotice:
+          "Kopie automatisch per E-Mail zugestellt (inkl. PDF-Versicherungsschein als Anhang).",
         extraHint:
           "Widerrufsbelehrung: Sie können Ihre Vertragserklärung innerhalb von 14 Tagen ohne Angabe von Gründen in Textform widerrufen.",
       }
@@ -408,7 +417,7 @@ function buildDocumentForContract(contract: VertragItem): PostfachDocument {
         letterBody: `Nach sorgfältiger Prüfung Ihrer Angaben zum Tarif ${tarifTitle} müssen wir Ihnen leider mitteilen, dass Ihr Antrag nicht angenommen werden konnte und kein Versicherungsvertrag zustande kommt. Aus diesem Antrag entstehen Ihnen keinerlei Kosten oder Verpflichtungen.`,
         ablehnungsgrund: grund,
         mailDeliveryNotice:
-          "E-Mail-Versand (Mailpit-Anbindung vorbereitet): Dieser Ablehnungsbescheid liegt direkt in Ihrem Digitalen Postfach bereit und ist für den automatischen E-Mail-Versand an Ihre hinterlegte Adresse vorbereitet.",
+          "Kopie automatisch per E-Mail zugestellt.",
       }
     }
     case "DEAKTIVIERT":
@@ -422,6 +431,7 @@ function buildDocumentForContract(contract: VertragItem): PostfachDocument {
         actionLabel: "Kündigungsbestätigung ansehen / drucken",
         letterHeading: `Kündigungsbestätigung zu Vertrag #${contract.vertragsId}`,
         letterBody: `hiermit bestätigen wir die Beendigung Ihres Versicherungsvertrags im Tarif ${tarifTitle} bei der Secure4You AG. Der Vertrag wird ab sofort mit dem Status DEAKTIVIERT geführt.`,
+        mailDeliveryNotice: "Kopie automatisch per E-Mail zugestellt.",
         extraHint:
           "Hinweis: Es erfolgen keine weiteren Beitragsabbuchungen zu diesem Vertrag. Bei Fragen erreichen Sie unseren Kundenservice jederzeit über Ihr Kundenportal.",
       }
@@ -491,6 +501,11 @@ function PostfachPageInner() {
     getReadPostfachIdsRawSnapshot,
     () => "[]"
   )
+  const browserNotificationsEnabled = useSyncExternalStore(
+    subscribeBrowserNotificationsPref,
+    getBrowserNotificationsEnabledSnapshot,
+    () => false
+  )
   const readIdSet = useMemo(() => parseReadPostfachIds(readIdsRaw), [readIdsRaw])
   const unreadCount = useMemo(
     () =>
@@ -541,10 +556,55 @@ function PostfachPageInner() {
     void fetchContracts().then((res) =>
       applyContractsResult(res, () => ignore)
     )
+    const unsubscribeUpdated = subscribePostfachContractsUpdated(() => {
+      void fetchContracts().then((res) =>
+        applyContractsResult(res, () => ignore)
+      )
+    })
     return () => {
       ignore = true
+      unsubscribeUpdated()
     }
   }, [clerkReady, fetchContracts, applyContractsResult])
+
+  const handleToggleBrowserNotifications = useCallback(async () => {
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      toast.error("Nicht unterstützt", {
+        description:
+          "Dieser Browser unterstützt keine Desktop-Benachrichtigungen.",
+      })
+      return
+    }
+
+    if (browserNotificationsEnabled) {
+      setBrowserNotificationsEnabled(false)
+      toast.info("App-Benachrichtigungen deaktiviert")
+      return
+    }
+
+    let permission = Notification.permission
+    if (permission === "default") {
+      try {
+        permission = await Notification.requestPermission()
+      } catch {
+        permission = "denied"
+      }
+    }
+
+    if (permission === "granted") {
+      setBrowserNotificationsEnabled(true)
+      toast.success("App-Benachrichtigungen aktiviert", {
+        description:
+          "Sie erhalten bei Statuswechseln ab sofort auch Browser-Benachrichtigungen.",
+      })
+    } else {
+      setBrowserNotificationsEnabled(false)
+      toast.error("Berechtigung verweigert", {
+        description:
+          "Bitte erlauben Sie Benachrichtigungen für diese Seite in Ihren Browser-Einstellungen.",
+      })
+    }
+  }, [browserNotificationsEnabled])
 
   useEffect(() => {
     return () => {
@@ -826,6 +886,26 @@ function PostfachPageInner() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-pressed={browserNotificationsEnabled}
+              onClick={() => void handleToggleBrowserNotifications()}
+              className={cn(
+                browserNotificationsEnabled &&
+                  "border-emerald/50 bg-emerald-tint/60 text-ink dark:bg-emerald-tint dark:text-emerald-tint-fg"
+              )}
+            >
+              {browserNotificationsEnabled ? (
+                <BellRingIcon className="size-3.5 text-emerald" aria-hidden="true" />
+              ) : (
+                <BellIcon className="size-3.5" aria-hidden="true" />
+              )}
+              {browserNotificationsEnabled
+                ? "App-Benachrichtigungen aktiv"
+                : "App-Benachrichtigungen aktivieren"}
+            </Button>
             {unreadCount > 0 && (
               <Button
                 type="button"
@@ -1515,14 +1595,13 @@ function PostfachPageInner() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() =>
-                    toast.info("Server-PDF-Download vorbereitet", {
-                      description: `Der direkte PDF-Endpunkt ${BACKEND_SLOTS.policyPdfPath(selectedDoc.contract.vertragsId)} wird mit der Backend-Generierung freigeschaltet.`,
-                    })
-                  }
+                  onClick={() => {
+                    const url = `${BACKEND_SLOTS.baseUrl}${BACKEND_SLOTS.policyPdfPath(selectedDoc.contract.vertragsId)}`
+                    window.open(url, "_blank", "noopener,noreferrer")
+                  }}
                 >
                   <DownloadIcon className="size-3.5" aria-hidden="true" />
-                  Server-PDF (vorbereitet)
+                  Server-PDF öffnen
                 </Button>
               </div>
 
@@ -1679,12 +1758,21 @@ function PostfachPageInner() {
               )}
 
               {selectedDoc.mailDeliveryNotice && (
-                <p
+                <div
                   data-slot="mailpit-email-dispatch"
-                  className="s4y-print-hint mt-4 rounded-md border border-line bg-paper p-3.5 text-xs leading-relaxed text-slate"
+                  className="s4y-print-hint mt-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-paper p-3.5 text-xs leading-relaxed text-slate"
                 >
-                  {selectedDoc.mailDeliveryNotice}
-                </p>
+                  <span>{selectedDoc.mailDeliveryNotice}</span>
+                  <a
+                    href="http://localhost:8025"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="s4y-no-print inline-flex items-center gap-1 font-medium text-emerald underline underline-offset-4 hover:no-underline"
+                  >
+                    Demo-Postfach (Mailpit) öffnen
+                    <ExternalLinkIcon className="size-3" aria-hidden="true" />
+                  </a>
+                </div>
               )}
 
               {selectedDoc.extraHint && (

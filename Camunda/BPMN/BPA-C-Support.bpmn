@@ -8,6 +8,7 @@
       <bpmn:extensionElements>
         <zeebe:userTask />
         <zeebe:formDefinition formId="Form_support_anfrage" />
+        <zeebe:assignmentDefinition assignee="demo" candidateGroups="support,innendienst" />
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_SupportToTask</bpmn:incoming>
       <bpmn:outgoing>Flow_TaskToEnd</bpmn:outgoing>

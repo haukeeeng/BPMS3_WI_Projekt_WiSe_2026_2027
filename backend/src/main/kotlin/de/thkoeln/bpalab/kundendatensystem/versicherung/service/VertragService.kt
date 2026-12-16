@@ -28,21 +28,25 @@ class VertragService(
     private val gesundheitsdatenRepository: GesundheitsdatenRepository
 ) {
 
+    @Transactional(readOnly = true)
     fun findAll(): List<VertragDTO> {
         val vertrags = vertragRepository.findAll(Sort.by("id"))
         return vertrags.map { vertrag -> mapToDTO(vertrag, VertragDTO()) }
     }
 
+    @Transactional(readOnly = true)
     fun `get`(id: Long): VertragDTO = vertragRepository.findById(id)
             .map { vertrag -> mapToDTO(vertrag, VertragDTO()) }
             .orElseThrow { NotFoundException() }
 
+    @Transactional
     fun create(vertragDTO: VertragDTO): Long {
         val vertrag = Vertrag()
         mapToEntity(vertragDTO, vertrag)
         return vertragRepository.save(vertrag).id!!
     }
 
+    @Transactional
     fun update(id: Long, vertragDTO: VertragDTO) {
         val vertrag = vertragRepository.findById(id)
                 .orElseThrow { NotFoundException() }
@@ -50,6 +54,7 @@ class VertragService(
         vertragRepository.save(vertrag)
     }
 
+    @Transactional
     fun delete(id: Long) {
         val vertrag = vertragRepository.findById(id)
                 .orElseThrow { NotFoundException() }
@@ -89,6 +94,10 @@ class VertragService(
         vertragDTO.bonitaetAbweichungHinweis = vertrag.bonitaetAbweichungHinweis
         vertragDTO.ablehnungsgrund = vertrag.ablehnungsgrund
         vertragDTO.pruefnotiz = vertrag.pruefnotiz
+        vertragDTO.kundeVorname = vertrag.kundennummer?.vorname
+        vertragDTO.kundeNachname = vertrag.kundennummer?.nachname
+        vertragDTO.kundeEmail = vertrag.kundennummer?.email
+        vertragDTO.kundeAnschrift = vertrag.kundennummer?.anschrift
 
         /*
         vertragDTO.vertragssparte = vertrag.vertragssparte?.id

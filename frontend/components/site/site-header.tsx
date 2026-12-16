@@ -2,7 +2,7 @@
 
 import { useUser } from "@clerk/nextjs"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import {
   Suspense,
   useCallback,
@@ -17,6 +17,7 @@ import {
   MenuIcon,
   Minimize2Icon,
 } from "lucide-react"
+import { toast } from "sonner"
 
 import { Logo } from "@/components/brand/logo"
 import { CustomerAuthControls } from "@/components/site/customer-auth-controls"
@@ -32,9 +33,12 @@ import {
 import { subscribeActiveAntrag } from "@/lib/active-antrag-storage"
 import { isClerkConfigured } from "@/lib/clerk-config"
 import {
+  getBrowserNotificationsEnabledSnapshot,
   getUnreadPostfachCountSnapshot,
+  subscribeContractStatusChanges,
   subscribePostfachRead,
   syncVisiblePostfachUnread,
+  type ContractStatusChange,
 } from "@/lib/postfach-read-storage"
 import { NAV_ITEMS, isActivePath } from "@/lib/nav"
 import { openSupportModal } from "@/lib/support-modal-bus"
@@ -66,8 +70,38 @@ function ClerkHeaderEmailBridge({
   return null
 }
 
+function formatStatusChangeNotification(change: ContractStatusChange): {
+  title: string
+  description: string
+  tone: "success" | "warning" | "info"
+} | null {
+  switch (change.nextStatus) {
+    case "AKTIVIERT":
+      return {
+        title: `Vertrag #${change.vertragsId} wurde aktiviert`,
+        description: "Ihre Police liegt im Digitalen Postfach bereit.",
+        tone: "success",
+      }
+    case "ABGELEHNT":
+      return {
+        title: `Entscheidung zu Antrag #${change.vertragsId}: Abgelehnt`,
+        description: "Bescheid und Begründung im Postfach ansehen.",
+        tone: "warning",
+      }
+    case "DEAKTIVIERT":
+      return {
+        title: `Kündigung für Vertrag #${change.vertragsId} bestätigt`,
+        description: "Die Kündigungsbestätigung liegt im Postfach bereit.",
+        tone: "info",
+      }
+    default:
+      return null
+  }
+}
+
 export function SiteHeader() {
   const pathname = usePathname()
+  const router = useRouter()
   const [menuOpen, setMenuOpen] = useState(false)
   const [clerkEmail, setClerkEmail] = useState<string | null>(null)
   const [clerkReady, setClerkReady] = useState<boolean>(!isClerkConfigured)
@@ -100,7 +134,7 @@ export function SiteHeader() {
 
     runSync()
 
-    const unsubscribe = subscribeActiveAntrag(() => {
+    const unsubscribeAntrag = subscribeActiveAntrag(() => {
       runSync()
       if (followUpTimer !== null) {
         window.clearTimeout(followUpTimer)
@@ -108,14 +142,83 @@ export function SiteHeader() {
       followUpTimer = window.setTimeout(runSync, 1500)
     })
 
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        runSync()
+      }
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange)
+
+    const pollInterval = window.setInterval(() => {
+      const desktopAllowed =
+        getBrowserNotificationsEnabledSnapshot() &&
+        typeof Notification !== "undefined" &&
+        Notification.permission === "granted"
+      if (document.visibilityState === "visible" || desktopAllowed) {
+        runSync()
+      }
+    }, 5000)
+
+    const unsubscribeStatusChanges = subscribeContractStatusChanges(
+      (changes) => {
+        for (const change of changes) {
+          const payload = formatStatusChangeNotification(change)
+          if (!payload) continue
+
+          const toastFn =
+            payload.tone === "success"
+              ? toast.success
+              : payload.tone === "warning"
+                ? toast.warning
+                : toast.info
+
+          toastFn(payload.title, {
+            description: payload.description,
+            duration: 8000,
+            action: {
+              label: "Im Postfach ansehen",
+              onClick: () => router.push("/postfach"),
+            },
+          })
+
+          if (
+            getBrowserNotificationsEnabledSnapshot() &&
+            typeof window !== "undefined" &&
+            "Notification" in window &&
+            Notification.permission === "granted"
+          ) {
+            try {
+              const desktopNotification = new Notification(
+                "Secure4You Kundenportal",
+                {
+                  body: `${payload.title} – ${payload.description}`,
+                  tag: `s4y-status-${change.vertragsId}-${change.nextStatus}`,
+                }
+              )
+              desktopNotification.onclick = () => {
+                window.focus()
+                router.push("/postfach")
+                desktopNotification.close()
+              }
+            } catch {
+              // Einige Browser blockieren direkte Konstruktion im eingeschränkten Kontext
+            }
+          }
+        }
+      }
+    )
+
     return () => {
       ignore = true
-      unsubscribe()
+      unsubscribeAntrag()
+      unsubscribeStatusChanges()
+      document.removeEventListener("visibilitychange", onVisibilityChange)
+      window.clearInterval(pollInterval)
       if (followUpTimer !== null) {
         window.clearTimeout(followUpTimer)
       }
     }
-  }, [pathname, clerkReady, clerkEmail])
+  }, [pathname, clerkReady, clerkEmail, router])
 
   const handleToggleFullscreen = useCallback(async () => {
     if (typeof document === "undefined") return

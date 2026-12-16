@@ -93,6 +93,7 @@
       <bpmn:extensionElements>
         <zeebe:userTask />
         <zeebe:formDefinition formId="Form_zhqo3sy" />
+        <zeebe:assignmentDefinition assignee="demo" candidateGroups="spartenleiter,innendienst" />
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_dmn_pruefung</bpmn:incoming>
       <bpmn:outgoing>Flow_pruefung_to_gw</bpmn:outgoing>

@@ -50,6 +50,15 @@ jobworker:
 
 # ------------ no changes below this line !!! -----------------
 spring:
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    properties:
+      mail.smtp.auth: false
+      mail.smtp.starttls.enable: false
+      mail.smtp.connectiontimeout: 2500
+      mail.smtp.timeout: 2500
+      mail.smtp.writetimeout: 2500
   servlet:
     multipart:
       max-file-size: 5MB
@@ -89,3 +98,8 @@ error:
 #tomcat server port
 server:
   port: 9090
+
+secure4you:
+  mail:
+    enabled: ${MAIL_ENABLED:true}
+    from: "Secure4You AG <service@secure4you.de>"

@@ -5,6 +5,7 @@ import de.thkoeln.bpalab.kundendatensystem.versicherung.model.VertragsStatus
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.MitarbeiterService
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.VersicherungssparteService
 import de.thkoeln.bpalab.kundendatensystem.versicherung.model.Zahlungsweise
+import de.thkoeln.bpalab.kundendatensystem.versicherung.service.MailNotificationService
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.VertragService
 import io.camunda.client.CamundaClient
 import io.camunda.client.api.response.ActivatedJob
@@ -21,6 +22,7 @@ import java.math.BigDecimal
 class VertragJobWorker(val camundaClient: CamundaClient,
                      val vertragService: VertragService,
                       val versicherungssparteService: VersicherungssparteService,
+                     val mailNotificationService: MailNotificationService,
                      @Value("\${jobworker.createVertragJobType}") val jobCreateVertragName: String,
                      @Value("\${jobworker.getAllVersicherungssparteJobType}") val jobAllVersicherungsssparteName: String,
 
@@ -50,7 +52,7 @@ class VertragJobWorker(val camundaClient: CamundaClient,
         //neuer JobWorker Update Vertragsstatus
         camundaClient.newWorker()
             .jobType(jobUpdateVertragsstatusName)
-            .handler(UpdateVertragsstatusJobHandler(vertragService))
+            .handler(UpdateVertragsstatusJobHandler(vertragService, mailNotificationService))
             .timeout(Duration.ofSeconds(10).toMillis())
             .open()
         logger.info("Worker <{}> opened", jobUpdateVertragsstatusName)
@@ -195,7 +197,10 @@ class CreateVertragJobHandler(val vertragService: VertragService
 // =========================================================================
 // NEUER HANDLER: Aktualisiert den Status eines bestehenden Vertrages
 // =========================================================================
-class UpdateVertragsstatusJobHandler(val vertragService: VertragService) : JobHandler {
+class UpdateVertragsstatusJobHandler(
+    val vertragService: VertragService,
+    val mailNotificationService: MailNotificationService? = null
+) : JobHandler {
     val logger = LoggerFactory.getLogger(UpdateVertragsstatusJobHandler::class.java)
 
     @Throws(java.lang.Exception::class)
@@ -227,7 +232,7 @@ class UpdateVertragsstatusJobHandler(val vertragService: VertragService) : JobHa
         if (finaleId != null) {
 
             val bestehenderVertrag = vertragService.get(finaleId)
-
+            val vorherigerStatus = bestehenderVertrag.status
 
             val neuerStatusString = variablesOut["vertragsstatus"]?.toString()
             val neuerStatus = parseVertragsStatus(neuerStatusString, VertragsStatus.AKTIVIERT)
@@ -245,8 +250,35 @@ class UpdateVertragsstatusJobHandler(val vertragService: VertragService) : JobHa
             }
 
             vertragService.update(finaleId, bestehenderVertrag)
+            val aktualisierterVertrag = vertragService.get(finaleId)
 
-            variablesOut.put("Vertrag", bestehenderVertrag)
+            val fallbackEmail = variablesOut["email"]?.toString()?.trim()?.ifBlank { null }
+            when (neuerStatus) {
+                VertragsStatus.AKTIVIERT -> {
+                    if (vorherigerStatus == VertragsStatus.DEAKTIVIERT) {
+                        mailNotificationService?.sendVertragReaktiviertMail(aktualisierterVertrag, fallbackEmail)
+                    } else {
+                        mailNotificationService?.sendVertragAktiviertMail(aktualisierterVertrag, fallbackEmail)
+                    }
+                }
+                VertragsStatus.ABGELEHNT -> {
+                    mailNotificationService?.sendVertragAbgelehntMail(
+                        aktualisierterVertrag,
+                        aktualisierterVertrag.ablehnungsgrund ?: "Ablehnung nach Prüfung der Annahmerichtlinien.",
+                        fallbackEmail
+                    )
+                }
+                VertragsStatus.DEAKTIVIERT -> {
+                    mailNotificationService?.sendKuendigungBestaetigtMail(
+                        aktualisierterVertrag,
+                        variablesOut["kuendigungsgrund"]?.toString(),
+                        fallbackEmail
+                    )
+                }
+                VertragsStatus.IN_PRUEFUNG -> Unit
+            }
+
+            variablesOut.put("Vertrag", aktualisierterVertrag)
             logger.info("Vertrag ID {} erfolgreich auf Status {} gesetzt.", finaleId, neuerStatus)
         } else {
             logger.error("Fehler: Keine Vertrag-ID im Prozess gefunden!")

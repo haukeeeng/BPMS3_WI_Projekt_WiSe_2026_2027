@@ -8,6 +8,7 @@ import de.thkoeln.bpalab.kundendatensystem.versicherung.model.VertragsStatus
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.TarifRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VersicherungssparteRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VertragRepository
+import de.thkoeln.bpalab.kundendatensystem.versicherung.service.MailNotificationService
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.SchufaExtraktionResult
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.SchufaPdfParserService
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.VertragService
@@ -90,6 +91,7 @@ class BonitaetIdentitaetsPruefungTest {
             vertragRepository = vertragRepo,
             vertragService = vertragService,
             schufaPdfParserService = parserService,
+            mailNotificationService = mock(MailNotificationService::class.java),
             onboardingProcessId = "BPA-C-Online-Gesundheit",
             rueckgewinnungProcessId = "BPA-C-Rueckgewinnung",
             camundaRestAddress = "http://localhost:8080"

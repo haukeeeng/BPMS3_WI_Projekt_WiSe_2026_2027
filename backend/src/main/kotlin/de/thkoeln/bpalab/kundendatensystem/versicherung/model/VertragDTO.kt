@@ -50,4 +50,12 @@ class VertragDTO {
     var ablehnungsgrund: String? = null
 
     var pruefnotiz: String? = null
+
+    var kundeVorname: String? = null
+
+    var kundeNachname: String? = null
+
+    var kundeEmail: String? = null
+
+    var kundeAnschrift: String? = null
 }

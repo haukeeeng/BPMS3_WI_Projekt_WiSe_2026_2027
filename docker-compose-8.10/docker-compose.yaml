@@ -81,6 +81,16 @@ services:
         # Wait for orchestration service to be healthy, otherwise we get a lot of noisy logs from connection errors
         condition: service_healthy
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: secure4you-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - camunda
+    restart: unless-stopped
+
 volumes:
   camunda:
   camunda-data:

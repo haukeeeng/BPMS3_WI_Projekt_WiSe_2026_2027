@@ -1,5 +1,6 @@
 package de.thkoeln.bpalab.kundendatensystem.versicherung.api
 
+import de.thkoeln.bpalab.kundendatensystem.versicherung.service.MailNotificationService
 import io.camunda.client.CamundaClient
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
@@ -27,6 +28,7 @@ data class SupportAnfrageResponse(
 @CrossOrigin(origins = ["http://localhost:3000", "http://localhost:5173"])
 class SupportRestController(
     private val camundaClient: CamundaClient,
+    private val mailNotificationService: MailNotificationService,
     @Value("\${camunda.process.support-id:BPA-C-Support}")
     private val supportProcessId: String
 ) {
@@ -66,6 +68,15 @@ class SupportRestController(
                 .variables(variablen)
                 .send()
                 .join()
+
+            mailNotificationService.sendSupportEingangMail(
+                ticketKey = result.processInstanceKey,
+                kategorie = kategorie,
+                vertragId = vertragId,
+                kundenName = kundenName,
+                kundenEmail = kundenEmail,
+                nachricht = nachricht
+            )
 
             ResponseEntity.ok(
                 SupportAnfrageResponse(
