@@ -20,6 +20,8 @@ class VertragDTO {
 
     var hausratDetailsId: Long? = null
 
+    var privathaftpflichtDetailsId: Long? = null
+
     var tarifID: Long? = null
 
     var tarifName: String? = null

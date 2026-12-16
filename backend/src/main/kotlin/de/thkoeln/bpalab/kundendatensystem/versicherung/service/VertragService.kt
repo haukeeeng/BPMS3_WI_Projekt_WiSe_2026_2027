@@ -23,7 +23,8 @@ class VertragService(
     private val kundeRepository: KundeRepository,
     private val versicherungssparteRepository: VersicherungssparteRepository,
     private val tarifRepository: TarifRepository,
-    private val hausratDetailsService: HausratDetailsService
+    private val hausratDetailsService: HausratDetailsService,
+    private val privathaftpflichtDetailsService: PrivathaftpflichtDetailsService
 ) {
 
     fun findAll(): List<VertragDTO> {
@@ -40,6 +41,9 @@ class VertragService(
         mapToEntity(vertragDTO, vertrag)
         val savedVertrag = vertragRepository.save(vertrag)
         vertragDTO.hausratDetailsId?.let { hausratDetailsService.linkToVertrag(it, savedVertrag) }
+        vertragDTO.privathaftpflichtDetailsId?.let {
+            privathaftpflichtDetailsService.linkToVertrag(it, savedVertrag)
+        }
         return savedVertrag.id!!
     }
 
@@ -49,6 +53,9 @@ class VertragService(
         mapToEntity(vertragDTO, vertrag)
         val savedVertrag = vertragRepository.save(vertrag)
         vertragDTO.hausratDetailsId?.let { hausratDetailsService.linkToVertrag(it, savedVertrag) }
+        vertragDTO.privathaftpflichtDetailsId?.let {
+            privathaftpflichtDetailsService.linkToVertrag(it, savedVertrag)
+        }
     }
 
     fun delete(id: Long) {

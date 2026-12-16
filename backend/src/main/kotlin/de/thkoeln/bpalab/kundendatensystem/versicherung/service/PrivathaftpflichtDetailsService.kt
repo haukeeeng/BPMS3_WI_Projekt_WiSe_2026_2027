@@ -1,6 +1,7 @@
 package de.thkoeln.bpalab.kundendatensystem.versicherung.service
 
 import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.PrivathaftpflichtDetails
+import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Vertrag
 import de.thkoeln.bpalab.kundendatensystem.versicherung.model.PrivathaftpflichtDetailsDTO
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.PrivathaftpflichtDetailsRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VertragRepository
@@ -36,6 +37,13 @@ class PrivathaftpflichtDetailsService(
         privathaftpflichtDetailsRepository.save(details)
     }
 
+    fun linkToVertrag(id: Long, vertrag: Vertrag) {
+        val details = privathaftpflichtDetailsRepository.findById(id)
+            .orElseThrow { NotFoundException("PrivathaftpflichtDetails not found") }
+        details.vertrag = vertrag
+        privathaftpflichtDetailsRepository.save(details)
+    }
+
     fun delete(id: Long) {
         val details = privathaftpflichtDetailsRepository.findById(id)
             .orElseThrow { NotFoundException() }
@@ -65,8 +73,8 @@ class PrivathaftpflichtDetailsService(
         details.kleintiereVorhanden = dto.kleintiereVorhanden
         details.ehrenamtAktiv = dto.ehrenamtAktiv
         details.immobilienbesitz = dto.immobilienbesitz
-        details.vertrag = dto.vertragId?.let { vertragId ->
-            vertragRepository.findById(vertragId)
+        dto.vertragId?.let { vertragId ->
+            details.vertrag = vertragRepository.findById(vertragId)
                 .orElseThrow { NotFoundException("vertrag not found") }
         }
     }

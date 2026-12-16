@@ -32,6 +32,7 @@ jobworker:
   getAllVersicherungssparteJobType: getAllVersicherungssparteBPA-C
   createVertragJobType: createVertragBPA-C
   saveHausratDetailsJobType: saveHausratDetailsBPA-C
+  savePrivathaftpflichtDetailsJobType: savePrivathaftpflichtDetailsBPA-C
   updateVertragsstatusJobType: updateVertragsstatusBPA-C
   updateKundeLoeschvermerkJobType: updateKundeLoeschvermerkBPA-C
 

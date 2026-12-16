@@ -103,6 +103,9 @@ class CreateVertragJobHandler(val vertragService: VertragService
         variablesOut["hausratDetailsId"]?.let {
             vertragDTO.hausratDetailsId = parseHausratDetailsId(it)
         }
+        variablesOut["privathaftpflichtDetailsId"]?.let {
+            vertragDTO.privathaftpflichtDetailsId = parsePrivathaftpflichtDetailsId(it)
+        }
 
         val tarifRaw = (variablesOut["tarifID"] ?: variablesOut["tarifId"] ?: variablesOut["tarif"])
             ?.toString()?.trim()
@@ -136,6 +139,7 @@ class CreateVertragJobHandler(val vertragService: VertragService
         val praemieRaw = variablesOut["berechneteJahrespraemie"]
             ?: variablesOut["hausratJahrespraemieEuro"]
             ?: variablesOut["berechnetePraemie"]
+            ?: variablesOut["phvJahrespraemieEuro"]
         if (praemieRaw != null) {
             vertragDTO.berechneteJahrespraemie = parsePraemie(praemieRaw)
         }
@@ -201,9 +205,13 @@ class UpdateVertragsstatusJobHandler(val vertragService: VertragService) : JobHa
             variablesOut["hausratDetailsId"]?.let {
                 bestehenderVertrag.hausratDetailsId = parseHausratDetailsId(it)
             }
+            variablesOut["privathaftpflichtDetailsId"]?.let {
+                bestehenderVertrag.privathaftpflichtDetailsId = parsePrivathaftpflichtDetailsId(it)
+            }
             val praemieRaw = variablesOut["berechneteJahrespraemie"]
                 ?: variablesOut["hausratJahrespraemieEuro"]
                 ?: variablesOut["berechnetePraemie"]
+                ?: variablesOut["phvJahrespraemieEuro"]
             if (praemieRaw != null) {
                 bestehenderVertrag.berechneteJahrespraemie = parsePraemie(praemieRaw)
             }
@@ -228,6 +236,10 @@ class UpdateVertragsstatusJobHandler(val vertragService: VertragService) : JobHa
 private fun parseHausratDetailsId(value: Any): kotlin.Long =
     value.toString().trim().toLongOrNull()?.takeIf { it > 0 }
         ?: throw IllegalArgumentException("Invalid positive hausratDetailsId: $value")
+
+private fun parsePrivathaftpflichtDetailsId(value: Any): kotlin.Long =
+    value.toString().trim().toLongOrNull()?.takeIf { it > 0 }
+        ?: throw IllegalArgumentException("Invalid positive privathaftpflichtDetailsId: $value")
 
 private fun parsePraemie(value: Any): BigDecimal? = when (value) {
     is BigDecimal -> value
