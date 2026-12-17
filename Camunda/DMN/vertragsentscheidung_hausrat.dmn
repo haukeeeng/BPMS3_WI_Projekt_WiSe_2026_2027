@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:biodi="http://bpmn.io/schema/dmn/biodi/2.0" id="Definitions_vertragsentscheidung_hausrat" name="DRD" namespace="http://camunda.org/schema/1.0/dmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <decision id="vertragsentscheidung_hausrat" name="Vertragsentscheidung Hausrat">
+    <variable id="Variable_vertragsentscheidung_hausrat" name="Vertragsentscheidung Hausrat" typeRef="Any" />
+    <decisionTable id="DecisionTable_vertragsentscheidung_hausrat" hitPolicy="FIRST">
+      <input id="InputClause_ve_hr_01" label="alter" biodi:width="190">
+        <inputExpression id="LiteralExpression_ve_hr_in_01" typeRef="number">
+          <text>if geburtsdatum != null and geburtsdatum != "" then years and months duration(date(geburtsdatum), today()).years else null</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_hr_02" label="bonitaetsScore" biodi:width="170">
+        <inputExpression id="LiteralExpression_ve_hr_in_02" typeRef="number">
+          <text>bonitaetsScore</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_hr_03" label="vorschaedenAnzahl" biodi:width="190">
+        <inputExpression id="LiteralExpression_ve_hr_in_03" typeRef="number">
+          <text>if vorschaedenAnzahl != null then vorschaedenAnzahl else vorschadenAnzahl</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_hr_04" label="bauartklasse" biodi:width="200">
+        <inputExpression id="LiteralExpression_ve_hr_in_04" typeRef="string">
+          <text>bauartklasse</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_hr_05" label="wohnflaecheQm" biodi:width="180">
+        <inputExpression id="LiteralExpression_ve_hr_in_05" typeRef="number">
+          <text>wohnflaecheQm</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_hr_06" label="fahrraddiebstahlSumme" biodi:width="210">
+        <inputExpression id="LiteralExpression_ve_hr_in_06" typeRef="number">
+          <text>fahrraddiebstahlSumme</text>
+        </inputExpression>
+      </input>
+      <output id="OutputClause_ve_hr_status" label="vertragsstatus" name="vertragsstatus" typeRef="string" biodi:width="180" />
+      <rule id="DecisionRule_ve_hr_01">
+        <description>1. Minderjährig (&lt; 18 Jahre)</description>
+        <inputEntry id="UnaryTests_ve_hr_01_01">
+          <text>&lt; 18</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_01_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_01_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_01_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_01_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_01_06">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_hr_out_01">
+          <text>"ABGELEHNT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_hr_02">
+        <description>2. Bonitäts-Score unter 40</description>
+        <inputEntry id="UnaryTests_ve_hr_02_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_02_02">
+          <text>&lt; 40</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_02_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_02_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_02_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_02_06">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_hr_out_02">
+          <text>"ABGELEHNT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_hr_03">
+        <description>3. Mindestens 4 Vorschäden</description>
+        <inputEntry id="UnaryTests_ve_hr_03_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_03_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_03_03">
+          <text>&gt;= 4</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_03_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_03_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_03_06">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_hr_out_03">
+          <text>"ABGELEHNT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_hr_04">
+        <description>4. Schwache Bonität (40..59)</description>
+        <inputEntry id="UnaryTests_ve_hr_04_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_04_02">
+          <text>[40..59]</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_04_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_04_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_04_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_04_06">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_hr_out_04">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_hr_05">
+        <description>5. 2 bis 3 Vorschäden</description>
+        <inputEntry id="UnaryTests_ve_hr_05_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_05_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_05_03">
+          <text>[2..3]</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_05_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_05_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_05_06">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_hr_out_05">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_hr_06">
+        <description>6. Bauartklasse Weiche Bedachung</description>
+        <inputEntry id="UnaryTests_ve_hr_06_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_06_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_06_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_06_04">
+          <text>"WEICHE_BEDACHUNG"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_06_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_06_06">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_hr_out_06">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_hr_07">
+        <description>7. Wohnfläche über 250 qm</description>
+        <inputEntry id="UnaryTests_ve_hr_07_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_07_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_07_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_07_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_07_05">
+          <text>&gt; 250</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_07_06">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_hr_out_07">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_hr_08">
+        <description>8. Fahrraddiebstahl-Summe über 5000 Euro</description>
+        <inputEntry id="UnaryTests_ve_hr_08_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_08_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_08_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_08_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_08_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_08_06">
+          <text>&gt; 5000</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_hr_out_08">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_hr_09">
+        <description>9. Standard-Fallback</description>
+        <inputEntry id="UnaryTests_ve_hr_09_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_09_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_09_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_09_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_09_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_hr_09_06">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_hr_out_09">
+          <text>"AKTIVIERT"</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram>
+      <dmndi:DMNShape id="Decision_vertragsentscheidung_hausrat_di" dmnElementRef="vertragsentscheidung_hausrat">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>
