@@ -1,0 +1,463 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:biodi="http://bpmn.io/schema/dmn/biodi/2.0" id="Definitions_zahnzusatz_zuschlag" name="DRD" namespace="http://camunda.org/schema/1.0/dmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <decision id="zahnzusatz_zuschlag" name="Zahnzusatz Prämienzuschläge berechnen">
+    <variable id="Variable_zahnzusatz_zuschlag" name="Zahnzusatz Prämienzuschläge berechnen" typeRef="Any" />
+    <decisionTable id="DecisionTable_zahnzusatz_zuschlag" hitPolicy="COLLECT" aggregation="SUM">
+      <input id="InputClause_zz_alter" label="alter" biodi:width="190">
+        <inputExpression id="LiteralExpression_zz_alter" typeRef="number">
+          <text>years and months duration(date(geburtsdatum), today()).years</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_zz_raucher" label="raucher">
+        <inputExpression id="LiteralExpression_zz_raucher" typeRef="boolean">
+          <text>raucher</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_zz_fehlendeZaehne" label="fehlendeZaehneAnzahl" biodi:width="200">
+        <inputExpression id="LiteralExpression_zz_fehlendeZaehne" typeRef="number">
+          <text>fehlendeZaehneAnzahl</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_zz_zahnersatz" label="zahnersatzErneuerungsbeduerftig" biodi:width="250">
+        <inputExpression id="LiteralExpression_zz_zahnersatz" typeRef="boolean">
+          <text>zahnersatzErneuerungsbeduerftig</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_zz_parodontose" label="parodontoseBehandlung" biodi:width="210">
+        <inputExpression id="LiteralExpression_zz_parodontose" typeRef="boolean">
+          <text>parodontoseBehandlung</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_zz_laufendeBehandlung" label="laufendeBehandlung" biodi:width="190">
+        <inputExpression id="LiteralExpression_zz_laufendeBehandlung" typeRef="boolean">
+          <text>laufendeBehandlung</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_zz_knirscherschiene" label="knirscherschieneVerordnet" biodi:width="220">
+        <inputExpression id="LiteralExpression_zz_knirscherschiene" typeRef="boolean">
+          <text>knirscherschieneVerordnet</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_zz_erstattungssatz" label="gewuenschterErstattungssatzProzent" biodi:width="260">
+        <inputExpression id="LiteralExpression_zz_erstattungssatz" typeRef="string">
+          <text>gewuenschterErstattungssatzProzent</text>
+        </inputExpression>
+      </input>
+      <output id="Output_zz_zuschlag" name="zuschlagJahrEuro" typeRef="number" />
+      <rule id="DecisionRule_zz_01">
+        <description>Basisregel (stellt sicher, dass Collect Sum mindestens 0 liefert)</description>
+        <inputEntry id="UnaryTests_zz_01_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_01_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_01_3">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_01_4">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_01_5">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_01_6">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_01_7">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_01_8">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_zz_01_out">
+          <text>0</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_zz_02">
+        <inputEntry id="UnaryTests_zz_02_1">
+          <text>[40..59]</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_02_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_02_3">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_02_4">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_02_5">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_02_6">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_02_7">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_02_8">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_zz_02_out">
+          <text>35</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_zz_03">
+        <inputEntry id="UnaryTests_zz_03_1">
+          <text>&gt;= 60</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_03_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_03_3">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_03_4">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_03_5">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_03_6">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_03_7">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_03_8">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_zz_03_out">
+          <text>75</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_zz_04">
+        <inputEntry id="UnaryTests_zz_04_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_04_2">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_04_3">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_04_4">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_04_5">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_04_6">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_04_7">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_04_8">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_zz_04_out">
+          <text>30</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_zz_05">
+        <inputEntry id="UnaryTests_zz_05_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_05_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_05_3">
+          <text>1</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_05_4">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_05_5">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_05_6">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_05_7">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_05_8">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_zz_05_out">
+          <text>25</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_zz_06">
+        <inputEntry id="UnaryTests_zz_06_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_06_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_06_3">
+          <text>[2..3]</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_06_4">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_06_5">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_06_6">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_06_7">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_06_8">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_zz_06_out">
+          <text>65</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_zz_07">
+        <inputEntry id="UnaryTests_zz_07_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_07_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_07_3">
+          <text>&gt;= 4</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_07_4">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_07_5">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_07_6">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_07_7">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_07_8">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_zz_07_out">
+          <text>120</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_zz_08">
+        <inputEntry id="UnaryTests_zz_08_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_08_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_08_3">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_08_4">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_08_5">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_08_6">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_08_7">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_08_8">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_zz_08_out">
+          <text>50</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_zz_09">
+        <inputEntry id="UnaryTests_zz_09_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_09_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_09_3">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_09_4">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_09_5">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_09_6">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_09_7">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_09_8">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_zz_09_out">
+          <text>60</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_zz_10">
+        <inputEntry id="UnaryTests_zz_10_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_10_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_10_3">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_10_4">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_10_5">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_10_6">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_10_7">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_10_8">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_zz_10_out">
+          <text>45</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_zz_11">
+        <inputEntry id="UnaryTests_zz_11_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_11_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_11_3">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_11_4">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_11_5">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_11_6">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_11_7">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_11_8">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_zz_11_out">
+          <text>15</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_zz_12">
+        <inputEntry id="UnaryTests_zz_12_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_12_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_12_3">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_12_4">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_12_5">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_12_6">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_12_7">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_12_8">
+          <text>"80"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_zz_12_out">
+          <text>40</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_zz_13">
+        <inputEntry id="UnaryTests_zz_13_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_13_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_13_3">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_13_4">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_13_5">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_13_6">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_13_7">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_13_8">
+          <text>"90"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_zz_13_out">
+          <text>85</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_zz_14">
+        <inputEntry id="UnaryTests_zz_14_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_14_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_14_3">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_14_4">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_14_5">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_14_6">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_14_7">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_14_8">
+          <text>"100"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_zz_14_out">
+          <text>140</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram>
+      <dmndi:DMNShape id="Decision_zahnzusatz_zuschlag_di" dmnElementRef="zahnzusatz_zuschlag">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>
