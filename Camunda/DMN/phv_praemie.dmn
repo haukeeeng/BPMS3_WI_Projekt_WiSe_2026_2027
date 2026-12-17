@@ -1,0 +1,346 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:biodi="http://bpmn.io/schema/dmn/biodi/2.0" id="Definitions_0hbpzmu" name="DRD" namespace="http://camunda.org/schema/1.0/dmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <decision id="Decision_1fxu7c8" name="Privat Haftpflicht berechnen">
+    <variable id="Variable_1" name="Privat Haftpflicht berechnen" typeRef="Any" />
+    <decisionTable id="DecisionTable_0ziwfkr" hitPolicy="COLLECT" aggregation="SUM">
+      <input id="Input_1" label="tarifart">
+        <inputExpression id="InputExpression_1" typeRef="string">
+          <text>tarifart</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_01o54se" label="vorversichererSchadenfrei" biodi:width="254">
+        <inputExpression id="LiteralExpression_0io8dgi" typeRef="string">
+          <text>vorversichererSchadenfrei</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_1wvljmc" label="vorversicherungGekuendigt" biodi:width="329">
+        <inputExpression id="LiteralExpression_08yvglb" typeRef="boolean">
+          <text>vorversicherungGekuendigt</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_0atsh02" label="vorschaedenAnzahl">
+        <inputExpression id="LiteralExpression_1bqwmwb" typeRef="number">
+          <text>vorschaedenAnzahl</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_0kbpsj9" label="vorschaedenHoehe">
+        <inputExpression id="LiteralExpression_0y01r4v" typeRef="number">
+          <text>vorschaedenHoehe</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_0lxcrnu" label="kleintiereVorhanden" biodi:width="192">
+        <inputExpression id="LiteralExpression_1c43xim" typeRef="boolean">
+          <text>kleintiereVorhanden</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_1nh3hpm" label="ehrenamtAktiv">
+        <inputExpression id="LiteralExpression_1sgnymg" typeRef="boolean">
+          <text>ehrenamtAktiv</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_0jlx1wd" label="immobilienbesitz">
+        <inputExpression id="LiteralExpression_0upmnqc" typeRef="boolean">
+          <text>immobilienbesitz</text>
+        </inputExpression>
+      </input>
+      <output id="Output_1" label="phvJahrespraemieEuro" name="phvJahrespraemieEuro" typeRef="boolean" biodi:width="319" />
+      <rule id="DecisionRule_1jdnqmb">
+        <inputEntry id="UnaryTests_0xgmmf5">
+          <text>"SINGLE"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0u2yw14">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1nsm25c">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0htmlhy">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0spxsz0">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0x8g9rk">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_09uq7jz">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0dtli2e">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_1bphqj6">
+          <text>55</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_1kl3qvs">
+        <inputEntry id="UnaryTests_0jghmxd">
+          <text>"PAAR_FAMILIE"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1vf5nhf">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_138l53d">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0s75pk6">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_13domv1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0b7z3qs">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1ekbhqs">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_082vj40">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_0y806it">
+          <text>80</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_1wc18aw">
+        <inputEntry id="UnaryTests_1cgqrwl">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0nq9wnd">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1n4q0dz">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1cnopxs">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0fq8tdn">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_177r1l6">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_10t2ov3">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0xef5qk">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_0rxqw76">
+          <text>-5</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_1s2a0rr">
+        <inputEntry id="UnaryTests_12ld0gi">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0gpbkpk">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1r7xr4j">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1wrj4rd">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_19xj8il">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1eiafy3">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1q55muj">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0iqhhv2">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_0ga3mkn">
+          <text>35</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_0j3fpcx">
+        <inputEntry id="UnaryTests_0cmj5b0">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0fe4it3">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_11xvps0">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0pbjpsh">
+          <text>1</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0gzlmse">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1683oix">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0hd0911">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1qapqx7">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_0d0ve88">
+          <text>15</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_0tq0f53">
+        <inputEntry id="UnaryTests_0fwhqdh">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0gwkp8p">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0pfhxba">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1swhmo0">
+          <text>&gt;= 2</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0b7h5kc">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_08a8bqe">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1smndpl">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1gizkqg">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_03bqlvk">
+          <text>35</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_1mvt9vs">
+        <inputEntry id="UnaryTests_1n1o5e5">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1wr1foz">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0z8lkyx">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1tc3xk5">
+          <text>&gt;= 1</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0sah5t7">
+          <text>&gt; 2500</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1sj8xes">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_149if3e">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1cl3193">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_1cy6yha">
+          <text>20</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_0yk8yok">
+        <inputEntry id="UnaryTests_07feilb">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_12tzlrf">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1v859gh">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1qj2ock">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0nuh5pi">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_16exejn">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0t3ryhi">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1im5cad">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_0y9fjf6">
+          <text>5</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_1ath4ee">
+        <inputEntry id="UnaryTests_1qx9ezs">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0oevb8j">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_05ykjlk">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_17vt1ww">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1g059px">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0511kts">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0zrm8gp">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1so2qr2">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_0j7u06l">
+          <text>0</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_18zuje5">
+        <inputEntry id="UnaryTests_117414l">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1io6pj2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1n746vw">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1j13l0l">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_12xdzef">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0p8st92">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1bw16zu">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_18igeuo">
+          <text>true</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_1dnjtph">
+          <text>15</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram>
+      <dmndi:DMNShape id="Decision_1fxu7c8_di" dmnElementRef="Decision_1fxu7c8">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>
