@@ -111,6 +111,9 @@ class CreateVertragJobHandler(val vertragService: VertragService
             ?.toString()?.trim()
         if (!tarifRaw.isNullOrEmpty()) {
             vertragDTO.tarifID = tarifRaw.toLongOrNull()
+                ?: throw IllegalArgumentException(
+                    "Invalid tarifID '$tarifRaw': expected a 64-bit integer"
+                )
         }
         /*
         vertragDTO.vertragssparte = Long.valueOf(
