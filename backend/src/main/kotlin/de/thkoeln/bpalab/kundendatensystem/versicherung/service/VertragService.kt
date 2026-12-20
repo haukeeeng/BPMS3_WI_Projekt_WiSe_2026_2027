@@ -24,7 +24,9 @@ class VertragService(
     private val versicherungssparteRepository: VersicherungssparteRepository,
     private val tarifRepository: TarifRepository,
     private val hausratDetailsService: HausratDetailsService,
-    private val privathaftpflichtDetailsService: PrivathaftpflichtDetailsService
+    private val privathaftpflichtDetailsService: PrivathaftpflichtDetailsService,
+    private val pflegezusatzDetailsService: PflegezusatzDetailsService,
+    private val zahnzusatzDetailsService: ZahnzusatzDetailsService
 ) {
 
     fun findAll(): List<VertragDTO> {
@@ -44,6 +46,12 @@ class VertragService(
         vertragDTO.privathaftpflichtDetailsId?.let {
             privathaftpflichtDetailsService.linkToVertrag(it, savedVertrag)
         }
+        vertragDTO.pflegezusatzDetailsId?.let {
+            pflegezusatzDetailsService.linkToVertrag(it, savedVertrag)
+        }
+        vertragDTO.zahnzusatzDetailsId?.let {
+            zahnzusatzDetailsService.linkToVertrag(it, savedVertrag)
+        }
         return savedVertrag.id!!
     }
 
@@ -55,6 +63,12 @@ class VertragService(
         vertragDTO.hausratDetailsId?.let { hausratDetailsService.linkToVertrag(it, savedVertrag) }
         vertragDTO.privathaftpflichtDetailsId?.let {
             privathaftpflichtDetailsService.linkToVertrag(it, savedVertrag)
+        }
+        vertragDTO.pflegezusatzDetailsId?.let {
+            pflegezusatzDetailsService.linkToVertrag(it, savedVertrag)
+        }
+        vertragDTO.zahnzusatzDetailsId?.let {
+            zahnzusatzDetailsService.linkToVertrag(it, savedVertrag)
         }
     }
 

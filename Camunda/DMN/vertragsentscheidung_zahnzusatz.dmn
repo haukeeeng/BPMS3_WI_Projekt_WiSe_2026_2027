@@ -1,0 +1,656 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:biodi="http://bpmn.io/schema/dmn/biodi/2.0" id="Definitions_vertragsentscheidung_zahnzusatz" name="DRD" namespace="http://camunda.org/schema/1.0/dmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <decision id="vertragsentscheidung_zahnzusatz" name="Vertragsentscheidung Zahnzusatz">
+    <variable id="Variable_vertragsentscheidung_zahnzusatz" name="Vertragsentscheidung Zahnzusatz" typeRef="Any" />
+    <decisionTable id="DecisionTable_vertragsentscheidung_zahnzusatz" hitPolicy="FIRST">
+      <input id="InputClause_ve_zz_01" label="alter" biodi:width="190">
+        <inputExpression id="LiteralExpression_ve_zz_in_01" typeRef="number">
+          <text>if geburtsdatum != null and geburtsdatum != "" then years and months duration(date(geburtsdatum), today()).years else null</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_zz_02" label="bonitaetsScore" biodi:width="170">
+        <inputExpression id="LiteralExpression_ve_zz_in_02" typeRef="number">
+          <text>bonitaetsScore</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_zz_03" label="bmi" biodi:width="220">
+        <inputExpression id="LiteralExpression_ve_zz_in_03" typeRef="number">
+          <text>if (koerpergewichtKg != null or gewichtKg != null) and koerpergroesseCm != null and koerpergroesseCm &gt; 0 then (if koerpergewichtKg != null then koerpergewichtKg else gewichtKg) / ((koerpergroesseCm / 100) * (koerpergroesseCm / 100)) else null</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_zz_04" label="hatKrebs" biodi:width="180">
+        <inputExpression id="LiteralExpression_ve_zz_in_04" typeRef="boolean">
+          <text>if vorerkrankungen != null then list contains(vorerkrankungen, "krebs") else false</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_zz_05" label="hatHerzOderPsychisch" biodi:width="220">
+        <inputExpression id="LiteralExpression_ve_zz_in_05" typeRef="boolean">
+          <text>if vorerkrankungen != null then (some k in vorerkrankungen satisfies list contains(["herz_kreislauf", "psychisch"], k)) else false</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_zz_06" label="anzahlVorerkrankungen" biodi:width="210">
+        <inputExpression id="LiteralExpression_ve_zz_in_06" typeRef="number">
+          <text>if vorerkrankungen != null then count(vorerkrankungen) else 0</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_zz_07" label="geplanteEingriffe" biodi:width="190">
+        <inputExpression id="LiteralExpression_ve_zz_in_07" typeRef="boolean">
+          <text>geplanteEingriffe</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_zz_08" label="fehlendeZaehneAnzahl" biodi:width="200">
+        <inputExpression id="LiteralExpression_ve_zz_in_08" typeRef="number">
+          <text>fehlendeZaehneAnzahl</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_zz_09" label="laufendeBehandlung" biodi:width="190">
+        <inputExpression id="LiteralExpression_ve_zz_in_09" typeRef="boolean">
+          <text>laufendeBehandlung</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_zz_10" label="parodontoseBehandlung" biodi:width="210">
+        <inputExpression id="LiteralExpression_ve_zz_in_10" typeRef="boolean">
+          <text>parodontoseBehandlung</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_zz_11" label="angerateneBehandlungen" biodi:width="210">
+        <inputExpression id="LiteralExpression_ve_zz_in_11" typeRef="boolean">
+          <text>angerateneBehandlungen</text>
+        </inputExpression>
+      </input>
+      <output id="OutputClause_ve_zz_status" label="vertragsstatus" name="vertragsstatus" typeRef="string" biodi:width="180" />
+      <rule id="DecisionRule_ve_zz_01">
+        <description>1. Minderjährig (&lt; 18 Jahre)</description>
+        <inputEntry id="UnaryTests_ve_zz_01_01">
+          <text>&lt; 18</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_01_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_01_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_01_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_01_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_01_06">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_01_07">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_01_08">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_01_09">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_01_10">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_01_11">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_zz_out_01">
+          <text>"ABGELEHNT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_zz_02">
+        <description>2. Bonitäts-Score unter 40</description>
+        <inputEntry id="UnaryTests_ve_zz_02_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_02_02">
+          <text>&lt; 40</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_02_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_02_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_02_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_02_06">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_02_07">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_02_08">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_02_09">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_02_10">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_02_11">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_zz_out_02">
+          <text>"ABGELEHNT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_zz_03">
+        <description>3. Krebserkrankung vorhanden</description>
+        <inputEntry id="UnaryTests_ve_zz_03_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_03_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_03_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_03_04">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_03_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_03_06">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_03_07">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_03_08">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_03_09">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_03_10">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_03_11">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_zz_out_03">
+          <text>"ABGELEHNT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_zz_04">
+        <description>4. Mehr als 4 fehlende Zähne</description>
+        <inputEntry id="UnaryTests_ve_zz_04_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_04_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_04_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_04_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_04_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_04_06">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_04_07">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_04_08">
+          <text>&gt; 4</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_04_09">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_04_10">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_04_11">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_zz_out_04">
+          <text>"ABGELEHNT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_zz_05">
+        <description>5. Schwache Bonität (40..59)</description>
+        <inputEntry id="UnaryTests_ve_zz_05_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_05_02">
+          <text>[40..59]</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_05_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_05_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_05_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_05_06">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_05_07">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_05_08">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_05_09">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_05_10">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_05_11">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_zz_out_05">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_zz_06">
+        <description>6. Eintrittsalter ab 70 Jahren</description>
+        <inputEntry id="UnaryTests_ve_zz_06_01">
+          <text>&gt;= 70</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_06_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_06_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_06_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_06_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_06_06">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_06_07">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_06_08">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_06_09">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_06_10">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_06_11">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_zz_out_06">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_zz_07">
+        <description>7. Mindestens 3 Vorerkrankungen</description>
+        <inputEntry id="UnaryTests_ve_zz_07_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_07_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_07_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_07_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_07_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_07_06">
+          <text>&gt;= 3</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_07_07">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_07_08">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_07_09">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_07_10">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_07_11">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_zz_out_07">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_zz_08">
+        <description>8. Herz-Kreislauf- oder psychische Vorerkrankung</description>
+        <inputEntry id="UnaryTests_ve_zz_08_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_08_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_08_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_08_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_08_05">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_08_06">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_08_07">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_08_08">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_08_09">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_08_10">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_08_11">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_zz_out_08">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_zz_09">
+        <description>9. Operationen oder Eingriffe geplant</description>
+        <inputEntry id="UnaryTests_ve_zz_09_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_09_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_09_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_09_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_09_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_09_06">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_09_07">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_09_08">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_09_09">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_09_10">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_09_11">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_zz_out_09">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_zz_10">
+        <description>10. Starkes Untergewicht (BMI &lt; 16)</description>
+        <inputEntry id="UnaryTests_ve_zz_10_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_10_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_10_03">
+          <text>&lt; 16</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_10_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_10_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_10_06">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_10_07">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_10_08">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_10_09">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_10_10">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_10_11">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_zz_out_10">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_zz_11">
+        <description>11. Adipositas Grad III (BMI &gt;= 40)</description>
+        <inputEntry id="UnaryTests_ve_zz_11_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_11_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_11_03">
+          <text>&gt;= 40</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_11_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_11_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_11_06">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_11_07">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_11_08">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_11_09">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_11_10">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_11_11">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_zz_out_11">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_zz_12">
+        <description>12. Aktuell laufende Zahnbehandlung</description>
+        <inputEntry id="UnaryTests_ve_zz_12_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_12_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_12_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_12_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_12_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_12_06">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_12_07">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_12_08">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_12_09">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_12_10">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_12_11">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_zz_out_12">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_zz_13">
+        <description>13. Parodontose-Behandlung angeraten/laufend</description>
+        <inputEntry id="UnaryTests_ve_zz_13_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_13_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_13_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_13_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_13_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_13_06">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_13_07">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_13_08">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_13_09">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_13_10">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_13_11">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_zz_out_13">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_zz_14">
+        <description>14. Angeratene Zahnbehandlungen vorhanden</description>
+        <inputEntry id="UnaryTests_ve_zz_14_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_14_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_14_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_14_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_14_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_14_06">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_14_07">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_14_08">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_14_09">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_14_10">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_14_11">
+          <text>true</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_zz_out_14">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_zz_15">
+        <description>15. Standard-Fallback</description>
+        <inputEntry id="UnaryTests_ve_zz_15_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_15_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_15_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_15_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_15_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_15_06">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_15_07">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_15_08">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_15_09">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_15_10">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_zz_15_11">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_zz_out_15">
+          <text>"AKTIVIERT"</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram>
+      <dmndi:DMNShape id="Decision_vertragsentscheidung_zahnzusatz_di" dmnElementRef="vertragsentscheidung_zahnzusatz">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

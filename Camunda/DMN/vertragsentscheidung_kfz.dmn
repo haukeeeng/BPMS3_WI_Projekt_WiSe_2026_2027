@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:biodi="http://bpmn.io/schema/dmn/biodi/2.0" id="Definitions_vertragsentscheidung_kfz" name="DRD" namespace="http://camunda.org/schema/1.0/dmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <decision id="vertragsentscheidung_kfz" name="Vertragsentscheidung KFZ">
+    <variable id="Variable_vertragsentscheidung_kfz" name="Vertragsentscheidung KFZ" typeRef="Any" />
+    <decisionTable id="DecisionTable_vertragsentscheidung_kfz" hitPolicy="FIRST">
+      <input id="InputClause_ve_kfz_01" label="alter" biodi:width="190">
+        <inputExpression id="LiteralExpression_ve_kfz_in_01" typeRef="number">
+          <text>if geburtsdatum != null and geburtsdatum != "" then years and months duration(date(geburtsdatum), today()).years else null</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_kfz_02" label="bonitaetsScore" biodi:width="170">
+        <inputExpression id="LiteralExpression_ve_kfz_in_02" typeRef="number">
+          <text>bonitaetsScore</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_kfz_03" label="tarifvariante" biodi:width="200">
+        <inputExpression id="LiteralExpression_ve_kfz_in_03" typeRef="string">
+          <text>if select_1uw58l != null and select_1uw58l != "" then select_1uw58l else tarifvariante</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_kfz_04" label="juengsterFahrerAlter" biodi:width="200">
+        <inputExpression id="LiteralExpression_ve_kfz_in_04" typeRef="number">
+          <text>if juengsterFahrerGeburtsdatum != null and juengsterFahrerGeburtsdatum != "" then years and months duration(date(juengsterFahrerGeburtsdatum), today()).years else if juengsterFahrer_Date != null and juengsterFahrer_Date != "" then years and months duration(date(juengsterFahrer_Date), today()).years else null</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_kfz_05" label="sfKlasseHaftpflicht" biodi:width="190">
+        <inputExpression id="LiteralExpression_ve_kfz_in_05" typeRef="string">
+          <text>sfKlasseHaftpflicht</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_kfz_06" label="jahreskilometer" biodi:width="180">
+        <inputExpression id="LiteralExpression_ve_kfz_in_06" typeRef="number">
+          <text>jahreskilometer</text>
+        </inputExpression>
+      </input>
+      <output id="OutputClause_ve_kfz_status" label="vertragsstatus" name="vertragsstatus" typeRef="string" biodi:width="180" />
+      <rule id="DecisionRule_ve_kfz_01">
+        <description>1. Minderjährig (&lt; 18 Jahre)</description>
+        <inputEntry id="UnaryTests_ve_kfz_01_01">
+          <text>&lt; 18</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_01_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_01_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_01_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_01_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_01_06">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_kfz_out_01">
+          <text>"ABGELEHNT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_kfz_02">
+        <description>2. Bonitäts-Score unter 40</description>
+        <inputEntry id="UnaryTests_ve_kfz_02_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_02_02">
+          <text>&lt; 40</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_02_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_02_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_02_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_02_06">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_kfz_out_02">
+          <text>"ABGELEHNT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_kfz_03">
+        <description>3. Jüngster Fahrer unter 18 Jahren</description>
+        <inputEntry id="UnaryTests_ve_kfz_03_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_03_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_03_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_03_04">
+          <text>&lt; 18</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_03_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_03_06">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_kfz_out_03">
+          <text>"ABGELEHNT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_kfz_04">
+        <description>4. Schwache Bonität (40..59)</description>
+        <inputEntry id="UnaryTests_ve_kfz_04_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_04_02">
+          <text>[40..59]</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_04_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_04_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_04_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_04_06">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_kfz_out_04">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_kfz_05">
+        <description>5. Vollkasko mit Fahrer unter 21 Jahren</description>
+        <inputEntry id="UnaryTests_ve_kfz_05_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_05_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_05_03">
+          <text>"KFZ_VOLLKASKO"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_05_04">
+          <text>&lt; 21</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_05_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_05_06">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_kfz_out_05">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_kfz_06">
+        <description>6. Vollkasko mit SF-Klasse Haftpflicht SF0</description>
+        <inputEntry id="UnaryTests_ve_kfz_06_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_06_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_06_03">
+          <text>"KFZ_VOLLKASKO"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_06_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_06_05">
+          <text>"SF0"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_06_06">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_kfz_out_06">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_kfz_07">
+        <description>7. Jährliche Fahrleistung über 40000 km</description>
+        <inputEntry id="UnaryTests_ve_kfz_07_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_07_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_07_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_07_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_07_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_07_06">
+          <text>&gt; 40000</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_kfz_out_07">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_kfz_08">
+        <description>8. Standard-Fallback</description>
+        <inputEntry id="UnaryTests_ve_kfz_08_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_08_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_08_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_08_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_08_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_kfz_08_06">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_kfz_out_08">
+          <text>"AKTIVIERT"</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram>
+      <dmndi:DMNShape id="Decision_vertragsentscheidung_kfz_di" dmnElementRef="vertragsentscheidung_kfz">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

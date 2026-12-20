@@ -22,6 +22,10 @@ class VertragDTO {
 
     var privathaftpflichtDetailsId: Long? = null
 
+    var pflegezusatzDetailsId: Long? = null
+
+    var zahnzusatzDetailsId: Long? = null
+
     var tarifID: Long? = null
 
     var tarifName: String? = null

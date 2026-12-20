@@ -33,6 +33,8 @@ jobworker:
   createVertragJobType: createVertragBPA-C
   saveHausratDetailsJobType: saveHausratDetailsBPA-C
   savePrivathaftpflichtDetailsJobType: savePrivathaftpflichtDetailsBPA-C
+  savePflegezusatzDetailsJobType: savePflegezusatzDetailsBPA-C
+  saveZahnzusatzDetailsJobType: saveZahnzusatzDetailsBPA-C
   updateVertragsstatusJobType: updateVertragsstatusBPA-C
   updateKundeLoeschvermerkJobType: updateKundeLoeschvermerkBPA-C
 

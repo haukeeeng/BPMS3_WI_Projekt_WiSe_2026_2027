@@ -72,6 +72,12 @@ class Vertrag {
     @OneToOne(mappedBy = "vertrag", fetch = FetchType.LAZY)
     var hausratDetails: HausratDetails? = null
 
+    @OneToOne(mappedBy = "vertrag", fetch = FetchType.LAZY)
+    var pflegezusatzDetails: PflegezusatzDetails? = null
+
+    @OneToOne(mappedBy = "vertrag", fetch = FetchType.LAZY)
+    var zahnzusatzDetails: ZahnzusatzDetails? = null
+
     /*
    @ManyToOne(fetch = FetchType.EAGER)
    @JoinColumn(

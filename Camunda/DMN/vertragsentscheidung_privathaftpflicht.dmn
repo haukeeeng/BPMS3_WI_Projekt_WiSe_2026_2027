@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:biodi="http://bpmn.io/schema/dmn/biodi/2.0" id="Definitions_vertragsentscheidung_privathaftpflicht" name="DRD" namespace="http://camunda.org/schema/1.0/dmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <decision id="vertragsentscheidung_privathaftpflicht" name="Vertragsentscheidung Privathaftpflicht">
+    <variable id="Variable_vertragsentscheidung_privathaftpflicht" name="Vertragsentscheidung Privathaftpflicht" typeRef="Any" />
+    <decisionTable id="DecisionTable_vertragsentscheidung_privathaftpflicht" hitPolicy="FIRST">
+      <input id="InputClause_ve_phv_01" label="alter" biodi:width="190">
+        <inputExpression id="LiteralExpression_ve_phv_in_01" typeRef="number">
+          <text>if geburtsdatum != null and geburtsdatum != "" then years and months duration(date(geburtsdatum), today()).years else null</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_phv_02" label="bonitaetsScore" biodi:width="170">
+        <inputExpression id="LiteralExpression_ve_phv_in_02" typeRef="number">
+          <text>bonitaetsScore</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_phv_03" label="vorversicherungGekuendigt" biodi:width="230">
+        <inputExpression id="LiteralExpression_ve_phv_in_03" typeRef="boolean">
+          <text>vorversicherungGekuendigt</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_phv_04" label="vorschaedenAnzahl" biodi:width="190">
+        <inputExpression id="LiteralExpression_ve_phv_in_04" typeRef="number">
+          <text>if vorschaedenAnzahl != null then vorschaedenAnzahl else vorschadenAnzahl</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_ve_phv_05" label="vorschaedenHoehe" biodi:width="190">
+        <inputExpression id="LiteralExpression_ve_phv_in_05" typeRef="number">
+          <text>if vorschaedenHoehe != null then vorschaedenHoehe else vorschadenHoehe</text>
+        </inputExpression>
+      </input>
+      <output id="OutputClause_ve_phv_status" label="vertragsstatus" name="vertragsstatus" typeRef="string" biodi:width="180" />
+      <rule id="DecisionRule_ve_phv_01">
+        <description>1. Minderjährig (&lt; 18 Jahre)</description>
+        <inputEntry id="UnaryTests_ve_phv_01_01">
+          <text>&lt; 18</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_01_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_01_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_01_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_01_05">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_phv_out_01">
+          <text>"ABGELEHNT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_phv_02">
+        <description>2. Bonitäts-Score unter 40</description>
+        <inputEntry id="UnaryTests_ve_phv_02_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_02_02">
+          <text>&lt; 40</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_02_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_02_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_02_05">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_phv_out_02">
+          <text>"ABGELEHNT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_phv_03">
+        <description>3. Vorversicherung gekündigt und &gt;= 2 Vorschäden</description>
+        <inputEntry id="UnaryTests_ve_phv_03_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_03_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_03_03">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_03_04">
+          <text>&gt;= 2</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_03_05">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_phv_out_03">
+          <text>"ABGELEHNT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_phv_04">
+        <description>4. Mindestens 4 Vorschäden</description>
+        <inputEntry id="UnaryTests_ve_phv_04_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_04_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_04_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_04_04">
+          <text>&gt;= 4</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_04_05">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_phv_out_04">
+          <text>"ABGELEHNT"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_phv_05">
+        <description>5. Schwache Bonität (40..59)</description>
+        <inputEntry id="UnaryTests_ve_phv_05_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_05_02">
+          <text>[40..59]</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_05_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_05_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_05_05">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_phv_out_05">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_phv_06">
+        <description>6. Vorversicherung durch Versicherer gekündigt</description>
+        <inputEntry id="UnaryTests_ve_phv_06_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_06_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_06_03">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_06_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_06_05">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_phv_out_06">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_phv_07">
+        <description>7. Mindestens 2 Vorschäden</description>
+        <inputEntry id="UnaryTests_ve_phv_07_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_07_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_07_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_07_04">
+          <text>&gt;= 2</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_07_05">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_phv_out_07">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_phv_08">
+        <description>8. Gesamtschadenhöhe über 5000 Euro</description>
+        <inputEntry id="UnaryTests_ve_phv_08_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_08_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_08_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_08_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_08_05">
+          <text>&gt; 5000</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_phv_out_08">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_phv_09">
+        <description>9. Standard-Fallback</description>
+        <inputEntry id="UnaryTests_ve_phv_09_01">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_09_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_09_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_09_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_ve_phv_09_05">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_ve_phv_out_09">
+          <text>"AKTIVIERT"</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram>
+      <dmndi:DMNShape id="Decision_vertragsentscheidung_privathaftpflicht_di" dmnElementRef="vertragsentscheidung_privathaftpflicht">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>
