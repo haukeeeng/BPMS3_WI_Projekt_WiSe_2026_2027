@@ -133,18 +133,20 @@ class KundeService(
         }
     }
 
-    fun getNextKundennummer() : String {
-        val kundenCount = kundeRepository.count()
-        var kundenNummer : String
-        if (kundenCount > 0) {
-            val kunde = kundeRepository
-                .findAll(Sort.by(Sort.Direction.DESC, "kundennummer"))
-                .get(0)
-            val foundKundennummer = Long.valueOf(kunde.kundennummer)
-            kundenNummer = String.format("%08d", foundKundennummer + 1);
-        } else
-            kundenNummer = String.format("%08d", 1);
-        return kundenNummer
+    fun getNextKundennummer(): String {
+        if (kundeRepository.count() == 0L) {
+            return String.format("%08d", 1)
+        }
+
+        val maxNummer = kundeRepository
+            .findAll(Sort.by(Sort.Direction.DESC, "kundennummer"))
+            .asSequence()
+            .mapNotNull { kunde ->
+                Regex("""(\d+)$""").find(kunde.kundennummer ?: "")?.groupValues?.get(1)?.toLongOrNull()
+            }
+            .maxOrNull() ?: 0L
+
+        return String.format("%08d", maxNummer + 1)
     }
 
     fun getKundeByNachnameVornameGeburtsdatum(nachname: String,

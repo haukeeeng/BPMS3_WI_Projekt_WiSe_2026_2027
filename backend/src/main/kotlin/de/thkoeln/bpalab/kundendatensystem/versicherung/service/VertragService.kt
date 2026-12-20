@@ -7,9 +7,11 @@ import de.thkoeln.bpalab.kundendatensystem.versicherung.events.BeforeDeleteVersi
 import de.thkoeln.bpalab.kundendatensystem.versicherung.model.VertragDTO
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.GesundheitsdatenRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.KundeRepository
+import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.PflegezusatzDetailsRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.TarifRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VersicherungssparteRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VertragRepository
+import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.ZahnzusatzDetailsRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.util.CustomCollectors
 import de.thkoeln.bpalab.kundendatensystem.versicherung.util.NotFoundException
 import de.thkoeln.bpalab.kundendatensystem.versicherung.util.ReferencedException
@@ -25,7 +27,11 @@ class VertragService(
     private val kundeRepository: KundeRepository,
     private val versicherungssparteRepository: VersicherungssparteRepository,
     private val tarifRepository: TarifRepository,
-    private val gesundheitsdatenRepository: GesundheitsdatenRepository
+    private val gesundheitsdatenRepository: GesundheitsdatenRepository,
+    private val pflegezusatzDetailsService: PflegezusatzDetailsService,
+    private val zahnzusatzDetailsService: ZahnzusatzDetailsService,
+    private val pflegezusatzDetailsRepository: PflegezusatzDetailsRepository,
+    private val zahnzusatzDetailsRepository: ZahnzusatzDetailsRepository
 ) {
 
     @Transactional(readOnly = true)
@@ -43,7 +49,10 @@ class VertragService(
     fun create(vertragDTO: VertragDTO): Long {
         val vertrag = Vertrag()
         mapToEntity(vertragDTO, vertrag)
-        return vertragRepository.save(vertrag).id!!
+        val savedVertrag = vertragRepository.save(vertrag)
+        vertragDTO.pflegezusatzDetailsId?.let { pflegezusatzDetailsService.linkToVertrag(it, savedVertrag) }
+        vertragDTO.zahnzusatzDetailsId?.let { zahnzusatzDetailsService.linkToVertrag(it, savedVertrag) }
+        return savedVertrag.id!!
     }
 
     @Transactional
@@ -51,7 +60,9 @@ class VertragService(
         val vertrag = vertragRepository.findById(id)
                 .orElseThrow { NotFoundException() }
         mapToEntity(vertragDTO, vertrag)
-        vertragRepository.save(vertrag)
+        val savedVertrag = vertragRepository.save(vertrag)
+        vertragDTO.pflegezusatzDetailsId?.let { pflegezusatzDetailsService.linkToVertrag(it, savedVertrag) }
+        vertragDTO.zahnzusatzDetailsId?.let { zahnzusatzDetailsService.linkToVertrag(it, savedVertrag) }
     }
 
     @Transactional
@@ -64,6 +75,8 @@ class VertragService(
     @Transactional
     fun deleteAllVertraegeForDemo(): Long {
         val count = vertragRepository.count()
+        pflegezusatzDetailsRepository.deleteAllInBatch()
+        zahnzusatzDetailsRepository.deleteAllInBatch()
         gesundheitsdatenRepository.deleteAllInBatch()
         vertragRepository.deleteAllInBatch()
         return count

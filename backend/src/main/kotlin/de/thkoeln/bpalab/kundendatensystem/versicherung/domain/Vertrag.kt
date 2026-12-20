@@ -12,6 +12,7 @@ import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
+import jakarta.persistence.OneToOne
 import jakarta.persistence.SequenceGenerator
 import java.math.BigDecimal
 
@@ -86,6 +87,12 @@ class Vertrag {
         name = "tarif_id"
     )
     var tarif: Tarif? = null
+
+    @OneToOne(mappedBy = "vertrag", fetch = FetchType.LAZY)
+    var pflegezusatzDetails: PflegezusatzDetails? = null
+
+    @OneToOne(mappedBy = "vertrag", fetch = FetchType.LAZY)
+    var zahnzusatzDetails: ZahnzusatzDetails? = null
 
     /*
    @ManyToOne(fetch = FetchType.EAGER)

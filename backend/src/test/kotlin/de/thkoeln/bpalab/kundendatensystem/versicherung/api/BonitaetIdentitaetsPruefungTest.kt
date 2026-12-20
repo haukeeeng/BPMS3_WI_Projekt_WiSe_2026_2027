@@ -170,7 +170,7 @@ class BonitaetIdentitaetsPruefungTest {
         `when`(completeStep.variables(any<Map<String, Any>>())).thenReturn(completeStep)
         `when`(completeStep.send()).thenReturn(completeFuture)
 
-        CreateVertragJobHandler(vertragService).handle(jobClient, job)
+        CreateVertragJobHandler(vertragService, mock(TarifRepository::class.java)).handle(jobClient, job)
 
         assertNotNull(savedDto)
         assertEquals(VertragsStatus.IN_PRUEFUNG, savedDto!!.status)

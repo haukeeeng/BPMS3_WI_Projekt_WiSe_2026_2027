@@ -5,8 +5,10 @@ import de.thkoeln.bpalab.kundendatensystem.versicherung.model.VertragsStatus
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.MitarbeiterService
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.VersicherungssparteService
 import de.thkoeln.bpalab.kundendatensystem.versicherung.model.Zahlungsweise
+import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.TarifRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.MailNotificationService
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.VertragService
+import de.thkoeln.bpalab.kundendatensystem.versicherung.util.NotFoundException
 import io.camunda.client.CamundaClient
 import io.camunda.client.api.response.ActivatedJob
 import io.camunda.client.api.worker.JobClient
@@ -22,6 +24,7 @@ import java.math.BigDecimal
 class VertragJobWorker(val camundaClient: CamundaClient,
                      val vertragService: VertragService,
                       val versicherungssparteService: VersicherungssparteService,
+                     val tarifRepository: TarifRepository,
                      val mailNotificationService: MailNotificationService,
                      @Value("\${jobworker.createVertragJobType}") val jobCreateVertragName: String,
                      @Value("\${jobworker.getAllVersicherungssparteJobType}") val jobAllVersicherungsssparteName: String,
@@ -37,7 +40,7 @@ class VertragJobWorker(val camundaClient: CamundaClient,
 
         camundaClient.newWorker()
             .jobType(jobCreateVertragName)
-            .handler(CreateVertragJobHandler(vertragService))
+            .handler(CreateVertragJobHandler(vertragService, tarifRepository))
             .timeout(Duration.ofSeconds(10).toMillis())
             .open()
         logger.info("Worker <{}> opened", jobCreateVertragName)
@@ -52,7 +55,7 @@ class VertragJobWorker(val camundaClient: CamundaClient,
         //neuer JobWorker Update Vertragsstatus
         camundaClient.newWorker()
             .jobType(jobUpdateVertragsstatusName)
-            .handler(UpdateVertragsstatusJobHandler(vertragService, mailNotificationService))
+            .handler(UpdateVertragsstatusJobHandler(vertragService, tarifRepository, mailNotificationService))
             .timeout(Duration.ofSeconds(10).toMillis())
             .open()
         logger.info("Worker <{}> opened", jobUpdateVertragsstatusName)
@@ -88,8 +91,10 @@ class AllVersicherungssparteJobHandler(val versicherungssparteService: Versicher
 }
 
 
-class CreateVertragJobHandler(val vertragService: VertragService
-                         ) : JobHandler
+class CreateVertragJobHandler(
+    val vertragService: VertragService,
+    private val tarifRepository: TarifRepository
+) : JobHandler
 {
     val logger = LoggerFactory.getLogger(CreateVertragJobHandler::class.java)
 
@@ -103,11 +108,20 @@ class CreateVertragJobHandler(val vertragService: VertragService
 
         vertragDTO.processInstanceKey = job.processInstanceKey
         vertragDTO.kundennummer = variablesOut.getOrDefault("kundennummer", "").toString()
+        variablesOut["pflegezusatzDetailsId"]?.let {
+            vertragDTO.pflegezusatzDetailsId = parsePflegezusatzDetailsId(it)
+        }
+        variablesOut["zahnzusatzDetailsId"]?.let {
+            vertragDTO.zahnzusatzDetailsId = parseZahnzusatzDetailsId(it)
+        }
 
         val tarifRaw = (variablesOut["tarifID"] ?: variablesOut["tarifId"] ?: variablesOut["tarif"])
             ?.toString()?.trim()
         if (!tarifRaw.isNullOrEmpty()) {
             vertragDTO.tarifID = tarifRaw.toLongOrNull()
+                ?: throw IllegalArgumentException(
+                    "Invalid tarifID '$tarifRaw': expected a 64-bit integer"
+                )
         }
         /*
         vertragDTO.vertragssparte = Long.valueOf(
@@ -132,13 +146,15 @@ class CreateVertragJobHandler(val vertragService: VertragService
             }
         }
 
-        val praemieRaw = variablesOut["berechneteJahrespraemie"]
-        if (praemieRaw != null) {
-            vertragDTO.berechneteJahrespraemie = when (praemieRaw) {
-                is BigDecimal -> praemieRaw
-                is Number -> BigDecimal.valueOf(praemieRaw.toDouble())
-                is String -> praemieRaw.trim().replace(",", ".").toBigDecimalOrNull()
-                else -> null
+        val premiumVars = variablesOut.toMutableMap<String, Any?>()
+        vertragDTO.berechneteJahrespraemie = resolveAnnualPremium(
+            premiumVars,
+            tarifRepository,
+            vertragDTO.tarifID
+        )
+        premiumVars.forEach { (key, value) ->
+            if (value != null && key in PREMIUM_SYNC_KEYS) {
+                variablesOut[key] = value
             }
         }
 
@@ -184,6 +200,9 @@ class CreateVertragJobHandler(val vertragService: VertragService
         val vertragId = vertragService.create(vertragDTO)
         vertragDTO = vertragService.get(vertragId)
         variablesOut.put("Vertrag", vertragDTO)
+        vertragDTO.berechneteJahrespraemie?.let {
+            variablesOut["berechneteJahrespraemie"] = it
+        }
 
         logger.info("Variables Out {}", variablesOut)
 
@@ -199,6 +218,7 @@ class CreateVertragJobHandler(val vertragService: VertragService
 // =========================================================================
 class UpdateVertragsstatusJobHandler(
     val vertragService: VertragService,
+    private val tarifRepository: TarifRepository? = null,
     val mailNotificationService: MailNotificationService? = null
 ) : JobHandler {
     val logger = LoggerFactory.getLogger(UpdateVertragsstatusJobHandler::class.java)
@@ -237,6 +257,28 @@ class UpdateVertragsstatusJobHandler(
             val neuerStatusString = variablesOut["vertragsstatus"]?.toString()
             val neuerStatus = parseVertragsStatus(neuerStatusString, VertragsStatus.AKTIVIERT)
             bestehenderVertrag.status = neuerStatus
+            variablesOut["pflegezusatzDetailsId"]?.let {
+                bestehenderVertrag.pflegezusatzDetailsId = parsePflegezusatzDetailsId(it)
+            }
+            variablesOut["zahnzusatzDetailsId"]?.let {
+                bestehenderVertrag.zahnzusatzDetailsId = parseZahnzusatzDetailsId(it)
+            }
+            if (tarifRepository != null) {
+                val premiumVars = variablesOut.toMutableMap<String, Any?>()
+                val resolvedPremium = resolveAnnualPremium(
+                    premiumVars,
+                    tarifRepository,
+                    bestehenderVertrag.tarifID
+                )
+                if (resolvedPremium != null) {
+                    bestehenderVertrag.berechneteJahrespraemie = resolvedPremium
+                }
+                premiumVars.forEach { (key, value) ->
+                    if (value != null && key in PREMIUM_SYNC_KEYS) {
+                        variablesOut[key] = value
+                    }
+                }
+            }
 
             val pruefnotiz = variablesOut["pruefnotiz"]?.toString()?.trim()?.ifBlank { null }
             if (pruefnotiz != null) {
@@ -279,6 +321,9 @@ class UpdateVertragsstatusJobHandler(
             }
 
             variablesOut.put("Vertrag", aktualisierterVertrag)
+            aktualisierterVertrag.berechneteJahrespraemie?.let {
+                variablesOut["berechneteJahrespraemie"] = it
+            }
             logger.info("Vertrag ID {} erfolgreich auf Status {} gesetzt.", finaleId, neuerStatus)
         } else {
             logger.error("Fehler: Keine Vertrag-ID im Prozess gefunden!")
@@ -297,6 +342,85 @@ data class VertragssparteOption(
 
 class VertragssparteSource() {
     var entry: MutableList<VertragssparteOption> = mutableListOf()
+}
+
+private val PREMIUM_SYNC_KEYS = setOf(
+    "basisJahrespraemie",
+    "pflegeZuschlagJahrEuro",
+    "zahnZuschlagJahrEuro",
+    "berechneteJahrespraemie"
+)
+
+private fun parsePflegezusatzDetailsId(value: Any): kotlin.Long =
+    value.toString().trim().toLongOrNull()?.takeIf { it > 0 }
+        ?: throw IllegalArgumentException("Invalid positive pflegezusatzDetailsId: $value")
+
+private fun parseZahnzusatzDetailsId(value: Any): kotlin.Long =
+    value.toString().trim().toLongOrNull()?.takeIf { it > 0 }
+        ?: throw IllegalArgumentException("Invalid positive zahnzusatzDetailsId: $value")
+
+internal fun resolveAnnualPremium(
+    variables: MutableMap<String, Any?>,
+    tarifRepository: TarifRepository,
+    fallbackTarifId: kotlin.Long? = null
+): BigDecimal? {
+    val surchargeKeys = listOf("pflegeZuschlagJahrEuro", "zahnZuschlagJahrEuro")
+    val suppliedSurchargeKeys = surchargeKeys.filter { variables[it] != null }
+    if (suppliedSurchargeKeys.isNotEmpty()) {
+        val surcharge = suppliedSurchargeKeys
+            .map { key -> parseNonNegativePremium(variables.getValue(key)!!, key) }
+            .fold(BigDecimal.ZERO, BigDecimal::add)
+        val baseRaw = variables["basisJahrespraemie"]
+        val base = if (baseRaw != null) {
+            parseNonNegativePremium(baseRaw, "basisJahrespraemie")
+        } else {
+            val tariffIdRaw = variables["tarifID"] ?: variables["tarifId"] ?: variables["tarif"]
+            val tariffIdText = tariffIdRaw?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+            val tariffId = if (tariffIdText != null) {
+                tariffIdText.toLongOrNull()
+                    ?: throw IllegalArgumentException("Invalid tarifID '$tariffIdText': expected a 64-bit integer")
+            } else {
+                fallbackTarifId ?: throw IllegalArgumentException(
+                    "Variable 'tarifID' or 'basisJahrespraemie' is required with a Pflege- or Zahnzusatz surcharge"
+                )
+            }
+            val monthlyBase = tarifRepository.findById(tariffId)
+                .orElseThrow { NotFoundException("tarif not found") }
+                .grundpraemieMonatlich
+                ?: throw IllegalArgumentException(
+                    "Tarif $tariffId has no grundpraemieMonatlich for supplemental premium calculation"
+                )
+            parseNonNegativePremium(monthlyBase, "grundpraemieMonatlich")
+                .multiply(BigDecimal("12"))
+        }
+        val total = base.add(surcharge)
+        variables["basisJahrespraemie"] = base
+        suppliedSurchargeKeys.forEach { key ->
+            variables[key] = parseNonNegativePremium(variables.getValue(key)!!, key)
+        }
+        variables["berechneteJahrespraemie"] = total
+        return total
+    }
+
+    val premiumKeysInPriorityOrder = listOf(
+        "berechneteJahrespraemie",
+        "hausratJahrespraemieEuro",
+        "berechnetePraemie",
+        "phvJahrespraemieEuro"
+    )
+    val selectedKey = premiumKeysInPriorityOrder.firstOrNull { variables[it] != null } ?: return null
+    return parseNonNegativePremium(variables.getValue(selectedKey)!!, selectedKey)
+}
+
+private fun parseNonNegativePremium(value: Any, name: String): BigDecimal {
+    val amount = when (value) {
+        is BigDecimal -> value
+        is Number -> value.toString().toBigDecimalOrNull()
+        is String -> value.trim().replace(",", ".").toBigDecimalOrNull()
+        else -> null
+    } ?: throw IllegalArgumentException("Invalid amount for '$name': $value")
+    require(amount.signum() >= 0) { "Amount for '$name' must not be negative: $value" }
+    return amount
 }
 
 private val statusLogger = LoggerFactory.getLogger("VertragsStatusParser")

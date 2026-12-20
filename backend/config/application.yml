@@ -39,6 +39,8 @@ jobworker:
   getAllMitarbeiterJobType: getAllMitarbeiterBPA-C
   getAllVersicherungssparteJobType: getAllVersicherungssparteBPA-C
   createVertragJobType: createVertragBPA-C
+  savePflegezusatzDetailsJobType: savePflegezusatzDetailsBPA-C
+  saveZahnzusatzDetailsJobType: saveZahnzusatzDetailsBPA-C
   updateVertragsstatusJobType: updateVertragsstatusBPA-C
   updateKundeLoeschvermerkJobType: updateKundeLoeschvermerkBPA-C
   getAllFahrzeugeJobType: getAllFahrzeugeBPA-C

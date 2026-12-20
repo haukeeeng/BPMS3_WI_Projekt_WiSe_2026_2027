@@ -57,6 +57,29 @@
           <text>260</text>
         </outputEntry>
       </rule>
+      <rule id="DecisionRule_05ytxxn">
+        <inputEntry id="UnaryTests_1bxo152">
+          <text>"KFZ_TEILKASKO"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0pehz6z">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1j76lop">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_11gcg8h">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_08pat14">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1cgtjfg">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_1tt4paj">
+          <text>130</text>
+        </outputEntry>
+      </rule>
       <rule id="DecisionRule_1e9igac">
         <inputEntry id="UnaryTests_09lx6tt">
           <text></text>
@@ -262,6 +285,29 @@
         </inputEntry>
         <outputEntry id="LiteralExpression_1whal8p">
           <text>-60</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_10cvt3z">
+        <inputEntry id="UnaryTests_0lkahd3">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1q725n0">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1d3iozq">
+          <text>"CARPORT_STELLPLATZ"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1xuxg8l">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0oxq81k">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0jxjzrk">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_0vsiaru">
+          <text>30</text>
         </outputEntry>
       </rule>
     </decisionTable>
