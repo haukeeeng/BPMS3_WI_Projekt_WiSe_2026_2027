@@ -12,50 +12,48 @@
       </bpmn:lane>
       <bpmn:lane id="Lane_System" name="Automatisierte Antrags-, DMN- &#38; Bestandsstrecke">
         <bpmn:flowNodeRef>Activity_16qems3</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Event_1mz2z6g</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Activity_0wb4rhb</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Gateway_KundeMerge</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_0i1ogg1</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Activity_1iunuap</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Activity_0e8y5hq</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Activity_1abby03</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Activity_0k56j7c</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Activity_12ngv6t</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Gateway_0le7j8z</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Activity_1pzxr8d</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Activity_1rgsrp4</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Gateway_0mzefgr</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Activity_0ksz79i</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Event_19e9t5e</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Gateway_0aywyrz</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Activity_14rmzhh</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Activity_1uoxejs</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Event_1wbr5ui</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Activity_0mojrdb</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Gateway_08xib3p</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Activity_053eq5f</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Gateway_0vbqajk</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Event_1syiuox</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Activity_0ggq5ro</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Activity_0vwd5lr</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_0qgtl5p</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Activity_0yg1t5w</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_19pjcqk</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Event_1kghp6m</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_1uoxejs</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_14rmzhh</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_0aywyrz</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_1pzxr8d</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_0le7j8z</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_0e8y5hq</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_1iunuap</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_1abby03</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_0k56j7c</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_0mzefgr</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_1mz2z6g</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_1syiuox</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_0vbqajk</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_08xib3p</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_0mojrdb</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_12ngv6t</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_0yg1t5w</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_KundeMerge</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_1rgsrp4</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_19e9t5e</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_1wbr5ui</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_053eq5f</bpmn:flowNodeRef>
       </bpmn:lane>
       <bpmn:lane id="Lane_Spartenleiter" name="Sachbearbeitung / Spartenverantwortlicher">
         <bpmn:flowNodeRef>Activity_01d20g3</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_1exre06</bpmn:flowNodeRef>
       </bpmn:lane>
     </bpmn:laneSet>
-
     <bpmn:startEvent id="StartEvent_1" name="Antrag erfassen Web App">
       <bpmn:extensionElements>
-        <zeebe:formDefinition formId="Form_prototyp_antrag" />
+        <zeebe:formDefinition formId="Form_prototyp_antrag_v2" />
       </bpmn:extensionElements>
       <bpmn:outgoing>Flow_Start_To_FindKunde</bpmn:outgoing>
     </bpmn:startEvent>
-
     <bpmn:serviceTask id="Activity_16qems3" name="Kundendaten suchen">
       <bpmn:extensionElements>
         <zeebe:taskDefinition type="findeKundePrototypBPA-C" />
@@ -63,12 +61,10 @@
       <bpmn:incoming>Flow_Start_To_FindKunde</bpmn:incoming>
       <bpmn:outgoing>Flow_FindKunde_To_Merge</bpmn:outgoing>
     </bpmn:serviceTask>
-
     <bpmn:boundaryEvent id="Event_1mz2z6g" name="Kunde nicht gefunden" attachedToRef="Activity_16qems3">
       <bpmn:outgoing>Flow_NotFound_To_CreateKunde</bpmn:outgoing>
       <bpmn:errorEventDefinition id="ErrorEventDef_KundeNotFound" errorRef="Error_KundeNotFound" />
     </bpmn:boundaryEvent>
-
     <bpmn:serviceTask id="Activity_0wb4rhb" name="Kundenstammdaten anlegen">
       <bpmn:extensionElements>
         <zeebe:taskDefinition type="createKundePrototypBPA-C" />
@@ -76,13 +72,6 @@
       <bpmn:incoming>Flow_NotFound_To_CreateKunde</bpmn:incoming>
       <bpmn:outgoing>Flow_CreateKunde_To_Merge</bpmn:outgoing>
     </bpmn:serviceTask>
-
-    <bpmn:exclusiveGateway id="Gateway_KundeMerge">
-      <bpmn:incoming>Flow_FindKunde_To_Merge</bpmn:incoming>
-      <bpmn:incoming>Flow_CreateKunde_To_Merge</bpmn:incoming>
-      <bpmn:outgoing>Flow_KundeMerge_To_Sparte</bpmn:outgoing>
-    </bpmn:exclusiveGateway>
-
     <bpmn:exclusiveGateway id="Gateway_0i1ogg1" name="Sparte wählen (DMN 1)" default="Flow_Sparte_Zahn">
       <bpmn:incoming>Flow_KundeMerge_To_Sparte</bpmn:incoming>
       <bpmn:outgoing>Flow_Sparte_Kfz</bpmn:outgoing>
@@ -91,94 +80,16 @@
       <bpmn:outgoing>Flow_Sparte_Zahn</bpmn:outgoing>
       <bpmn:outgoing>Flow_Sparte_Pflege</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-
-    <bpmn:businessRuleTask id="Activity_1iunuap" name="KFZ-Versicherungszuschlag berechnen">
-      <bpmn:extensionElements>
-        <zeebe:calledDecision decisionId="kfz_praemienzuschlaege" resultVariable="zuschlagJahrEuro" />
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_Sparte_Kfz</bpmn:incoming>
-      <bpmn:outgoing>Flow_Kfz_To_Merge</bpmn:outgoing>
-    </bpmn:businessRuleTask>
-
-    <bpmn:businessRuleTask id="Activity_0e8y5hq" name="Hausrat berechnen">
-      <bpmn:extensionElements>
-        <zeebe:calledDecision decisionId="hausrat_praemie_berechnen" resultVariable="hausratJahrespraemieEuro" />
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_Sparte_Hausrat</bpmn:incoming>
-      <bpmn:outgoing>Flow_Hausrat_To_Merge</bpmn:outgoing>
-    </bpmn:businessRuleTask>
-
-    <bpmn:businessRuleTask id="Activity_1abby03" name="Haftpflicht berechnen">
-      <bpmn:extensionElements>
-        <zeebe:calledDecision decisionId="privathaftpflicht_praemie" resultVariable="phvJahrespraemieEuro" />
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_Sparte_Phv</bpmn:incoming>
-      <bpmn:outgoing>Flow_Phv_To_Merge</bpmn:outgoing>
-    </bpmn:businessRuleTask>
-
-    <bpmn:businessRuleTask id="Activity_0k56j7c" name="Zahnzusatzzuschlag berechnen">
-      <bpmn:extensionElements>
-        <zeebe:calledDecision decisionId="zahnzusatz_zuschlag" resultVariable="zahnZuschlagJahrEuro" />
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_Sparte_Zahn</bpmn:incoming>
-      <bpmn:outgoing>Flow_Zahn_To_Merge</bpmn:outgoing>
-    </bpmn:businessRuleTask>
-
-    <bpmn:businessRuleTask id="Activity_12ngv6t" name="Pflegezusatzzuschlag berechnen">
-      <bpmn:extensionElements>
-        <zeebe:calledDecision decisionId="pflegezusatz_zuschlag" resultVariable="pflegeZuschlagJahrEuro" />
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_Sparte_Pflege</bpmn:incoming>
-      <bpmn:outgoing>Flow_Pflege_To_Merge</bpmn:outgoing>
-    </bpmn:businessRuleTask>
-
-    <bpmn:exclusiveGateway id="Gateway_0le7j8z">
-      <bpmn:incoming>Flow_Kfz_To_Merge</bpmn:incoming>
-      <bpmn:incoming>Flow_Hausrat_To_Merge</bpmn:incoming>
-      <bpmn:incoming>Flow_Phv_To_Merge</bpmn:incoming>
-      <bpmn:incoming>Flow_Zahn_To_Merge</bpmn:incoming>
-      <bpmn:incoming>Flow_Pflege_To_Merge</bpmn:incoming>
-      <bpmn:outgoing>Flow_Dmn1_To_CreateVertrag</bpmn:outgoing>
-    </bpmn:exclusiveGateway>
-
-    <bpmn:serviceTask id="Activity_1pzxr8d" name="Vertrag &#38; Tarifdetails anlegen">
-      <bpmn:extensionElements>
-        <zeebe:taskDefinition type="createVertragPrototypBPA-C" />
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_Dmn1_To_CreateVertrag</bpmn:incoming>
-      <bpmn:outgoing>Flow_CreateVertrag_To_Dmn2</bpmn:outgoing>
-    </bpmn:serviceTask>
-
-    <bpmn:businessRuleTask id="Activity_1rgsrp4" name="Vertragsstatus setzen (DMN 2)">
-      <bpmn:extensionElements>
-        <zeebe:calledDecision decisionId="=if lower case(sparte) = &quot;zahnzusatz&quot; then &quot;vertragsentscheidung_zahnzusatz&quot; else if lower case(sparte) = &quot;pflegezusatz&quot; then &quot;vertragsentscheidung_pflegezusatz&quot; else if lower case(sparte) = &quot;hausrat&quot; then &quot;vertragsentscheidung_hausrat&quot; else if lower case(sparte) = &quot;kfz&quot; then &quot;vertragsentscheidung_kfz&quot; else &quot;vertragsentscheidung_privathaftpflicht&quot;" resultVariable="vertragsstatus" />
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_CreateVertrag_To_Dmn2</bpmn:incoming>
-      <bpmn:outgoing>Flow_Dmn2_To_Gateway</bpmn:outgoing>
-    </bpmn:businessRuleTask>
-
-    <bpmn:exclusiveGateway id="Gateway_0mzefgr" name="DMN ERGEBNIS" default="Flow_Dmn_InPruefung">
-      <bpmn:incoming>Flow_Dmn2_To_Gateway</bpmn:incoming>
-      <bpmn:outgoing>Flow_Dmn_Aktiviert</bpmn:outgoing>
-      <bpmn:outgoing>Flow_Dmn_InPruefung</bpmn:outgoing>
-      <bpmn:outgoing>Flow_Dmn_Abgelehnt</bpmn:outgoing>
-    </bpmn:exclusiveGateway>
-
     <bpmn:serviceTask id="Activity_0ksz79i" name="Vertrag ablehnen (K.O.-Kriterium)">
       <bpmn:extensionElements>
         <zeebe:taskDefinition type="updateVertragsstatusPrototypBPA-C" />
         <zeebe:ioMapping>
-          <zeebe:input source="=&quot;ABGELEHNT&quot;" target="zielVertragsstatus" />
+          <zeebe:input source="=&#34;ABGELEHNT&#34;" target="zielVertragsstatus" />
         </zeebe:ioMapping>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_Dmn_Abgelehnt</bpmn:incoming>
       <bpmn:outgoing>Flow_AutoReject_To_End</bpmn:outgoing>
     </bpmn:serviceTask>
-
-    <bpmn:endEvent id="Event_19e9t5e" name="Prozess abbrechen (Abgelehnt)">
-      <bpmn:incoming>Flow_AutoReject_To_End</bpmn:incoming>
-    </bpmn:endEvent>
-
     <bpmn:userTask id="Activity_01d20g3" name="Genehmigung prüfen">
       <bpmn:extensionElements>
         <zeebe:userTask />
@@ -187,13 +98,6 @@
       <bpmn:incoming>Flow_Dmn_InPruefung</bpmn:incoming>
       <bpmn:outgoing>Flow_UserTask_To_ApprovalGw</bpmn:outgoing>
     </bpmn:userTask>
-
-    <bpmn:exclusiveGateway id="Gateway_1exre06" name="Genehmigung erteilen?" default="Flow_Approval_No">
-      <bpmn:incoming>Flow_UserTask_To_ApprovalGw</bpmn:incoming>
-      <bpmn:outgoing>Flow_Approval_Yes</bpmn:outgoing>
-      <bpmn:outgoing>Flow_Approval_No</bpmn:outgoing>
-    </bpmn:exclusiveGateway>
-
     <bpmn:serviceTask id="Activity_0ggq5ro" name="Kunde benachrichtigen">
       <bpmn:extensionElements>
         <zeebe:taskDefinition type="notifyKundePrototypBPA-C" />
@@ -201,62 +105,29 @@
       <bpmn:incoming>Flow_Approval_No</bpmn:incoming>
       <bpmn:outgoing>Flow_Notify_To_RejectStatus</bpmn:outgoing>
     </bpmn:serviceTask>
-
     <bpmn:serviceTask id="Activity_0vwd5lr" name="Vertrag ablehnen">
       <bpmn:extensionElements>
         <zeebe:taskDefinition type="updateVertragsstatusPrototypBPA-C" />
         <zeebe:ioMapping>
-          <zeebe:input source="=&quot;ABGELEHNT&quot;" target="zielVertragsstatus" />
+          <zeebe:input source="=&#34;ABGELEHNT&#34;" target="zielVertragsstatus" />
         </zeebe:ioMapping>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_Notify_To_RejectStatus</bpmn:incoming>
       <bpmn:outgoing>Flow_RejectStatus_To_MoreContractsGw</bpmn:outgoing>
     </bpmn:serviceTask>
-
     <bpmn:exclusiveGateway id="Gateway_0qgtl5p" name="Weitere aktive Verträge?" default="Flow_MoreContracts1_Yes">
       <bpmn:incoming>Flow_RejectStatus_To_MoreContractsGw</bpmn:incoming>
       <bpmn:outgoing>Flow_MoreContracts1_No</bpmn:outgoing>
       <bpmn:outgoing>Flow_MoreContracts1_Yes</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-
-    <bpmn:serviceTask id="Activity_0yg1t5w" name="Löschvermerk setzen">
-      <bpmn:extensionElements>
-        <zeebe:taskDefinition type="updateKundeLoeschvermerkPrototypBPA-C" />
-        <zeebe:ioMapping>
-          <zeebe:input source="=true" target="loeschvermerk" />
-        </zeebe:ioMapping>
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_MoreContracts1_No</bpmn:incoming>
-      <bpmn:outgoing>Flow_Loesch1_To_Merge</bpmn:outgoing>
-    </bpmn:serviceTask>
-
     <bpmn:exclusiveGateway id="Gateway_19pjcqk">
       <bpmn:incoming>Flow_MoreContracts1_Yes</bpmn:incoming>
       <bpmn:incoming>Flow_Loesch1_To_Merge</bpmn:incoming>
       <bpmn:outgoing>Flow_RejectMerge_To_End</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-
     <bpmn:endEvent id="Event_1kghp6m" name="Vertrag abgelehnt">
       <bpmn:incoming>Flow_RejectMerge_To_End</bpmn:incoming>
     </bpmn:endEvent>
-
-    <bpmn:exclusiveGateway id="Gateway_0aywyrz">
-      <bpmn:incoming>Flow_Dmn_Aktiviert</bpmn:incoming>
-      <bpmn:incoming>Flow_Approval_Yes</bpmn:incoming>
-      <bpmn:outgoing>Flow_ActivateMerge_To_Activate</bpmn:outgoing>
-    </bpmn:exclusiveGateway>
-
-    <bpmn:serviceTask id="Activity_14rmzhh" name="Vertrag aktivieren">
-      <bpmn:extensionElements>
-        <zeebe:taskDefinition type="updateVertragsstatusPrototypBPA-C" />
-        <zeebe:ioMapping>
-          <zeebe:input source="=&quot;AKTIVIERT&quot;" target="zielVertragsstatus" />
-        </zeebe:ioMapping>
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_ActivateMerge_To_Activate</bpmn:incoming>
-      <bpmn:outgoing>Flow_Activate_To_WiderrufTask</bpmn:outgoing>
-    </bpmn:serviceTask>
-
     <bpmn:userTask id="Activity_0jkkech" name="Vertrag kündigen (30s Widerrufsfenster)">
       <bpmn:extensionElements>
         <zeebe:userTask />
@@ -265,14 +136,12 @@
       <bpmn:incoming>Flow_Activate_To_WiderrufTask</bpmn:incoming>
       <bpmn:outgoing>Flow_Widerruf_To_Deactivate</bpmn:outgoing>
     </bpmn:userTask>
-
     <bpmn:boundaryEvent id="Event_0ccb5nb" name="30s Frist abgelaufen" attachedToRef="Activity_0jkkech">
       <bpmn:outgoing>Flow_Timer_To_ClearLoeschvermerk</bpmn:outgoing>
       <bpmn:timerEventDefinition id="TimerDef_30s">
         <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT30S</bpmn:timeDuration>
       </bpmn:timerEventDefinition>
     </bpmn:boundaryEvent>
-
     <bpmn:serviceTask id="Activity_1uoxejs" name="Löschvermerk löschen">
       <bpmn:extensionElements>
         <zeebe:taskDefinition type="updateKundeLoeschvermerkPrototypBPA-C" />
@@ -283,56 +152,11 @@
       <bpmn:incoming>Flow_Timer_To_ClearLoeschvermerk</bpmn:incoming>
       <bpmn:outgoing>Flow_ClearLoesch_To_EndAktiv</bpmn:outgoing>
     </bpmn:serviceTask>
-
-    <bpmn:endEvent id="Event_1wbr5ui" name="Vertrag aktiviert">
-      <bpmn:incoming>Flow_ClearLoesch_To_EndAktiv</bpmn:incoming>
-    </bpmn:endEvent>
-
-    <bpmn:serviceTask id="Activity_0mojrdb" name="Vertrag deaktivieren">
-      <bpmn:extensionElements>
-        <zeebe:taskDefinition type="updateVertragsstatusPrototypBPA-C" />
-        <zeebe:ioMapping>
-          <zeebe:input source="=&quot;DEAKTIVIERT&quot;" target="zielVertragsstatus" />
-        </zeebe:ioMapping>
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_Widerruf_To_Deactivate</bpmn:incoming>
-      <bpmn:outgoing>Flow_Deactivate_To_MoreContractsGw2</bpmn:outgoing>
-    </bpmn:serviceTask>
-
-    <bpmn:exclusiveGateway id="Gateway_08xib3p" name="Weitere aktive Verträge?" default="Flow_MoreContracts2_Yes">
-      <bpmn:incoming>Flow_Deactivate_To_MoreContractsGw2</bpmn:incoming>
-      <bpmn:outgoing>Flow_MoreContracts2_No</bpmn:outgoing>
-      <bpmn:outgoing>Flow_MoreContracts2_Yes</bpmn:outgoing>
-    </bpmn:exclusiveGateway>
-
-    <bpmn:serviceTask id="Activity_053eq5f" name="Löschvermerk setzen">
-      <bpmn:extensionElements>
-        <zeebe:taskDefinition type="updateKundeLoeschvermerkPrototypBPA-C" />
-        <zeebe:ioMapping>
-          <zeebe:input source="=true" target="loeschvermerk" />
-        </zeebe:ioMapping>
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_MoreContracts2_No</bpmn:incoming>
-      <bpmn:outgoing>Flow_Loesch2_To_Merge</bpmn:outgoing>
-    </bpmn:serviceTask>
-
-    <bpmn:exclusiveGateway id="Gateway_0vbqajk">
-      <bpmn:incoming>Flow_MoreContracts2_Yes</bpmn:incoming>
-      <bpmn:incoming>Flow_Loesch2_To_Merge</bpmn:incoming>
-      <bpmn:outgoing>Flow_WiderrufMerge_To_End</bpmn:outgoing>
-    </bpmn:exclusiveGateway>
-
-    <bpmn:endEvent id="Event_1syiuox" name="Vertrag deaktiviert">
-      <bpmn:incoming>Flow_WiderrufMerge_To_End</bpmn:incoming>
-    </bpmn:endEvent>
-
-    <!-- Sequence Flows -->
     <bpmn:sequenceFlow id="Flow_Start_To_FindKunde" sourceRef="StartEvent_1" targetRef="Activity_16qems3" />
     <bpmn:sequenceFlow id="Flow_FindKunde_To_Merge" sourceRef="Activity_16qems3" targetRef="Gateway_KundeMerge" />
     <bpmn:sequenceFlow id="Flow_NotFound_To_CreateKunde" sourceRef="Event_1mz2z6g" targetRef="Activity_0wb4rhb" />
     <bpmn:sequenceFlow id="Flow_CreateKunde_To_Merge" sourceRef="Activity_0wb4rhb" targetRef="Gateway_KundeMerge" />
     <bpmn:sequenceFlow id="Flow_KundeMerge_To_Sparte" sourceRef="Gateway_KundeMerge" targetRef="Gateway_0i1ogg1" />
-
     <bpmn:sequenceFlow id="Flow_Sparte_Kfz" name="KFZ" sourceRef="Gateway_0i1ogg1" targetRef="Activity_1iunuap">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=lower case(sparte) = "kfz"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
@@ -346,17 +170,14 @@
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=lower case(sparte) = "pflegezusatz"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_Sparte_Zahn" name="Zahnzusatz" sourceRef="Gateway_0i1ogg1" targetRef="Activity_0k56j7c" />
-
     <bpmn:sequenceFlow id="Flow_Kfz_To_Merge" sourceRef="Activity_1iunuap" targetRef="Gateway_0le7j8z" />
     <bpmn:sequenceFlow id="Flow_Hausrat_To_Merge" sourceRef="Activity_0e8y5hq" targetRef="Gateway_0le7j8z" />
     <bpmn:sequenceFlow id="Flow_Phv_To_Merge" sourceRef="Activity_1abby03" targetRef="Gateway_0le7j8z" />
     <bpmn:sequenceFlow id="Flow_Zahn_To_Merge" sourceRef="Activity_0k56j7c" targetRef="Gateway_0le7j8z" />
     <bpmn:sequenceFlow id="Flow_Pflege_To_Merge" sourceRef="Activity_12ngv6t" targetRef="Gateway_0le7j8z" />
-
     <bpmn:sequenceFlow id="Flow_Dmn1_To_CreateVertrag" sourceRef="Gateway_0le7j8z" targetRef="Activity_1pzxr8d" />
     <bpmn:sequenceFlow id="Flow_CreateVertrag_To_Dmn2" sourceRef="Activity_1pzxr8d" targetRef="Activity_1rgsrp4" />
     <bpmn:sequenceFlow id="Flow_Dmn2_To_Gateway" sourceRef="Activity_1rgsrp4" targetRef="Gateway_0mzefgr" />
-
     <bpmn:sequenceFlow id="Flow_Dmn_Aktiviert" name="AKTIVIERT" sourceRef="Gateway_0mzefgr" targetRef="Gateway_0aywyrz">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=(vertragsstatus = "AKTIVIERT" or vertragsstatus = "AKTIV") and (manuellePruefungErforderlich = null or manuellePruefungErforderlich = false)</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
@@ -364,15 +185,12 @@
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=vertragsstatus = "ABGELEHNT" or vertragsstatus = "DEAKTIVIERT"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_Dmn_InPruefung" name="IN PRÜFUNG" sourceRef="Gateway_0mzefgr" targetRef="Activity_01d20g3" />
-
     <bpmn:sequenceFlow id="Flow_AutoReject_To_End" sourceRef="Activity_0ksz79i" targetRef="Event_19e9t5e" />
-
     <bpmn:sequenceFlow id="Flow_UserTask_To_ApprovalGw" sourceRef="Activity_01d20g3" targetRef="Gateway_1exre06" />
     <bpmn:sequenceFlow id="Flow_Approval_Yes" name="Ja" sourceRef="Gateway_1exre06" targetRef="Gateway_0aywyrz">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=genehmigung_erteilt = "true" or genehmigung_erteilt = true</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_Approval_No" name="Nein" sourceRef="Gateway_1exre06" targetRef="Activity_0ggq5ro" />
-
     <bpmn:sequenceFlow id="Flow_Notify_To_RejectStatus" sourceRef="Activity_0ggq5ro" targetRef="Activity_0vwd5lr" />
     <bpmn:sequenceFlow id="Flow_RejectStatus_To_MoreContractsGw" sourceRef="Activity_0vwd5lr" targetRef="Gateway_0qgtl5p" />
     <bpmn:sequenceFlow id="Flow_MoreContracts1_No" name="Nein" sourceRef="Gateway_0qgtl5p" targetRef="Activity_0yg1t5w">
@@ -381,12 +199,10 @@
     <bpmn:sequenceFlow id="Flow_MoreContracts1_Yes" name="Ja" sourceRef="Gateway_0qgtl5p" targetRef="Gateway_19pjcqk" />
     <bpmn:sequenceFlow id="Flow_Loesch1_To_Merge" sourceRef="Activity_0yg1t5w" targetRef="Gateway_19pjcqk" />
     <bpmn:sequenceFlow id="Flow_RejectMerge_To_End" sourceRef="Gateway_19pjcqk" targetRef="Event_1kghp6m" />
-
     <bpmn:sequenceFlow id="Flow_ActivateMerge_To_Activate" sourceRef="Gateway_0aywyrz" targetRef="Activity_14rmzhh" />
     <bpmn:sequenceFlow id="Flow_Activate_To_WiderrufTask" sourceRef="Activity_14rmzhh" targetRef="Activity_0jkkech" />
     <bpmn:sequenceFlow id="Flow_Timer_To_ClearLoeschvermerk" sourceRef="Event_0ccb5nb" targetRef="Activity_1uoxejs" />
     <bpmn:sequenceFlow id="Flow_ClearLoesch_To_EndAktiv" sourceRef="Activity_1uoxejs" targetRef="Event_1wbr5ui" />
-
     <bpmn:sequenceFlow id="Flow_Widerruf_To_Deactivate" sourceRef="Activity_0jkkech" targetRef="Activity_0mojrdb" />
     <bpmn:sequenceFlow id="Flow_Deactivate_To_MoreContractsGw2" sourceRef="Activity_0mojrdb" targetRef="Gateway_08xib3p" />
     <bpmn:sequenceFlow id="Flow_MoreContracts2_No" name="Nein" sourceRef="Gateway_08xib3p" targetRef="Activity_053eq5f">
@@ -395,86 +211,180 @@
     <bpmn:sequenceFlow id="Flow_MoreContracts2_Yes" name="Ja" sourceRef="Gateway_08xib3p" targetRef="Gateway_0vbqajk" />
     <bpmn:sequenceFlow id="Flow_Loesch2_To_Merge" sourceRef="Activity_053eq5f" targetRef="Gateway_0vbqajk" />
     <bpmn:sequenceFlow id="Flow_WiderrufMerge_To_End" sourceRef="Gateway_0vbqajk" targetRef="Event_1syiuox" />
+    <bpmn:serviceTask id="Activity_14rmzhh" name="Vertrag aktivieren">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="updateVertragsstatusPrototypBPA-C" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=&#34;AKTIVIERT&#34;" target="zielVertragsstatus" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ActivateMerge_To_Activate</bpmn:incoming>
+      <bpmn:outgoing>Flow_Activate_To_WiderrufTask</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_0aywyrz">
+      <bpmn:incoming>Flow_Dmn_Aktiviert</bpmn:incoming>
+      <bpmn:incoming>Flow_Approval_Yes</bpmn:incoming>
+      <bpmn:outgoing>Flow_ActivateMerge_To_Activate</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Activity_1pzxr8d" name="Vertrag &#38; Tarifdetails anlegen">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="createVertragPrototypBPA-C" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Dmn1_To_CreateVertrag</bpmn:incoming>
+      <bpmn:outgoing>Flow_CreateVertrag_To_Dmn2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_0le7j8z">
+      <bpmn:incoming>Flow_Kfz_To_Merge</bpmn:incoming>
+      <bpmn:incoming>Flow_Hausrat_To_Merge</bpmn:incoming>
+      <bpmn:incoming>Flow_Phv_To_Merge</bpmn:incoming>
+      <bpmn:incoming>Flow_Zahn_To_Merge</bpmn:incoming>
+      <bpmn:incoming>Flow_Pflege_To_Merge</bpmn:incoming>
+      <bpmn:outgoing>Flow_Dmn1_To_CreateVertrag</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:businessRuleTask id="Activity_0e8y5hq" name="Hausrat berechnen">
+      <bpmn:extensionElements>
+        <zeebe:calledDecision decisionId="hausrat_praemie_berechnen" resultVariable="hausratJahrespraemieEuro" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Sparte_Hausrat</bpmn:incoming>
+      <bpmn:outgoing>Flow_Hausrat_To_Merge</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:businessRuleTask id="Activity_1iunuap" name="KFZ-Versicherungszuschlag berechnen">
+      <bpmn:extensionElements>
+        <zeebe:calledDecision decisionId="kfz_praemienzuschlaege" resultVariable="zuschlagJahrEuro" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Sparte_Kfz</bpmn:incoming>
+      <bpmn:outgoing>Flow_Kfz_To_Merge</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:businessRuleTask id="Activity_1abby03" name="Haftpflicht berechnen">
+      <bpmn:extensionElements>
+        <zeebe:calledDecision decisionId="privathaftpflicht_praemie" resultVariable="phvJahrespraemieEuro" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Sparte_Phv</bpmn:incoming>
+      <bpmn:outgoing>Flow_Phv_To_Merge</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:businessRuleTask id="Activity_0k56j7c" name="Zahnzusatzzuschlag berechnen">
+      <bpmn:extensionElements>
+        <zeebe:calledDecision decisionId="zahnzusatz_zuschlag" resultVariable="zahnZuschlagJahrEuro" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Sparte_Zahn</bpmn:incoming>
+      <bpmn:outgoing>Flow_Zahn_To_Merge</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:exclusiveGateway id="Gateway_0mzefgr" name="DMN ERGEBNIS" default="Flow_Dmn_InPruefung">
+      <bpmn:incoming>Flow_Dmn2_To_Gateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_Dmn_Aktiviert</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Dmn_InPruefung</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Dmn_Abgelehnt</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="Gateway_1exre06" name="Genehmigung erteilen?" default="Flow_Approval_No">
+      <bpmn:incoming>Flow_UserTask_To_ApprovalGw</bpmn:incoming>
+      <bpmn:outgoing>Flow_Approval_Yes</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Approval_No</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="Event_1syiuox" name="Vertrag deaktiviert">
+      <bpmn:incoming>Flow_WiderrufMerge_To_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="Gateway_0vbqajk">
+      <bpmn:incoming>Flow_MoreContracts2_Yes</bpmn:incoming>
+      <bpmn:incoming>Flow_Loesch2_To_Merge</bpmn:incoming>
+      <bpmn:outgoing>Flow_WiderrufMerge_To_End</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="Gateway_08xib3p" name="Weitere aktive Verträge?" default="Flow_MoreContracts2_Yes">
+      <bpmn:incoming>Flow_Deactivate_To_MoreContractsGw2</bpmn:incoming>
+      <bpmn:outgoing>Flow_MoreContracts2_No</bpmn:outgoing>
+      <bpmn:outgoing>Flow_MoreContracts2_Yes</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Activity_0mojrdb" name="Vertrag deaktivieren">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="updateVertragsstatusPrototypBPA-C" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=&#34;DEAKTIVIERT&#34;" target="zielVertragsstatus" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Widerruf_To_Deactivate</bpmn:incoming>
+      <bpmn:outgoing>Flow_Deactivate_To_MoreContractsGw2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:businessRuleTask id="Activity_12ngv6t" name="Pflegezusatzzuschlag berechnen">
+      <bpmn:extensionElements>
+        <zeebe:calledDecision decisionId="pflegezusatz_zuschlag" resultVariable="pflegeZuschlagJahrEuro" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Sparte_Pflege</bpmn:incoming>
+      <bpmn:outgoing>Flow_Pflege_To_Merge</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:serviceTask id="Activity_0yg1t5w" name="Löschvermerk setzen">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="updateKundeLoeschvermerkPrototypBPA-C" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=true" target="loeschvermerk" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_MoreContracts1_No</bpmn:incoming>
+      <bpmn:outgoing>Flow_Loesch1_To_Merge</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_KundeMerge">
+      <bpmn:incoming>Flow_FindKunde_To_Merge</bpmn:incoming>
+      <bpmn:incoming>Flow_CreateKunde_To_Merge</bpmn:incoming>
+      <bpmn:outgoing>Flow_KundeMerge_To_Sparte</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:businessRuleTask id="Activity_1rgsrp4" name="Vertragsstatus setzen (DMN 2)">
+      <bpmn:extensionElements>
+        <zeebe:calledDecision decisionId="=if lower case(sparte) = &#34;zahnzusatz&#34; then &#34;vertragsentscheidung_zahnzusatz&#34; else if lower case(sparte) = &#34;pflegezusatz&#34; then &#34;vertragsentscheidung_pflegezusatz&#34; else if lower case(sparte) = &#34;hausrat&#34; then &#34;vertragsentscheidung_hausrat&#34; else if lower case(sparte) = &#34;kfz&#34; then &#34;vertragsentscheidung_kfz&#34; else &#34;vertragsentscheidung_privathaftpflicht&#34;" resultVariable="vertragsstatus" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_CreateVertrag_To_Dmn2</bpmn:incoming>
+      <bpmn:outgoing>Flow_Dmn2_To_Gateway</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:endEvent id="Event_19e9t5e" name="Prozess abbrechen (Abgelehnt)">
+      <bpmn:incoming>Flow_AutoReject_To_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="Event_1wbr5ui" name="Vertrag aktiviert">
+      <bpmn:incoming>Flow_ClearLoesch_To_EndAktiv</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Activity_053eq5f" name="Löschvermerk setzen">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="updateKundeLoeschvermerkPrototypBPA-C" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=true" target="loeschvermerk" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_MoreContracts2_No</bpmn:incoming>
+      <bpmn:outgoing>Flow_Loesch2_To_Merge</bpmn:outgoing>
+    </bpmn:serviceTask>
   </bpmn:process>
   <bpmn:error id="Error_KundeNotFound" name="Kunde nicht gefunden" errorCode="kundeNotFound" />
-
   <bpmndi:BPMNDiagram id="BPMNDiagram_PrototypEdit">
     <bpmndi:BPMNPlane id="BPMNPlane_PrototypEdit" bpmnElement="Collaboration_Secure4u_Edit">
       <bpmndi:BPMNShape id="Participant_Versicherung_di" bpmnElement="Participant_Versicherung" isHorizontal="true">
-        <dc:Bounds x="120" y="60" width="2340" height="900" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Lane_Kunde_di" bpmnElement="Lane_Kunde" isHorizontal="true">
-        <dc:Bounds x="150" y="60" width="2310" height="190" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Lane_System_di" bpmnElement="Lane_System" isHorizontal="true">
-        <dc:Bounds x="150" y="250" width="2310" height="520" />
+        <dc:Bounds x="120" y="60" width="2670" height="900" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_Spartenleiter_di" bpmnElement="Lane_Spartenleiter" isHorizontal="true">
-        <dc:Bounds x="150" y="770" width="2310" height="190" />
+        <dc:Bounds x="150" y="770" width="2640" height="190" />
       </bpmndi:BPMNShape>
-
+      <bpmndi:BPMNShape id="Lane_System_di" bpmnElement="Lane_System" isHorizontal="true">
+        <dc:Bounds x="150" y="250" width="2640" height="520" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Kunde_di" bpmnElement="Lane_Kunde" isHorizontal="true">
+        <dc:Bounds x="150" y="60" width="2640" height="190" />
+      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="StartEvent_1">
         <dc:Bounds x="202" y="132" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_16qems3_di" bpmnElement="Activity_16qems3">
         <dc:Bounds x="280" y="340" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Event_1mz2z6g_di" bpmnElement="Event_1mz2z6g">
-        <dc:Bounds x="312" y="402" width="36" height="36" />
-      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_0wb4rhb_di" bpmnElement="Activity_0wb4rhb">
         <dc:Bounds x="390" y="460" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Gateway_KundeMerge_di" bpmnElement="Gateway_KundeMerge" isMarkerVisible="true">
-        <dc:Bounds x="525" y="355" width="50" height="50" />
-      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_0i1ogg1_di" bpmnElement="Gateway_0i1ogg1" isMarkerVisible="true">
         <dc:Bounds x="615" y="355" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="547" y="336" width="86" height="27" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-
-      <bpmndi:BPMNShape id="Activity_1iunuap_di" bpmnElement="Activity_1iunuap">
-        <dc:Bounds x="720" y="270" width="100" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Activity_0e8y5hq_di" bpmnElement="Activity_0e8y5hq">
-        <dc:Bounds x="720" y="365" width="100" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Activity_1abby03_di" bpmnElement="Activity_1abby03">
-        <dc:Bounds x="720" y="460" width="100" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Activity_0k56j7c_di" bpmnElement="Activity_0k56j7c">
-        <dc:Bounds x="720" y="555" width="100" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Activity_12ngv6t_di" bpmnElement="Activity_12ngv6t">
-        <dc:Bounds x="720" y="650" width="100" height="80" />
-      </bpmndi:BPMNShape>
-
-      <bpmndi:BPMNShape id="Gateway_0le7j8z_di" bpmnElement="Gateway_0le7j8z" isMarkerVisible="true">
-        <dc:Bounds x="875" y="355" width="50" height="50" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Activity_1pzxr8d_di" bpmnElement="Activity_1pzxr8d">
-        <dc:Bounds x="970" y="340" width="100" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Activity_1rgsrp4_di" bpmnElement="Activity_1rgsrp4">
-        <dc:Bounds x="1110" y="340" width="100" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Gateway_0mzefgr_di" bpmnElement="Gateway_0mzefgr" isMarkerVisible="true">
-        <dc:Bounds x="1255" y="355" width="50" height="50" />
-      </bpmndi:BPMNShape>
-
       <bpmndi:BPMNShape id="Activity_0ksz79i_di" bpmnElement="Activity_0ksz79i">
         <dc:Bounds x="1350" y="480" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Event_19e9t5e_di" bpmnElement="Event_19e9t5e">
-        <dc:Bounds x="1502" y="502" width="36" height="36" />
-      </bpmndi:BPMNShape>
-
       <bpmndi:BPMNShape id="Activity_01d20g3_di" bpmnElement="Activity_01d20g3">
         <dc:Bounds x="1350" y="820" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Gateway_1exre06_di" bpmnElement="Gateway_1exre06" isMarkerVisible="true">
-        <dc:Bounds x="1495" y="835" width="50" height="50" />
-      </bpmndi:BPMNShape>
-
       <bpmndi:BPMNShape id="Activity_0ggq5ro_di" bpmnElement="Activity_0ggq5ro">
         <dc:Bounds x="1590" y="610" width="100" height="80" />
       </bpmndi:BPMNShape>
@@ -483,9 +393,9 @@
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_0qgtl5p_di" bpmnElement="Gateway_0qgtl5p" isMarkerVisible="true">
         <dc:Bounds x="1875" y="625" width="50" height="50" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Activity_0yg1t5w_di" bpmnElement="Activity_0yg1t5w">
-        <dc:Bounds x="1970" y="680" width="100" height="80" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1865" y="587.5" width="70" height="27" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_19pjcqk_di" bpmnElement="Gateway_19pjcqk" isMarkerVisible="true">
         <dc:Bounds x="2115" y="625" width="50" height="50" />
@@ -493,43 +403,106 @@
       <bpmndi:BPMNShape id="Event_1kghp6m_di" bpmnElement="Event_1kghp6m">
         <dc:Bounds x="2212" y="632" width="36" height="36" />
       </bpmndi:BPMNShape>
-
-      <bpmndi:BPMNShape id="Gateway_0aywyrz_di" bpmnElement="Gateway_0aywyrz" isMarkerVisible="true">
-        <dc:Bounds x="1495" y="355" width="50" height="50" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Activity_14rmzhh_di" bpmnElement="Activity_14rmzhh">
-        <dc:Bounds x="1590" y="340" width="100" height="80" />
-      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_0jkkech_di" bpmnElement="Activity_0jkkech">
         <dc:Bounds x="1730" y="110" width="100" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Event_0ccb5nb_di" bpmnElement="Event_0ccb5nb">
-        <dc:Bounds x="1762" y="172" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_1uoxejs_di" bpmnElement="Activity_1uoxejs">
         <dc:Bounds x="1870" y="280" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Event_1wbr5ui_di" bpmnElement="Event_1wbr5ui">
-        <dc:Bounds x="2022" y="302" width="36" height="36" />
+      <bpmndi:BPMNShape id="Activity_14rmzhh_di" bpmnElement="Activity_14rmzhh">
+        <dc:Bounds x="1650" y="340" width="100" height="80" />
       </bpmndi:BPMNShape>
-
-      <bpmndi:BPMNShape id="Activity_0mojrdb_di" bpmnElement="Activity_0mojrdb">
-        <dc:Bounds x="1870" y="420" width="100" height="80" />
+      <bpmndi:BPMNShape id="Gateway_0aywyrz_di" bpmnElement="Gateway_0aywyrz" isMarkerVisible="true">
+        <dc:Bounds x="1565" y="355" width="50" height="50" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Gateway_08xib3p_di" bpmnElement="Gateway_08xib3p" isMarkerVisible="true">
-        <dc:Bounds x="2015" y="435" width="50" height="50" />
+      <bpmndi:BPMNShape id="Activity_1pzxr8d_di" bpmnElement="Activity_1pzxr8d">
+        <dc:Bounds x="990" y="340" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Activity_053eq5f_di" bpmnElement="Activity_053eq5f">
-        <dc:Bounds x="2110" y="490" width="100" height="80" />
+      <bpmndi:BPMNShape id="Gateway_0le7j8z_di" bpmnElement="Gateway_0le7j8z" isMarkerVisible="true">
+        <dc:Bounds x="905" y="355" width="50" height="50" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Gateway_0vbqajk_di" bpmnElement="Gateway_0vbqajk" isMarkerVisible="true">
-        <dc:Bounds x="2255" y="435" width="50" height="50" />
+      <bpmndi:BPMNShape id="Activity_0e8y5hq_di" bpmnElement="Activity_0e8y5hq">
+        <dc:Bounds x="750" y="365" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1iunuap_di" bpmnElement="Activity_1iunuap">
+        <dc:Bounds x="750" y="270" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1abby03_di" bpmnElement="Activity_1abby03">
+        <dc:Bounds x="750" y="460" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0k56j7c_di" bpmnElement="Activity_0k56j7c">
+        <dc:Bounds x="750" y="555" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0mzefgr_di" bpmnElement="Gateway_0mzefgr" isMarkerVisible="true">
+        <dc:Bounds x="1295" y="355" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1277" y="331" width="85" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1exre06_di" bpmnElement="Gateway_1exre06" isMarkerVisible="true">
+        <dc:Bounds x="1525" y="835" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1515" y="885" width="70" height="27" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Event_1syiuox_di" bpmnElement="Event_1syiuox">
-        <dc:Bounds x="2352" y="442" width="36" height="36" />
+        <dc:Bounds x="2652" y="442" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2626" y="478" width="89" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-
-      <!-- Edges -->
+      <bpmndi:BPMNShape id="Gateway_0vbqajk_di" bpmnElement="Gateway_0vbqajk" isMarkerVisible="true">
+        <dc:Bounds x="2515" y="435" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_08xib3p_di" bpmnElement="Gateway_08xib3p" isMarkerVisible="true">
+        <dc:Bounds x="2235" y="435" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2225" y="397.5" width="70" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0mojrdb_di" bpmnElement="Activity_0mojrdb">
+        <dc:Bounds x="2080" y="420" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_12ngv6t_di" bpmnElement="Activity_12ngv6t">
+        <dc:Bounds x="750" y="650" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0yg1t5w_di" bpmnElement="Activity_0yg1t5w">
+        <dc:Bounds x="2000" y="680" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_KundeMerge_di" bpmnElement="Gateway_KundeMerge" isMarkerVisible="true">
+        <dc:Bounds x="485" y="355" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1rgsrp4_di" bpmnElement="Activity_1rgsrp4">
+        <dc:Bounds x="1140" y="340" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_19e9t5e_di" bpmnElement="Event_19e9t5e">
+        <dc:Bounds x="1492" y="502" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1482" y="538" width="57" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1wbr5ui_di" bpmnElement="Event_1wbr5ui">
+        <dc:Bounds x="2032" y="302" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2012" y="338" width="77" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_053eq5f_di" bpmnElement="Activity_053eq5f">
+        <dc:Bounds x="2350" y="490" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_0ccb5nb_di" bpmnElement="Event_0ccb5nb">
+        <dc:Bounds x="1762" y="172" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1753" y="208" width="55" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1mz2z6g_di" bpmnElement="Event_1mz2z6g">
+        <dc:Bounds x="312" y="402" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="301" y="438" width="59" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Flow_Start_To_FindKunde_di" bpmnElement="Flow_Start_To_FindKunde">
         <di:waypoint x="238" y="150" />
         <di:waypoint x="330" y="150" />
@@ -537,7 +510,7 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_FindKunde_To_Merge_di" bpmnElement="Flow_FindKunde_To_Merge">
         <di:waypoint x="380" y="380" />
-        <di:waypoint x="525" y="380" />
+        <di:waypoint x="485" y="380" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_NotFound_To_CreateKunde_di" bpmnElement="Flow_NotFound_To_CreateKunde">
         <di:waypoint x="330" y="438" />
@@ -546,110 +519,137 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_CreateKunde_To_Merge_di" bpmnElement="Flow_CreateKunde_To_Merge">
         <di:waypoint x="490" y="500" />
-        <di:waypoint x="550" y="500" />
-        <di:waypoint x="550" y="405" />
+        <di:waypoint x="510" y="500" />
+        <di:waypoint x="510" y="405" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_KundeMerge_To_Sparte_di" bpmnElement="Flow_KundeMerge_To_Sparte">
-        <di:waypoint x="575" y="380" />
+        <di:waypoint x="535" y="380" />
         <di:waypoint x="615" y="380" />
       </bpmndi:BPMNEdge>
-
       <bpmndi:BPMNEdge id="Flow_Sparte_Kfz_di" bpmnElement="Flow_Sparte_Kfz">
         <di:waypoint x="640" y="355" />
         <di:waypoint x="640" y="310" />
-        <di:waypoint x="720" y="310" />
+        <di:waypoint x="750" y="310" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="684" y="293" width="21" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Sparte_Hausrat_di" bpmnElement="Flow_Sparte_Hausrat">
         <di:waypoint x="665" y="380" />
-        <di:waypoint x="720" y="380" />
+        <di:waypoint x="750" y="380" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="675" y="355" width="39" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Sparte_Phv_di" bpmnElement="Flow_Sparte_Phv">
         <di:waypoint x="640" y="405" />
         <di:waypoint x="640" y="500" />
-        <di:waypoint x="720" y="500" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_Sparte_Zahn_di" bpmnElement="Flow_Sparte_Zahn">
-        <di:waypoint x="640" y="405" />
-        <di:waypoint x="640" y="595" />
-        <di:waypoint x="720" y="595" />
+        <di:waypoint x="750" y="500" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="657" y="483" width="76" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Sparte_Pflege_di" bpmnElement="Flow_Sparte_Pflege">
         <di:waypoint x="640" y="405" />
         <di:waypoint x="640" y="690" />
-        <di:waypoint x="720" y="690" />
+        <di:waypoint x="750" y="690" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="663" y="673" width="63" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
-
+      <bpmndi:BPMNEdge id="Flow_Sparte_Zahn_di" bpmnElement="Flow_Sparte_Zahn">
+        <di:waypoint x="640" y="405" />
+        <di:waypoint x="640" y="595" />
+        <di:waypoint x="750" y="595" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="666" y="573" width="57" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Kfz_To_Merge_di" bpmnElement="Flow_Kfz_To_Merge">
-        <di:waypoint x="820" y="310" />
-        <di:waypoint x="900" y="310" />
-        <di:waypoint x="900" y="355" />
+        <di:waypoint x="850" y="310" />
+        <di:waypoint x="930" y="310" />
+        <di:waypoint x="930" y="355" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Hausrat_To_Merge_di" bpmnElement="Flow_Hausrat_To_Merge">
-        <di:waypoint x="820" y="380" />
-        <di:waypoint x="875" y="380" />
+        <di:waypoint x="850" y="380" />
+        <di:waypoint x="905" y="380" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Phv_To_Merge_di" bpmnElement="Flow_Phv_To_Merge">
-        <di:waypoint x="820" y="500" />
-        <di:waypoint x="900" y="500" />
-        <di:waypoint x="900" y="405" />
+        <di:waypoint x="850" y="500" />
+        <di:waypoint x="930" y="500" />
+        <di:waypoint x="930" y="405" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Zahn_To_Merge_di" bpmnElement="Flow_Zahn_To_Merge">
-        <di:waypoint x="820" y="595" />
-        <di:waypoint x="900" y="595" />
-        <di:waypoint x="900" y="405" />
+        <di:waypoint x="850" y="595" />
+        <di:waypoint x="930" y="595" />
+        <di:waypoint x="930" y="405" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Pflege_To_Merge_di" bpmnElement="Flow_Pflege_To_Merge">
-        <di:waypoint x="820" y="690" />
-        <di:waypoint x="900" y="690" />
-        <di:waypoint x="900" y="405" />
+        <di:waypoint x="850" y="690" />
+        <di:waypoint x="930" y="690" />
+        <di:waypoint x="930" y="405" />
       </bpmndi:BPMNEdge>
-
       <bpmndi:BPMNEdge id="Flow_Dmn1_To_CreateVertrag_di" bpmnElement="Flow_Dmn1_To_CreateVertrag">
-        <di:waypoint x="925" y="380" />
-        <di:waypoint x="970" y="380" />
+        <di:waypoint x="955" y="380" />
+        <di:waypoint x="990" y="380" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_CreateVertrag_To_Dmn2_di" bpmnElement="Flow_CreateVertrag_To_Dmn2">
-        <di:waypoint x="1070" y="380" />
-        <di:waypoint x="1110" y="380" />
+        <di:waypoint x="1090" y="380" />
+        <di:waypoint x="1140" y="380" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Dmn2_To_Gateway_di" bpmnElement="Flow_Dmn2_To_Gateway">
-        <di:waypoint x="1210" y="380" />
-        <di:waypoint x="1255" y="380" />
+        <di:waypoint x="1240" y="380" />
+        <di:waypoint x="1295" y="380" />
       </bpmndi:BPMNEdge>
-
       <bpmndi:BPMNEdge id="Flow_Dmn_Aktiviert_di" bpmnElement="Flow_Dmn_Aktiviert">
-        <di:waypoint x="1305" y="380" />
-        <di:waypoint x="1495" y="380" />
+        <di:waypoint x="1345" y="380" />
+        <di:waypoint x="1565" y="380" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1427" y="355" width="57" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Dmn_Abgelehnt_di" bpmnElement="Flow_Dmn_Abgelehnt">
-        <di:waypoint x="1280" y="405" />
-        <di:waypoint x="1280" y="520" />
-        <di:waypoint x="1350" y="520" />
+        <di:waypoint x="1320" y="405" />
+        <di:waypoint x="1320" y="443" />
+        <di:waypoint x="1400" y="443" />
+        <di:waypoint x="1400" y="480" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1326" y="423" width="67" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Dmn_InPruefung_di" bpmnElement="Flow_Dmn_InPruefung">
-        <di:waypoint x="1280" y="405" />
-        <di:waypoint x="1280" y="860" />
-        <di:waypoint x="1350" y="860" />
+        <di:waypoint x="1320" y="405" />
+        <di:waypoint x="1320" y="613" />
+        <di:waypoint x="1400" y="613" />
+        <di:waypoint x="1400" y="820" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1245" y="498" width="69" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_AutoReject_To_End_di" bpmnElement="Flow_AutoReject_To_End">
         <di:waypoint x="1450" y="520" />
-        <di:waypoint x="1502" y="520" />
+        <di:waypoint x="1492" y="520" />
       </bpmndi:BPMNEdge>
-
       <bpmndi:BPMNEdge id="Flow_UserTask_To_ApprovalGw_di" bpmnElement="Flow_UserTask_To_ApprovalGw">
         <di:waypoint x="1450" y="860" />
-        <di:waypoint x="1495" y="860" />
+        <di:waypoint x="1525" y="860" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Approval_Yes_di" bpmnElement="Flow_Approval_Yes">
-        <di:waypoint x="1520" y="835" />
-        <di:waypoint x="1520" y="405" />
+        <di:waypoint x="1550" y="835" />
+        <di:waypoint x="1550" y="380" />
+        <di:waypoint x="1565" y="380" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1552" y="388" width="12" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Approval_No_di" bpmnElement="Flow_Approval_No">
-        <di:waypoint x="1545" y="860" />
+        <di:waypoint x="1575" y="860" />
         <di:waypoint x="1640" y="860" />
         <di:waypoint x="1640" y="690" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1596" y="835" width="23" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
-
       <bpmndi:BPMNEdge id="Flow_Notify_To_RejectStatus_di" bpmnElement="Flow_Notify_To_RejectStatus">
         <di:waypoint x="1690" y="650" />
         <di:waypoint x="1730" y="650" />
@@ -661,14 +661,17 @@
       <bpmndi:BPMNEdge id="Flow_MoreContracts1_No_di" bpmnElement="Flow_MoreContracts1_No">
         <di:waypoint x="1900" y="675" />
         <di:waypoint x="1900" y="720" />
-        <di:waypoint x="1970" y="720" />
+        <di:waypoint x="2000" y="720" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1904" y="688" width="23" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_MoreContracts1_Yes_di" bpmnElement="Flow_MoreContracts1_Yes">
         <di:waypoint x="1925" y="650" />
         <di:waypoint x="2115" y="650" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Loesch1_To_Merge_di" bpmnElement="Flow_Loesch1_To_Merge">
-        <di:waypoint x="2070" y="720" />
+        <di:waypoint x="2100" y="720" />
         <di:waypoint x="2140" y="720" />
         <di:waypoint x="2140" y="675" />
       </bpmndi:BPMNEdge>
@@ -676,15 +679,14 @@
         <di:waypoint x="2165" y="650" />
         <di:waypoint x="2212" y="650" />
       </bpmndi:BPMNEdge>
-
       <bpmndi:BPMNEdge id="Flow_ActivateMerge_To_Activate_di" bpmnElement="Flow_ActivateMerge_To_Activate">
-        <di:waypoint x="1545" y="380" />
-        <di:waypoint x="1590" y="380" />
+        <di:waypoint x="1615" y="380" />
+        <di:waypoint x="1650" y="380" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Activate_To_WiderrufTask_di" bpmnElement="Flow_Activate_To_WiderrufTask">
-        <di:waypoint x="1690" y="380" />
-        <di:waypoint x="1780" y="380" />
-        <di:waypoint x="1780" y="190" />
+        <di:waypoint x="1700" y="340" />
+        <di:waypoint x="1700" y="155" />
+        <di:waypoint x="1730" y="153" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Timer_To_ClearLoeschvermerk_di" bpmnElement="Flow_Timer_To_ClearLoeschvermerk">
         <di:waypoint x="1780" y="208" />
@@ -693,35 +695,40 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_ClearLoesch_To_EndAktiv_di" bpmnElement="Flow_ClearLoesch_To_EndAktiv">
         <di:waypoint x="1970" y="320" />
-        <di:waypoint x="2022" y="320" />
+        <di:waypoint x="2032" y="320" />
       </bpmndi:BPMNEdge>
-
       <bpmndi:BPMNEdge id="Flow_Widerruf_To_Deactivate_di" bpmnElement="Flow_Widerruf_To_Deactivate">
         <di:waypoint x="1830" y="150" />
-        <di:waypoint x="1920" y="150" />
-        <di:waypoint x="1920" y="420" />
+        <di:waypoint x="2130" y="150" />
+        <di:waypoint x="2130" y="420" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Deactivate_To_MoreContractsGw2_di" bpmnElement="Flow_Deactivate_To_MoreContractsGw2">
-        <di:waypoint x="1970" y="460" />
-        <di:waypoint x="2015" y="460" />
+        <di:waypoint x="2180" y="460" />
+        <di:waypoint x="2235" y="460" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_MoreContracts2_No_di" bpmnElement="Flow_MoreContracts2_No">
-        <di:waypoint x="2040" y="485" />
-        <di:waypoint x="2040" y="530" />
-        <di:waypoint x="2110" y="530" />
+        <di:waypoint x="2260" y="485" />
+        <di:waypoint x="2260" y="530" />
+        <di:waypoint x="2350" y="530" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2264" y="498" width="23" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_MoreContracts2_Yes_di" bpmnElement="Flow_MoreContracts2_Yes">
-        <di:waypoint x="2065" y="460" />
-        <di:waypoint x="2255" y="460" />
+        <di:waypoint x="2285" y="460" />
+        <di:waypoint x="2515" y="460" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2394" y="435" width="12" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_Loesch2_To_Merge_di" bpmnElement="Flow_Loesch2_To_Merge">
-        <di:waypoint x="2210" y="530" />
-        <di:waypoint x="2280" y="530" />
-        <di:waypoint x="2280" y="485" />
+        <di:waypoint x="2450" y="530" />
+        <di:waypoint x="2540" y="530" />
+        <di:waypoint x="2540" y="485" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_WiderrufMerge_To_End_di" bpmnElement="Flow_WiderrufMerge_To_End">
-        <di:waypoint x="2305" y="460" />
-        <di:waypoint x="2352" y="460" />
+        <di:waypoint x="2565" y="460" />
+        <di:waypoint x="2652" y="460" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

@@ -153,7 +153,7 @@ const INITIAL_FORM: FormState = {
   iban: "",
   bonitaetsScore: "",
   sparte: "zahnzusatz",
-  tarifvariante: "komfort",
+  tarifvariante: "standard",
   mitarbeiter: "",
   zahlungsweise: "monatlich",
   selbstbeteiligung: "0",
@@ -474,12 +474,7 @@ function AntragContent() {
     setForm((prev) => ({
       ...prev,
       sparte: next,
-      tarifvariante:
-        next === "KFZ"
-          ? "KFZ_HAFTPFLICHT"
-          : next === "zahnzusatz" || next === "pflegezusatz"
-            ? "komfort"
-            : "komfort",
+      tarifvariante: next === "KFZ" ? "KFZ_HAFTPFLICHT" : "standard",
     }))
     setErrors({})
   }
@@ -776,7 +771,7 @@ function AntragContent() {
   if (step === "pruefen") {
     const rows: [string, string][] = [
       ["Sparte", sparteMeta.label],
-      ["Tarif", `${gewaehlterTarif?.tarifName ?? sparteMeta.label} (${form.tarifvariante})`],
+      ["Tarif", form.sparte === "KFZ" ? `${gewaehlterTarif?.tarifName ?? sparteMeta.label} (${form.tarifvariante})` : `${gewaehlterTarif?.tarifName ?? sparteMeta.label} (Standard-Grundtarif)`],
       ["Name", `${form.vorname} ${form.nachname}`],
       ["Geburtsdatum / Alter", `${form.geburtsdatum} (${alter ?? "—"} Jahre)`],
       ["Kunde", form.bestandskunde ? `Bestandskunde ${form.kundennummer}` : "Neukunde (wird im Prozess angelegt)"],
@@ -978,18 +973,6 @@ function AntragContent() {
             options={[
               { value: "KFZ_HAFTPFLICHT", label: "KFZ_HAFTPFLICHT" },
               { value: "KFZ_VOLLKASKO", label: "KFZ_VOLLKASKO" },
-            ]}
-          />
-        ) : gesundheit ? (
-          <SelectField
-            id="f-tarifvariante"
-            label="Tarifvariante"
-            value={form.tarifvariante}
-            onChange={(v) => set("tarifvariante", v)}
-            options={[
-              { value: "basis", label: "Basis" },
-              { value: "komfort", label: "Komfort" },
-              { value: "premium", label: "Premium" },
             ]}
           />
         ) : null}

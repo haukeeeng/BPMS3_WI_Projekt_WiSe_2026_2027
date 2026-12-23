@@ -132,31 +132,35 @@ class PrototypDataSeeder(
             })
         }
 
-        if (tarifKatalogRepo.count() == 0L) {
-            val seeds = listOf(
-                Triple("zahnzusatz", "Zahnzusatz", "Gesundheit") to listOf(
-                    arrayOf("ZAHN_BASIS", "Zahnzusatz Basis", "basis", "180.00", "3000.00", "Solider Grundschutz für Prophylaxe & Zahnerhalt (Basisprämie + individueller DMN-Risikozuschlag).", "Prophylaxe 100 %, Zahnersatz gemäß gewähltem Erstattungssatz"),
-                    arrayOf("ZAHN_KOMFORT", "Zahnzusatz Komfort", "komfort", "270.00", "6000.00", "Erweiterter Komfortschutz inkl. Implantaten, Inlays & Wurzelbehandlung.", "Implantate, Inlays, Kunststofffüllungen & Prophylaxe"),
-                    arrayOf("ZAHN_PREMIUM", "Zahnzusatz Premium", "premium", "390.00", "12000.00", "Maximalschutz für hochwertigen Zahnersatz, Implantate & Kieferorthopädie.", "Keine Summenbegrenzung ab Jahr 5, Kieferorthopädie inklusive")
-                ),
-                Triple("pflegezusatz", "Pflegezusatz", "Gesundheit") to listOf(
-                    arrayOf("PFLEGE_BASIS", "Pflegezusatz Basis", "basis", "320.00", "18000.00", "Pflegevorsorge zur Absicherung der wichtigsten Pflegekosten im Pflegefall.", "Leistung ab Pflegegrad 2, bundesweite Unterstützung"),
-                    arrayOf("PFLEGE_KOMFORT", "Pflegezusatz Komfort", "komfort", "480.00", "30000.00", "Flexibler Pflegeschutz für ambulante & stationäre Versorgung.", "Leistung ab Pflegegrad 1, Pflege-Assistance 24/7"),
-                    arrayOf("PFLEGE_PREMIUM", "Pflegezusatz Premium", "premium", "660.00", "48000.00", "Umfassender Premium-Pflegeschutz ohne Wartezeit mit Einmalzahlung.", "Sofortschutz ohne Wartezeit, volle Flexibilität")
-                ),
-                Triple("HAUSRAT", "Hausratversicherung", "Sach") to listOf(
-                    arrayOf("HAUSRAT_DIREKT", "Hausrat Schutz nach Maß", "komfort", "0.00", "85000.00", "Jahresprämie wird direkt per DMN anhand Wohnfläche, Bauart, Lage, Sicherheit & Bausteinen berechnet.", "Feuer, Leitungswasser, Einbruchdiebstahl, optional Fahrrad/Elementar/Glas")
-                ),
-                Triple("KFZ", "KFZ-Versicherung", "KFZ") to listOf(
-                    arrayOf("KFZ_HAFTPFLICHT", "KFZ-Haftpflicht", "KFZ_HAFTPFLICHT", "0.00", "100000000.00", "Gesetzlicher Haftpflichtschutz (Fahrzeug-Basispreis aus DB + DMN-Prämienzuschläge/-rabatte).", "100 Mio. € Pauschaldeckung, Schutzbrief optional"),
-                    arrayOf("KFZ_VOLLKASKO", "KFZ-Vollkasko", "KFZ_VOLLKASKO", "0.00", "100000000.00", "Vollkasko inkl. Teilkasko, Eigenschäden & Vandalismus (Fahrzeug-Basispreis + DMN-Zuschlag).", "Neuwertentschädigung 24 Monate, freie Werkstattwahl")
-                ),
-                Triple("PRIVATHAFTPFLICHT", "Privathaftpflichtversicherung", "Sach") to listOf(
-                    arrayOf("PHV_DIREKT", "Privathaftpflicht Direkt", "komfort", "0.00", "50000000.00", "Jahresprämie wird direkt per DMN aus Tarifart (Single / Paar & Familie), Vorversicherung & Risiken berechnet.", "50 Mio. € Deckungssumme, Schlüsselverlust & Forderungsausfall")
-                )
+        val legacyCodes = setOf("ZAHN_BASIS", "ZAHN_KOMFORT", "ZAHN_PREMIUM", "PFLEGE_BASIS", "PFLEGE_KOMFORT", "PFLEGE_PREMIUM")
+        val existingTarife = tarifKatalogRepo.findAll()
+        val hasLegacy = existingTarife.any { it.tarifCode in legacyCodes }
+        if (hasLegacy) {
+            tarifKatalogRepo.deleteAll(existingTarife.filter { it.tarifCode in legacyCodes })
+        }
+
+        val currentCodes = tarifKatalogRepo.findAll().map { it.tarifCode }.toSet()
+        val seeds = listOf(
+            Triple("zahnzusatz", "Zahnzusatz", "Gesundheit") to listOf(
+                arrayOf("ZAHN_DIREKT", "Zahnzusatz Direkt", "standard", "180.00", "6000.00", "Standard-Grundtarif (180 €/Jahr) zzgl. individuellem DMN-Risikozuschlag nach Erstattungssatz, Alter & Zahngesundheit.", "Prophylaxe, Zahnersatz & Implantate gemäß gewähltem Erstattungssatz")
+            ),
+            Triple("pflegezusatz", "Pflegezusatz", "Gesundheit") to listOf(
+                arrayOf("PFLEGE_DIREKT", "Pflegezusatz Direkt", "standard", "320.00", "30000.00", "Standard-Grundtarif (320 €/Jahr) zzgl. individuellem DMN-Risikozuschlag nach Versorgungsart, Alter, BMI & Gesundheit.", "Ambulante & stationäre Pflegeabsicherung inkl. optionaler Dynamik")
+            ),
+            Triple("HAUSRAT", "Hausratversicherung", "Sach") to listOf(
+                arrayOf("HAUSRAT_DIREKT", "Hausrat Schutz nach Maß", "standard", "0.00", "85000.00", "Jahresprämie wird direkt per DMN anhand Wohnfläche, Bauart, Lage, Sicherheit & Bausteinen berechnet.", "Feuer, Leitungswasser, Einbruchdiebstahl, optional Fahrrad/Elementar/Glas")
+            ),
+            Triple("KFZ", "KFZ-Versicherung", "KFZ") to listOf(
+                arrayOf("KFZ_HAFTPFLICHT", "KFZ-Haftpflicht", "KFZ_HAFTPFLICHT", "0.00", "100000000.00", "Gesetzlicher Haftpflichtschutz (Fahrzeug-Basispreis aus DB + DMN-Prämienzuschläge/-rabatte).", "100 Mio. € Pauschaldeckung, Schutzbrief optional"),
+                arrayOf("KFZ_VOLLKASKO", "KFZ-Vollkasko", "KFZ_VOLLKASKO", "0.00", "100000000.00", "Vollkasko inkl. Teilkasko, Eigenschäden & Vandalismus (Fahrzeug-Basispreis + DMN-Zuschlag).", "Neuwertentschädigung 24 Monate, freie Werkstattwahl")
+            ),
+            Triple("PRIVATHAFTPFLICHT", "Privathaftpflichtversicherung", "Sach") to listOf(
+                arrayOf("PHV_DIREKT", "Privathaftpflicht Direkt", "standard", "0.00", "50000000.00", "Jahresprämie wird direkt per DMN aus Tarifart (Single / Paar & Familie), Vorversicherung & Risiken berechnet.", "50 Mio. € Deckungssumme, Schlüsselverlust & Forderungsausfall")
             )
-            seeds.forEach { (meta, list) ->
-                list.forEach { row ->
+        )
+        seeds.forEach { (meta, list) ->
+            list.forEach { row ->
+                if (row[0] !in currentCodes) {
                     tarifKatalogRepo.save(PrototypTarifKatalog().apply {
                         sparteKey = meta.first
                         sparteLabel = meta.second
@@ -202,7 +206,7 @@ class PrototypDataSeeder(
             "DMN/vertragsentscheidung_hausrat.dmn",
             "DMN/vertragsentscheidung_kfz.dmn",
             "DMN/vertragsentscheidung_privathaftpflicht.dmn",
-            "Formulare/01_NeuesForm1.0.form",
+            "Formulare/01_NeuesForm1.0_prototyp.form",
             "Formulare/07_Genehmigung_prototyp.form",
             "Formulare/06_Widerruf_prototyp.form",
             "Formulare/08_Support_prototyp.form",
