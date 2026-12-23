@@ -1,0 +1,635 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* CBS Design System v2.0.1 (lokale Kopie, ohne Google-Fonts-Import) */
+@import "../styles/cbs-design/tokens/colors.css" layer(base);
+@import "../styles/cbs-design/tokens/typography.css" layer(base);
+@import "../styles/cbs-design/tokens/spacing.css" layer(base);
+@import "../styles/cbs-design/tokens/effects.css" layer(base);
+@import "../styles/cbs-design/tokens/layout.css" layer(base);
+@import "../styles/cbs-design/tokens/dataviz.css" layer(base);
+@import "../styles/cbs-design/tokens/base.css" layer(base);
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, [data-theme="mitternacht"], [data-theme="mitternacht"] *));
+
+/* -------------------------------------------------------------------------
+   Secure4You AG, Design-Tokens auf Basis von CBS Design System v2.0.1
+   Normative Quelle fuer Farben, Abstaende, Typografie und Radien:
+   frontend/styles/cbs-design/ (keine hartcodierten Farbwerte).
+   ------------------------------------------------------------------------- */
+
+:root {
+  /* Selbst gehostete Fontsource-Stacks */
+  --s4y-font-sans: "Hanken Grotesk Variable", "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --s4y-font-serif: "EB Garamond", Georgia, "Times New Roman", serif;
+  --s4y-font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --font-sans: var(--s4y-font-sans);
+  --font-serif: var(--s4y-font-serif);
+  --font-display: var(--s4y-font-sans);
+  --font-mono: var(--s4y-font-mono);
+
+  /* Radien-Aliase zur Vermeidung zirkulaerer Referenzen in @theme */
+  --s4y-radius-sm: var(--radius-sm);
+  --s4y-radius-md: var(--radius-md);
+  --s4y-radius-lg: var(--radius-lg);
+  --s4y-radius-xl: var(--radius-xl);
+
+  /* Semantische Secure4You-Aliase auf CBS-Rollen-Tokens */
+  --paper: var(--surface-page);
+  --surface: var(--surface-card);
+  --ink: var(--text-strong);
+  --navy: var(--tile-deep-bg);
+  --navy-raised: color-mix(in oklab, var(--tile-deep-bg) 82%, var(--surface-card));
+  --slate: var(--text-muted);
+  --slate-on-navy: color-mix(in oklab, var(--tile-deep-fg) 84%, transparent);
+  --line: var(--border-subtle);
+  --line-strong: var(--border-default);
+  --tint: var(--surface-sunken);
+
+  /* Primaer- & Marken-Akzente */
+  --emerald: var(--accent-primary);
+  --emerald-deep: color-mix(in oklab, var(--accent-primary) 82%, var(--text-strong));
+  --emerald-bright: var(--accent-secondary);
+  --emerald-tint: var(--tile-brand-bg);
+  --emerald-tint-fg: var(--tile-brand-fg);
+
+  /* Risiko-Ampel auf CBS-Status-Tokens (Textkontrast >= 4.5:1) */
+  --risk-green: var(--status-success);
+  --risk-green-tint: var(--status-success-surface);
+  --risk-amber: color-mix(in oklab, var(--status-warning) 75%, var(--text-strong));
+  --risk-amber-dot: var(--status-warning);
+  --risk-amber-tint: var(--status-warning-surface);
+  --risk-red: color-mix(in oklab, var(--status-danger) 62%, var(--text-strong));
+  --risk-red-tint: var(--status-danger-surface);
+
+  /* Bewegung & Tiefe */
+  --ease-out: var(--ease-standard);
+  --ease-in-out: var(--ease-emphasis);
+  --shadow-rest: var(--shadow-xs);
+  --shadow-raised: var(--shadow-md);
+
+  /* shadcn/ui-Rollen */
+  --background: var(--surface-page);
+  --foreground: var(--text-strong);
+  --card: var(--surface-card);
+  --card-foreground: var(--text-strong);
+  --popover: var(--surface-card);
+  --popover-foreground: var(--text-strong);
+  --primary: var(--accent-primary);
+  --primary-foreground: var(--accent-primary-ink);
+  --secondary: var(--surface-sunken);
+  --secondary-foreground: var(--text-strong);
+  --muted: var(--surface-sunken);
+  --muted-foreground: var(--text-muted);
+  --accent: var(--surface-sunken);
+  --accent-foreground: var(--text-strong);
+  --destructive: var(--risk-red);
+  --border: var(--border-subtle);
+  --input: var(--border-control);
+  --ring: var(--focus-ring);
+  --radius: var(--s4y-radius-md);
+
+  --chart-1: var(--viz-1);
+  --chart-2: var(--viz-2);
+  --chart-3: var(--viz-3);
+  --chart-4: var(--viz-4);
+  --chart-5: var(--viz-5);
+
+  --sidebar: var(--surface-sunken);
+  --sidebar-foreground: var(--text-body);
+  --sidebar-primary: var(--accent-primary);
+  --sidebar-primary-foreground: var(--accent-primary-ink);
+  --sidebar-accent: var(--surface-card);
+  --sidebar-accent-foreground: var(--text-strong);
+  --sidebar-border: var(--border-default);
+  --sidebar-ring: var(--focus-ring);
+}
+
+@theme inline {
+  --font-sans: var(--s4y-font-sans);
+  --font-heading: var(--s4y-font-sans);
+  --font-serif: var(--s4y-font-serif);
+  --font-mono: var(--s4y-font-mono);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* CBS Spot- & Deep-Utilities */
+  --color-spot: var(--accent-spot);
+  --color-spot-ink: var(--accent-spot-ink);
+  --color-spot-soft: var(--accent-spot-soft);
+  --color-deep: var(--tile-deep-bg);
+  --color-deep-fg: var(--tile-deep-fg);
+
+  /* Semantische Utilities fuer bestehende Klassen */
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-navy: var(--navy);
+  --color-navy-raised: var(--navy-raised);
+  --color-slate: var(--slate);
+  --color-slate-on-navy: var(--slate-on-navy);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-tint: var(--tint);
+  --color-emerald: var(--emerald);
+  --color-emerald-deep: var(--emerald-deep);
+  --color-emerald-bright: var(--emerald-bright);
+  --color-emerald-tint: var(--emerald-tint);
+  --color-emerald-tint-fg: var(--emerald-tint-fg);
+  --color-risk-green: var(--risk-green);
+  --color-risk-green-tint: var(--risk-green-tint);
+  --color-risk-amber: var(--risk-amber);
+  --color-risk-amber-dot: var(--risk-amber-dot);
+  --color-risk-amber-tint: var(--risk-amber-tint);
+  --color-risk-red: var(--risk-red);
+  --color-risk-red-tint: var(--risk-red-tint);
+
+  --ease-out-strong: var(--ease-standard);
+  --ease-in-out-strong: var(--ease-emphasis);
+
+  --shadow-rest: var(--shadow-xs);
+  --shadow-raised: var(--shadow-md);
+
+  /* CBS-Radienleiter (max. 3 Stufen + Kapsel) */
+  --radius-sm: var(--s4y-radius-sm);
+  --radius-md: var(--s4y-radius-md);
+  --radius-lg: var(--s4y-radius-lg);
+  --radius-xl: var(--s4y-radius-lg);
+  --radius-2xl: var(--s4y-radius-xl);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --surface-page: #000000;
+  --surface-card: #0A0A0A;
+  --surface-sunken: #111111;
+  --surface-raised: #171717;
+  --surface-inverse: #F5F5F5;
+  --surface-brand-subtle: #111111;
+
+  --text-strong: #F5F5F5;
+  --text-body: #E5E5E5;
+  --text-muted: #A3A3A3;
+  --text-subtle: #8F8F8F;
+  --text-on-brand: #FFFFFF;
+  --text-link: var(--cbs-lagoon);
+
+  --border-subtle: #1F1F1F;
+  --border-default: #262626;
+  --border-strong: #3A3A3A;
+  --border-control: #737373;
+  --border-brand: var(--cbs-lagoon);
+
+  --accent-primary: var(--cbs-lagoon);
+  --accent-primary-ink: #050505;
+  --accent-secondary: var(--cbs-lagoon);
+  --accent-secondary-ink: #050505;
+  --accent-spot-ink: #050505;
+  --emerald-deep: #6AD4C2;
+
+  --status-success: #50C8B4;
+  --status-success-surface: #092420;
+  --status-info: #4FB6FF;
+  --status-warning: #F5C84C;
+  --status-warning-surface: #261D06;
+  --status-danger: #FD536C;
+  --status-danger-surface: #2B0D14;
+
+  --risk-green: #50C8B4;
+  --risk-amber: #F5C84C;
+  --risk-red: #FF7A8C;
+
+  --tile-lagoon-bg: #092420;
+  --tile-lagoon-fg: #BDEAD9;
+  --tile-brand-bg: #092420;
+  --tile-brand-fg: #BDEAD9;
+
+  --sidebar: #0A0A0A;
+  --sidebar-foreground: #E5E5E5;
+  --sidebar-primary: var(--cbs-lagoon);
+  --sidebar-primary-foreground: #050505;
+  --sidebar-accent: #171717;
+  --sidebar-accent-foreground: #F5F5F5;
+  --sidebar-border: #262626;
+
+  --shadow-rest: none;
+  --shadow-raised: 0 0 0 1px var(--border-default);
+}
+
+/* Policen-Navy ("Mitternacht") */
+[data-theme="mitternacht"] {
+  color-scheme: dark;
+
+  --surface-page: #060E1C;
+  --surface-card: #0C182B;
+  --surface-sunken: #0F1E36;
+  --surface-raised: #12233D;
+  --surface-inverse: #F2F6FC;
+  --surface-brand-subtle: #12233D;
+
+  --text-strong: #F2F6FC;
+  --text-body: #DCE5F2;
+  --text-muted: #9BB0CC;
+  --text-subtle: #8299B8;
+  --text-on-brand: #FFFFFF;
+  --text-link: var(--cbs-lagoon);
+
+  --border-subtle: #182B47;
+  --border-default: #213654;
+  --border-strong: #304B73;
+  --border-control: #5B78A1;
+  --border-brand: var(--cbs-lagoon);
+
+  --accent-primary: var(--cbs-lagoon);
+  --accent-primary-ink: #060E1C;
+  --accent-secondary: var(--cbs-lagoon);
+  --accent-secondary-ink: #060E1C;
+  --accent-spot: var(--cbs-electric);
+  --accent-spot-ink: #060E1C;
+  --emerald-deep: #7CE0CE;
+  --focus-ring: var(--cbs-electric);
+
+  --status-success: #50C8B4;
+  --status-success-surface: #0D2E36;
+  --status-info: #60BFFF;
+  --status-info-surface: #0D2947;
+  --status-warning: #F5C84C;
+  --status-warning-surface: #2B240E;
+  --status-danger: #FF6B81;
+  --status-danger-surface: #361522;
+
+  --risk-green: #50C8B4;
+  --risk-amber: #F5C84C;
+  --risk-red: #FF8596;
+
+  --tile-deep-bg: #030812;
+  --tile-deep-fg: #F2F6FC;
+  --tile-lagoon-bg: #112E42;
+  --tile-lagoon-fg: #C8F0E8;
+  --tile-brand-bg: #112E42;
+  --tile-brand-fg: #C8F0E8;
+
+  --sidebar: #0C182B;
+  --sidebar-foreground: #DCE5F2;
+  --sidebar-primary: var(--cbs-lagoon);
+  --sidebar-primary-foreground: #060E1C;
+  --sidebar-accent: #12233D;
+  --sidebar-accent-foreground: #F2F6FC;
+  --sidebar-border: #213654;
+
+  --shadow-rest: none;
+  --shadow-raised: 0 0 0 1px var(--border-default);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    scroll-padding-top: var(--header-h);
+    scrollbar-color: var(--border-default) transparent;
+    hyphens: auto;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground;
+    margin: 0;
+    line-height: var(--lh-body);
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    margin: 0;
+    font-family: var(--font-display);
+    color: var(--text-strong);
+    text-wrap: balance;
+  }
+  p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+  a {
+    color: inherit;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+  a:hover {
+    text-decoration: none;
+  }
+  ::selection {
+    background: var(--tile-brand-bg);
+    color: var(--tile-brand-fg);
+  }
+  input,
+  textarea {
+    caret-color: var(--accent-primary);
+  }
+  :focus-visible {
+    outline: var(--border-width-strong) solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  button,
+  a,
+  [role="tab"],
+  [role="radio"] {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Komponenten-Utilities (CBS Layout, Typo & ruhige Bewegung)
+   ------------------------------------------------------------------------- */
+
+@utility wrap {
+  width: 100%;
+  max-width: calc(var(--container-content) + 2 * var(--page-margin));
+  margin-inline: auto;
+  padding-inline: max(var(--page-margin), var(--safe-left)) max(var(--page-margin), var(--safe-right));
+}
+
+@utility font-display {
+  font-family: var(--font-display);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-heading);
+  line-height: var(--lh-heading);
+}
+
+@utility font-accent-serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: var(--fw-regular);
+}
+
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  letter-spacing: var(--ls-overline);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+@utility brand-bar {
+  background: var(--brand-gradient) border-box;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Verlinkte Karte: hebt sich 2px, nur mit echter Maus. */
+@utility lift {
+  transition:
+    transform var(--dur-base) var(--ease-standard),
+    box-shadow var(--dur-base) var(--ease-standard),
+    border-color var(--dur-base) ease;
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-raised);
+      border-color: var(--line-strong);
+    }
+  }
+}
+
+/* Gezeichneter Unterstrich fuer Textlinks. */
+@utility link-draw {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size var(--dur-base) var(--ease-standard);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-size: 100% 1px;
+    }
+  }
+}
+
+@keyframes s4y-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes s4y-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@utility enter {
+  animation: s4y-enter 520ms var(--ease-standard) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+  @media (prefers-reduced-motion: reduce) {
+    animation: s4y-fade 240ms ease both;
+  }
+}
+
+@utility step-in {
+  animation: s4y-enter 220ms var(--ease-standard) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: s4y-fade 180ms ease both;
+  }
+}
+
+@utility track-fill {
+  transition: transform 600ms var(--ease-emphasis);
+  @starting-style {
+    transform: scaleX(0);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+@utility track-fill-y {
+  transition: transform 600ms var(--ease-emphasis);
+  @starting-style {
+    transform: scaleY(0);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm 12mm;
+  }
+
+  :root,
+  [data-theme="dark"],
+  [data-theme="mitternacht"],
+  html,
+  body {
+    --paper: #ffffff;
+    --surface: #ffffff;
+    --ink: #111111;
+    --slate: #4b5563;
+    --line: #d4d4d8;
+    --surface-page: #ffffff;
+    --surface-card: #ffffff;
+    --text-strong: #111111;
+    --text-body: #1f2937;
+    --text-muted: #4b5563;
+    --border-subtle: #d4d4d8;
+  }
+
+  html,
+  body,
+  .s4y-app-shell,
+  main#inhalt,
+  .s4y-print-root {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+    overflow: visible !important;
+    max-width: none !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  header,
+  footer,
+  nav,
+  button,
+  [data-sonner-toaster],
+  .s4y-no-print {
+    display: none !important;
+  }
+
+  .s4y-print-backdrop {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .s4y-print-dialog {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .s4y-print-sheet {
+    background: #ffffff !important;
+    color: #111111 !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    font-size: 10.5pt !important;
+    line-height: 1.35 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .s4y-print-sheet .s4y-print-header {
+    padding-bottom: 10px !important;
+    gap: 8px !important;
+  }
+
+  .s4y-print-sheet .s4y-print-intro {
+    margin-top: 12px !important;
+  }
+
+  .s4y-print-sheet .s4y-print-intro h2 {
+    margin-top: 4px !important;
+    font-size: 16pt !important;
+    line-height: 1.2 !important;
+  }
+
+  .s4y-print-sheet .s4y-print-intro p {
+    margin-top: 6px !important;
+    font-size: 10pt !important;
+    line-height: 1.35 !important;
+  }
+
+  .s4y-print-sheet .s4y-print-dl {
+    margin-top: 12px !important;
+    font-size: 9.5pt !important;
+  }
+
+  .s4y-print-sheet .s4y-print-row {
+    padding-top: 5px !important;
+    padding-bottom: 5px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .s4y-print-sheet .s4y-print-hint {
+    margin-top: 10px !important;
+    padding: 8px 10px !important;
+    font-size: 8.5pt !important;
+    line-height: 1.35 !important;
+    background: #f8f8f8 !important;
+    border-color: #d4d4d8 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .s4y-print-sheet .s4y-print-footer {
+    margin-top: 12px !important;
+    padding-top: 8px !important;
+    font-size: 8.5pt !important;
+  }
+}

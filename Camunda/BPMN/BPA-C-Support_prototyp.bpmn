@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Support" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <bpmn:process id="BPA-C-Support_prototyp" name="BPA-C Kundenservice &amp; Support" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_Support" name="Support-Anfrage eingegangen">
+      <bpmn:outgoing>Flow_SupportToTask</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Task_SupportBearbeiten" name="Kundenanfrage bearbeiten">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+        <zeebe:formDefinition formId="Form_support_anfrage" />
+        <zeebe:assignmentDefinition assignee="demo" candidateGroups="support,innendienst" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_SupportToTask</bpmn:incoming>
+      <bpmn:outgoing>Flow_TaskToEnd</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="EndEvent_Support" name="Anfrage bearbeitet">
+      <bpmn:incoming>Flow_TaskToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_SupportToTask" sourceRef="StartEvent_Support" targetRef="Task_SupportBearbeiten" />
+    <bpmn:sequenceFlow id="Flow_TaskToEnd" sourceRef="Task_SupportBearbeiten" targetRef="EndEvent_Support" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Support">
+    <bpmndi:BPMNPlane id="BPMNPlane_Support" bpmnElement="BPA-C-Support_prototyp">
+      <bpmndi:BPMNShape id="StartEvent_Support_di" bpmnElement="StartEvent_Support">
+        <dc:Bounds x="180" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="157" y="225" width="82" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SupportBearbeiten_di" bpmnElement="Task_SupportBearbeiten">
+        <dc:Bounds x="290" y="160" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Support_di" bpmnElement="EndEvent_Support">
+        <dc:Bounds x="492" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="466" y="225" width="88" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_SupportToTask_di" bpmnElement="Flow_SupportToTask">
+        <di:waypoint x="216" y="200" />
+        <di:waypoint x="290" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_TaskToEnd_di" bpmnElement="Flow_TaskToEnd">
+        <di:waypoint x="410" y="200" />
+        <di:waypoint x="492" y="200" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

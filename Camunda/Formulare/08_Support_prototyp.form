@@ -1,0 +1,147 @@
+{
+    "executionPlatform":  "Camunda Cloud",
+    "executionPlatformVersion":  "8.10.0",
+    "exporter":  {
+                     "name":  "Camunda Modeler",
+                     "version":  "5.52.0"
+                 },
+    "schemaVersion":  19,
+    "id":  "Form_prototyp_support",
+    "components":  [
+                       {
+                           "text":  "## Support-Anfrage bearbeiten\n\nKundenanfrage aus dem Secure4You-Kundenportal (`BPA-C-Support`).{{#if vertragId}} **Betroffener Vertrag:** #{{vertragId}}{{/if}}",
+                           "type":  "text",
+                           "layout":  {
+                                          "row":  "Row_support_header",
+                                          "columns":  null
+                                      },
+                           "id":  "Field_support_header"
+                       },
+                       {
+                           "type":  "separator",
+                           "layout":  {
+                                          "row":  "Row_support_sep1",
+                                          "columns":  null
+                                      },
+                           "id":  "Field_support_sep1"
+                       },
+                       {
+                           "label":  "Kundenanfrage",
+                           "components":  [
+                                              {
+                                                  "label":  "Kategorie",
+                                                  "type":  "textfield",
+                                                  "layout":  {
+                                                                 "row":  "Row_support_meta1",
+                                                                 "columns":  null
+                                                             },
+                                                  "id":  "Field_support_kategorie",
+                                                  "key":  "ticketKategorie",
+                                                  "readonly":  true
+                                              },
+                                              {
+                                                  "label":  "Vertragsnummer (optional)",
+                                                  "type":  "textfield",
+                                                  "layout":  {
+                                                                 "row":  "Row_support_meta1",
+                                                                 "columns":  null
+                                                             },
+                                                  "id":  "Field_support_vertrag",
+                                                  "key":  "vertragId",
+                                                  "readonly":  true
+                                              },
+                                              {
+                                                  "label":  "Name des Kunden",
+                                                  "type":  "textfield",
+                                                  "layout":  {
+                                                                 "row":  "Row_support_meta2",
+                                                                 "columns":  null
+                                                             },
+                                                  "id":  "Field_support_name",
+                                                  "key":  "kundenName",
+                                                  "readonly":  true
+                                              },
+                                              {
+                                                  "label":  "E-Mail-Adresse",
+                                                  "type":  "textfield",
+                                                  "layout":  {
+                                                                 "row":  "Row_support_meta2",
+                                                                 "columns":  null
+                                                             },
+                                                  "id":  "Field_support_email",
+                                                  "key":  "kundenEmail",
+                                                  "readonly":  true
+                                              },
+                                              {
+                                                  "label":  "Nachricht des Kunden",
+                                                  "type":  "textarea",
+                                                  "layout":  {
+                                                                 "row":  "Row_support_msg",
+                                                                 "columns":  null
+                                                             },
+                                                  "id":  "Field_support_nachricht",
+                                                  "key":  "nachricht",
+                                                  "readonly":  true
+                                              }
+                                          ],
+                           "showOutline":  true,
+                           "type":  "group",
+                           "layout":  {
+                                          "row":  "Row_support_group_kunde",
+                                          "columns":  null
+                                      },
+                           "id":  "Field_support_group_kunde"
+                       },
+                       {
+                           "label":  "Bearbeitung (Service-Team)",
+                           "components":  [
+                                              {
+                                                  "label":  "Bearbeitungsstatus",
+                                                  "values":  [
+                                                                 {
+                                                                     "label":  "Geklärt",
+                                                                     "value":  "Geklärt"
+                                                                 },
+                                                                 {
+                                                                     "label":  "Korrektur veranlasst",
+                                                                     "value":  "Korrektur veranlasst"
+                                                                 },
+                                                                 {
+                                                                     "label":  "Rückruf erforderlich",
+                                                                     "value":  "Rückruf erforderlich"
+                                                                 }
+                                                             ],
+                                                  "type":  "select",
+                                                  "layout":  {
+                                                                 "row":  "Row_support_status",
+                                                                 "columns":  null
+                                                             },
+                                                  "id":  "Field_support_status",
+                                                  "key":  "bearbeitungsstatus",
+                                                  "validate":  {
+                                                                   "required":  true
+                                                               }
+                                              },
+                                              {
+                                                  "label":  "Bearbeitungs- / Antwortnotiz",
+                                                  "type":  "textarea",
+                                                  "layout":  {
+                                                                 "row":  "Row_support_notiz",
+                                                                 "columns":  null
+                                                             },
+                                                  "id":  "Field_support_notiz",
+                                                  "key":  "antwortNotiz",
+                                                  "description":  "Dokumentieren Sie hier die Rückmeldung oder die veranlasste Korrektur."
+                                              }
+                                          ],
+                           "showOutline":  true,
+                           "type":  "group",
+                           "layout":  {
+                                          "row":  "Row_support_group_team",
+                                          "columns":  null
+                                      },
+                           "id":  "Field_support_group_team"
+                       }
+                   ],
+    "type":  "default"
+}

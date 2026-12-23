@@ -1,0 +1,92 @@
+{
+  "components": [
+    {
+      "text": "## Risikoprüfung & Genehmigung (Alle 5 Sparten)\n\nAntrag im Status `IN_PRUEFUNG` zur manuellen Entscheidung durch Sachbearbeitung / Spartenleitung.",
+      "type": "text",
+      "layout": { "row": "Row_hdr", "columns": null },
+      "id": "Field_gp_hdr"
+    },
+    {
+      "label": "Vorname",
+      "type": "textfield",
+      "layout": { "row": "Row_p1", "columns": null },
+      "id": "Field_gp_vorname",
+      "key": "vorname",
+      "readonly": true
+    },
+    {
+      "label": "Nachname",
+      "type": "textfield",
+      "layout": { "row": "Row_p1", "columns": null },
+      "id": "Field_gp_nachname",
+      "key": "nachname",
+      "readonly": true
+    },
+    {
+      "label": "Versicherungssparte",
+      "type": "textfield",
+      "layout": { "row": "Row_t1", "columns": null },
+      "id": "Field_gp_sparte",
+      "key": "sparte",
+      "readonly": true
+    },
+    {
+      "label": "Tarif",
+      "type": "textfield",
+      "layout": { "row": "Row_t1", "columns": null },
+      "id": "Field_gp_tarif",
+      "key": "tarifName",
+      "readonly": true
+    },
+    {
+      "label": "Berechnete Jahresprämie (€)",
+      "type": "number",
+      "layout": { "row": "Row_t2", "columns": null },
+      "id": "Field_gp_jahrespraemie",
+      "key": "berechneteJahrespraemie",
+      "readonly": true
+    },
+    {
+      "label": "Bonitätsscore",
+      "type": "number",
+      "layout": { "row": "Row_t2", "columns": null },
+      "id": "Field_gp_bonitaet",
+      "key": "bonitaetsScore",
+      "readonly": true
+    },
+    {
+      "label": "Genehmigung erteilen?",
+      "values": [
+        { "label": "Ja – Antrag genehmigen und Vertrag aktivieren", "value": "true" },
+        { "label": "Nein – Antrag ablehnen", "value": "false" }
+      ],
+      "type": "radio",
+      "layout": { "row": "Row_dec", "columns": null },
+      "id": "Field_gp_entscheidung",
+      "key": "genehmigung_erteilt",
+      "validate": { "required": true }
+    },
+    {
+      "label": "Begründung der Ablehnung",
+      "type": "textarea",
+      "layout": { "row": "Row_reason", "columns": null },
+      "id": "Field_gp_ablehnungsgrund",
+      "key": "ablehnungsgrund",
+      "conditional": { "hide": "=string(genehmigung_erteilt) != \"false\"" },
+      "validate": { "required": true }
+    },
+    {
+      "label": "Interne Prüfnotiz (optional)",
+      "type": "textarea",
+      "layout": { "row": "Row_note", "columns": null },
+      "id": "Field_gp_pruefnotiz",
+      "key": "pruefnotiz"
+    }
+  ],
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": { "name": "Camunda Modeler", "version": "5.52.0" },
+  "schemaVersion": 19,
+  "id": "Form_prototyp_genehmigung",
+  "type": "default"
+}
