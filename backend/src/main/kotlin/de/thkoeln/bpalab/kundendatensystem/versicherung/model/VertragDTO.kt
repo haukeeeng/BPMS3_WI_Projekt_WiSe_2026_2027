@@ -17,9 +17,29 @@ class VertragDTO {
 
     var berechneteJahrespraemie: BigDecimal? = null
 
+    var basisJahrespraemie: BigDecimal? = null
+
+    var dmnZuschlagJahrEuro: BigDecimal? = null
+
+    var monatsbeitrag: BigDecimal? = null
+
+    var sparteKey: String? = null
+
+    var treuerabattAngewendet: Boolean = false
+
+    var aktiviertAmEpochMs: Long? = null
+
+    var kuendigungsgrund: String? = null
+
     var pflegezusatzDetailsId: Long? = null
 
     var zahnzusatzDetailsId: Long? = null
+
+    var hausratDetailsId: Long? = null
+
+    var privathaftpflichtDetailsId: Long? = null
+
+    var kfzVersicherungDetailsId: Long? = null
 
     var tarifID: Long? = null
 

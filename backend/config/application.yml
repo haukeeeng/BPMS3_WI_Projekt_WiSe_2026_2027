@@ -1,20 +1,9 @@
 # https://docs.camunda.io/docs/apis-tools/spring-zeebe-sdk/getting-started/
 # https://docs.camunda.io/docs/apis-tools/spring-zeebe-sdk/configuration/
 
-# Take your credentials from Cluster/API/Client credentials
-
 # ----------- Selfmanaged config
 camunda:
   client:
-# ----------- SaaS config
-#    mode: saas
-#    auth:
-#      client-id:
-#      client-secret:
-#    cloud:
-#      cluster-id:
-#      region: bru-2
-# ----------- Selfmanaged config
     mode: self-managed
 #    auth:
 #      method: basic
@@ -26,7 +15,8 @@ camunda:
 #    c8Run
     rest-address: http://localhost:8080
   process:
-    onboarding-id: BPA-C-Online-Gesundheit
+    onboarding-id: BPMS_3_final_prototyp_edit
+    legacy-onboarding-id: BPA-C-Online-Gesundheit
     rueckgewinnung-id: BPA-C-Rueckgewinnung
     support-id: BPA-C-Support
 
@@ -41,6 +31,9 @@ jobworker:
   createVertragJobType: createVertragBPA-C
   savePflegezusatzDetailsJobType: savePflegezusatzDetailsBPA-C
   saveZahnzusatzDetailsJobType: saveZahnzusatzDetailsBPA-C
+  saveHausratDetailsJobType: saveHausratDetailsBPA-C
+  savePrivathaftpflichtDetailsJobType: savePrivathaftpflichtDetailsBPA-C
+  notifyKundeJobType: notifyKundeBPA-C
   updateVertragsstatusJobType: updateVertragsstatusBPA-C
   updateKundeLoeschvermerkJobType: updateKundeLoeschvermerkBPA-C
   getAllFahrzeugeJobType: getAllFahrzeugeBPA-C
@@ -102,6 +95,8 @@ server:
   port: 9090
 
 secure4you:
+  camunda:
+    auto-deploy: ${CAMUNDA_AUTO_DEPLOY:true}
   mail:
     enabled: ${MAIL_ENABLED:true}
     from: "Secure4You AG <service@secure4you.de>"

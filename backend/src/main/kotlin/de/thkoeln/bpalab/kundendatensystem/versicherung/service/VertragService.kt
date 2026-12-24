@@ -5,9 +5,13 @@ import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Vertrag
 import de.thkoeln.bpalab.kundendatensystem.versicherung.events.BeforeDeleteKunde
 import de.thkoeln.bpalab.kundendatensystem.versicherung.events.BeforeDeleteVersicherungssparte
 import de.thkoeln.bpalab.kundendatensystem.versicherung.model.VertragDTO
+import de.thkoeln.bpalab.kundendatensystem.versicherung.model.VertragsStatus
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.GesundheitsdatenRepository
+import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.HausratDetailsRepository
+import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.KfzVersicherungDetailsRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.KundeRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.PflegezusatzDetailsRepository
+import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.PrivathaftpflichtDetailsRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.TarifRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VersicherungssparteRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VertragRepository
@@ -19,6 +23,8 @@ import org.springframework.context.event.EventListener
 import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 
 @Service
@@ -31,7 +37,13 @@ class VertragService(
     private val pflegezusatzDetailsService: PflegezusatzDetailsService,
     private val zahnzusatzDetailsService: ZahnzusatzDetailsService,
     private val pflegezusatzDetailsRepository: PflegezusatzDetailsRepository,
-    private val zahnzusatzDetailsRepository: ZahnzusatzDetailsRepository
+    private val zahnzusatzDetailsRepository: ZahnzusatzDetailsRepository,
+    private val hausratDetailsService: HausratDetailsService,
+    private val privathaftpflichtDetailsService: PrivathaftpflichtDetailsService,
+    private val kfzVersicherungDetailsService: KfzVersicherungDetailsService,
+    private val hausratDetailsRepository: HausratDetailsRepository,
+    private val privathaftpflichtDetailsRepository: PrivathaftpflichtDetailsRepository,
+    private val kfzVersicherungDetailsRepository: KfzVersicherungDetailsRepository
 ) {
 
     @Transactional(readOnly = true)
@@ -45,6 +57,21 @@ class VertragService(
             .map { vertrag -> mapToDTO(vertrag, VertragDTO()) }
             .orElseThrow { NotFoundException() }
 
+    @Transactional(readOnly = true)
+    fun findByProcessInstanceKey(processInstanceKey: Long): VertragDTO? =
+        vertragRepository.findFirstByProcessInstanceKey(processInstanceKey)
+            ?.let { mapToDTO(it, VertragDTO()) }
+
+    @Transactional(readOnly = true)
+    fun hasOtherActiveContracts(kundennummer: String?, excludeVertragId: Long?): Boolean {
+        if (kundennummer.isNullOrBlank()) return false
+        return vertragRepository.findAll().any { v ->
+            v.kundennummer?.kundennummer == kundennummer &&
+                v.id != excludeVertragId &&
+                v.status == VertragsStatus.AKTIVIERT
+        }
+    }
+
     @Transactional
     fun create(vertragDTO: VertragDTO): Long {
         val vertrag = Vertrag()
@@ -52,6 +79,9 @@ class VertragService(
         val savedVertrag = vertragRepository.save(vertrag)
         vertragDTO.pflegezusatzDetailsId?.let { pflegezusatzDetailsService.linkToVertrag(it, savedVertrag) }
         vertragDTO.zahnzusatzDetailsId?.let { zahnzusatzDetailsService.linkToVertrag(it, savedVertrag) }
+        vertragDTO.hausratDetailsId?.let { hausratDetailsService.linkToVertrag(it, savedVertrag) }
+        vertragDTO.privathaftpflichtDetailsId?.let { privathaftpflichtDetailsService.linkToVertrag(it, savedVertrag) }
+        vertragDTO.kfzVersicherungDetailsId?.let { kfzVersicherungDetailsService.linkToVertrag(it, savedVertrag) }
         return savedVertrag.id!!
     }
 
@@ -63,6 +93,37 @@ class VertragService(
         val savedVertrag = vertragRepository.save(vertrag)
         vertragDTO.pflegezusatzDetailsId?.let { pflegezusatzDetailsService.linkToVertrag(it, savedVertrag) }
         vertragDTO.zahnzusatzDetailsId?.let { zahnzusatzDetailsService.linkToVertrag(it, savedVertrag) }
+        vertragDTO.hausratDetailsId?.let { hausratDetailsService.linkToVertrag(it, savedVertrag) }
+        vertragDTO.privathaftpflichtDetailsId?.let { privathaftpflichtDetailsService.linkToVertrag(it, savedVertrag) }
+        vertragDTO.kfzVersicherungDetailsId?.let { kfzVersicherungDetailsService.linkToVertrag(it, savedVertrag) }
+    }
+
+    @Transactional
+    fun applyTreuerabattOnce(id: Long): VertragDTO {
+        val vertrag = vertragRepository.findById(id)
+            .orElseThrow { NotFoundException() }
+        if (vertrag.treuerabattAngewendet) {
+            throw IllegalStateException("Für Vertrag #$id wurde der 10-%-Treuerabatt bereits aktiviert.")
+        }
+        val currentYearly = vertrag.berechneteJahrespraemie
+            ?: vertrag.tarif?.basisJahrespraemie
+            ?: vertrag.tarif?.grundpraemieMonatlich?.multiply(BigDecimal("12"))
+        if (currentYearly != null && currentYearly.signum() > 0) {
+            vertrag.berechneteJahrespraemie = currentYearly
+                .multiply(BigDecimal("0.90"))
+                .setScale(2, RoundingMode.HALF_UP)
+        }
+        vertrag.treuerabattAngewendet = true
+        vertrag.pruefnotiz = "Rückgewinnungsangebot (10 % Treuerabatt für 12 Monate) vom Kunden angenommen."
+        return mapToDTO(vertragRepository.save(vertrag), VertragDTO())
+    }
+
+    @Transactional
+    fun saveKuendigungsgrund(id: Long, grund: String) {
+        val vertrag = vertragRepository.findById(id)
+            .orElseThrow { NotFoundException() }
+        vertrag.kuendigungsgrund = grund
+        vertragRepository.save(vertrag)
     }
 
     @Transactional
@@ -77,6 +138,9 @@ class VertragService(
         val count = vertragRepository.count()
         pflegezusatzDetailsRepository.deleteAllInBatch()
         zahnzusatzDetailsRepository.deleteAllInBatch()
+        hausratDetailsRepository.deleteAllInBatch()
+        privathaftpflichtDetailsRepository.deleteAllInBatch()
+        kfzVersicherungDetailsRepository.deleteAllInBatch()
         gesundheitsdatenRepository.deleteAllInBatch()
         vertragRepository.deleteAllInBatch()
         return count
@@ -99,6 +163,15 @@ class VertragService(
         vertragDTO.versicherungssparteGenehmigungPflicht = versicherungssparte?.genehmigungspflichtig
         vertragDTO.gesundheitspruefungserforderlich = versicherungssparte?.gesundheitspruefungErforderlich
         vertragDTO.berechneteJahrespraemie = vertrag.berechneteJahrespraemie
+        vertragDTO.basisJahrespraemie = vertrag.basisJahrespraemie
+        vertragDTO.dmnZuschlagJahrEuro = vertrag.dmnZuschlagJahrEuro
+        vertragDTO.monatsbeitrag = vertrag.berechneteJahrespraemie
+            ?.divide(BigDecimal("12"), 2, RoundingMode.HALF_UP)
+            ?: vertrag.tarif?.grundpraemieMonatlich
+        vertragDTO.sparteKey = vertrag.sparteKey
+        vertragDTO.treuerabattAngewendet = vertrag.treuerabattAngewendet
+        vertragDTO.aktiviertAmEpochMs = vertrag.aktiviertAmEpochMs
+        vertragDTO.kuendigungsgrund = vertrag.kuendigungsgrund
         vertragDTO.schufaBonitaetsScore = vertrag.schufaBonitaetsScore
         vertragDTO.schufaDokumentName = vertrag.schufaDokumentName
         vertragDTO.schufaAusstellungsdatum = vertrag.schufaAusstellungsdatum
@@ -149,6 +222,14 @@ class VertragService(
         vertrag.status = vertragDTO.status
         vertrag.zahlungsweise = vertragDTO.zahlungsweise
         vertragDTO.berechneteJahrespraemie?.let { vertrag.berechneteJahrespraemie = it }
+        vertragDTO.basisJahrespraemie?.let { vertrag.basisJahrespraemie = it }
+        vertragDTO.dmnZuschlagJahrEuro?.let { vertrag.dmnZuschlagJahrEuro = it }
+        vertragDTO.sparteKey?.trim()?.ifBlank { null }?.let { vertrag.sparteKey = it }
+        if (vertragDTO.treuerabattAngewendet) {
+            vertrag.treuerabattAngewendet = true
+        }
+        vertragDTO.aktiviertAmEpochMs?.let { vertrag.aktiviertAmEpochMs = it }
+        vertragDTO.kuendigungsgrund?.trim()?.ifBlank { null }?.let { vertrag.kuendigungsgrund = it }
         if (vertragDTO.processInstanceKey != null) {
             vertrag.processInstanceKey = vertragDTO.processInstanceKey
         }

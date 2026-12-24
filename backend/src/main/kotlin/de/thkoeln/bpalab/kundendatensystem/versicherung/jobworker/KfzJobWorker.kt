@@ -35,28 +35,32 @@ class KfzJobWorker(
 
     init {
         logger.info("Starting KfzJobWorker...")
-        camundaClient.newTopologyRequest().send().join()
+        runCatching {
+            camundaClient.newTopologyRequest().send().join()
 
-        camundaClient.newWorker()
-            .jobType(jobGetAllFahrzeugeName)
-            .handler(GetAllFahrzeugeJobHandler(fahrzeugRepository))
-            .timeout(Duration.ofSeconds(10).toMillis())
-            .open()
-        logger.info("Worker <{}> opened", jobGetAllFahrzeugeName)
+            camundaClient.newWorker()
+                .jobType(jobGetAllFahrzeugeName)
+                .handler(GetAllFahrzeugeJobHandler(fahrzeugRepository))
+                .timeout(Duration.ofSeconds(10).toMillis())
+                .open()
+            logger.info("Worker <{}> opened", jobGetAllFahrzeugeName)
 
-        camundaClient.newWorker()
-            .jobType(jobGetAllTarifeName)
-            .handler(GetAllTarifeJobHandler(tarifRepository))
-            .timeout(Duration.ofSeconds(10).toMillis())
-            .open()
-        logger.info("Worker <{}> opened", jobGetAllTarifeName)
+            camundaClient.newWorker()
+                .jobType(jobGetAllTarifeName)
+                .handler(GetAllTarifeJobHandler(tarifRepository))
+                .timeout(Duration.ofSeconds(10).toMillis())
+                .open()
+            logger.info("Worker <{}> opened", jobGetAllTarifeName)
 
-        camundaClient.newWorker()
-            .jobType(jobBerechneKfzPraemieName)
-            .handler(BerechneKfzPraemieJobHandler(fahrzeugRepository, kfzVersicherungDetailsService))
-            .timeout(Duration.ofSeconds(10).toMillis())
-            .open()
-        logger.info("Worker <{}> opened", jobBerechneKfzPraemieName)
+            camundaClient.newWorker()
+                .jobType(jobBerechneKfzPraemieName)
+                .handler(BerechneKfzPraemieJobHandler(fahrzeugRepository, kfzVersicherungDetailsService))
+                .timeout(Duration.ofSeconds(10).toMillis())
+                .open()
+            logger.info("Worker <{}> opened", jobBerechneKfzPraemieName)
+        }.onFailure { err ->
+            logger.warn("KfzJobWorker konnte noch nicht geöffnet werden: {}", err.message)
+        }
     }
 }
 

@@ -81,6 +81,11 @@ interface VertragItem {
   tarifName?: string | null
   tarifvariante?: string | null
   grundpraemieMonatlich?: number | null
+  basisJahrespraemie?: number | null
+  dmnZuschlagJahrEuro?: number | null
+  berechneteJahrespraemie?: number | null
+  monatsbeitrag?: number | null
+  treuerabattAngewendet?: boolean
   deckungssumme?: number | null
   zahlungsweise?: string | null
   schufaBonitaetsScore?: number | null
@@ -770,8 +775,10 @@ function PostfachPageInner() {
 
         if (aktion === "ANGEBOT_ANGENOMMEN") {
           toast.success("Rückgewinnungsangebot angenommen", {
-            description: `Ihr Vertrag #${vertragId} bleibt aktiv. Vielen Dank für Ihr Vertrauen.`,
+            description: `Ihr Vertrag #${vertragId} bleibt mit 10 % Treuerabatt aktiv. Vielen Dank für Ihr Vertrauen.`,
           })
+          const refreshed = await fetchContracts()
+          applyContractsResult(refreshed, () => false)
           return
         }
 
@@ -1293,9 +1300,23 @@ function PostfachPageInner() {
                                       Monatsbeitrag
                                     </dt>
                                     <dd className="mt-1 font-mono text-xs font-semibold tabular text-ink">
-                                      {item.grundpraemieMonatlich != null
-                                        ? `${EUR_FORMATTER.format(item.grundpraemieMonatlich)} / Monat`
+                                      {item.monatsbeitrag != null ||
+                                      item.grundpraemieMonatlich != null
+                                        ? `${EUR_FORMATTER.format(item.monatsbeitrag ?? item.grundpraemieMonatlich ?? 0)} / Monat`
                                         : "Gemäß Tarif"}
+                                      {item.berechneteJahrespraemie != null && (
+                                        <span className="mt-0.5 block font-mono text-[0.6875rem] font-normal tabular text-slate">
+                                          {EUR_FORMATTER.format(
+                                            item.berechneteJahrespraemie
+                                          )}{" "}
+                                          / Jahr
+                                        </span>
+                                      )}
+                                      {item.treuerabattAngewendet && (
+                                        <span className="mt-1 inline-flex items-center rounded-full bg-emerald-tint px-2 py-0.5 font-sans text-[0.65rem] font-semibold text-emerald-tint-fg">
+                                          10 % Treuerabatt aktiv
+                                        </span>
+                                      )}
                                     </dd>
                                   </div>
                                   <div>
@@ -1384,6 +1405,28 @@ function PostfachPageInner() {
                                         aria-hidden="true"
                                       />
                                       Eingelesene Daten ansehen
+                                    </Button>
+                                  )}
+                                  {isActiveContract && (
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => {
+                                        markPostfachIdRead(item.vertragsId)
+                                        const url = `${BACKEND_SLOTS.baseUrl}${BACKEND_SLOTS.policyPdfPath(item.vertragsId)}`
+                                        window.open(
+                                          url,
+                                          "_blank",
+                                          "noopener,noreferrer"
+                                        )
+                                      }}
+                                    >
+                                      <DownloadIcon
+                                        className="size-3.5"
+                                        aria-hidden="true"
+                                      />
+                                      Police (Server-PDF)
                                     </Button>
                                   )}
                                   {isActiveContract && (
@@ -1718,8 +1761,9 @@ function PostfachPageInner() {
                     Monatsbeitrag und Zahlungsweise
                   </dt>
                   <dd className="font-mono text-xs font-semibold tabular text-ink">
-                    {selectedDoc.contract.grundpraemieMonatlich != null
-                      ? `${EUR_FORMATTER.format(selectedDoc.contract.grundpraemieMonatlich)} / Monat`
+                    {selectedDoc.contract.monatsbeitrag != null ||
+                    selectedDoc.contract.grundpraemieMonatlich != null
+                      ? `${EUR_FORMATTER.format(selectedDoc.contract.monatsbeitrag ?? selectedDoc.contract.grundpraemieMonatlich ?? 0)} / Monat`
                       : "Gemäß Tarif"}
                     {selectedDoc.contract.zahlungsweise && (
                       <span className="ml-1.5 font-sans font-normal text-slate">
@@ -2177,9 +2221,16 @@ function PostfachPageInner() {
                 const activeOffer =
                   CANCEL_REASONS.find((r) => r.id === cancelReason) ??
                   CANCEL_REASONS[0]
-                const baseMonthly = cancelTarget.grundpraemieMonatlich
+                const alreadyDiscounted = Boolean(
+                  cancelTarget.treuerabattAngewendet
+                )
+                const baseMonthly =
+                  cancelTarget.monatsbeitrag ??
+                  cancelTarget.grundpraemieMonatlich
                 const discountedMonthly =
-                  baseMonthly != null && activeOffer.discountPercent
+                  !alreadyDiscounted &&
+                  baseMonthly != null &&
+                  activeOffer.discountPercent
                     ? baseMonthly * (1 - activeOffer.discountPercent / 100)
                     : null
 
@@ -2193,10 +2244,14 @@ function PostfachPageInner() {
                         />
                         <div className="min-w-0">
                           <h3 className="text-sm font-semibold text-ink dark:text-emerald-tint-fg">
-                            {activeOffer.offerTitle}
+                            {alreadyDiscounted
+                              ? "Ihr 10-%-Treuerabatt ist bereits aktiv"
+                              : activeOffer.offerTitle}
                           </h3>
                           <p className="mt-1.5 text-xs leading-relaxed text-ink/90 dark:text-emerald-tint-fg/90">
-                            {activeOffer.offerBody}
+                            {alreadyDiscounted
+                              ? "Für diesen Vertrag wurde unser einmaliger 10-%-Treuerabatt bereits angewendet. Sie können Ihren vergünstigten Vertrag natürlich weiter behalten oder ihn regulär kündigen."
+                              : activeOffer.offerBody}
                           </p>
 
                           {baseMonthly != null && discountedMonthly != null && (
@@ -2231,20 +2286,33 @@ function PostfachPageInner() {
                     )}
 
                     <div className="mt-6 flex flex-col gap-2.5 border-t border-line pt-4">
-                      <Button
-                        type="button"
-                        variant="spot"
-                        size="sm"
-                        disabled={isSubmittingCancel}
-                        onClick={() =>
-                          void submitCancelAction("ANGEBOT_ANGENOMMEN")
-                        }
-                        className="w-full justify-center"
-                      >
-                        {isSubmittingCancel
-                          ? "Wird übermittelt"
-                          : "Angebot annehmen (Vertrag behalten)"}
-                      </Button>
+                      {alreadyDiscounted ? (
+                        <Button
+                          type="button"
+                          variant="spot"
+                          size="sm"
+                          disabled={isSubmittingCancel}
+                          onClick={() => setCancelTarget(null)}
+                          className="w-full justify-center"
+                        >
+                          Vertrag behalten (Schließen)
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="spot"
+                          size="sm"
+                          disabled={isSubmittingCancel}
+                          onClick={() =>
+                            void submitCancelAction("ANGEBOT_ANGENOMMEN")
+                          }
+                          className="w-full justify-center"
+                        >
+                          {isSubmittingCancel
+                            ? "Wird übermittelt"
+                            : "Angebot annehmen (Vertrag behalten)"}
+                        </Button>
+                      )}
 
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <Button

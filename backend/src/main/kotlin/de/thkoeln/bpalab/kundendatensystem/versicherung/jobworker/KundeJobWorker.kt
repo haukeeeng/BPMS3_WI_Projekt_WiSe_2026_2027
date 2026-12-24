@@ -29,43 +29,46 @@ class KundeJobWorker(val camundaClient: CamundaClient,
     val logger = LoggerFactory.getLogger(KundeJobWorker::class.java)
     init {
         logger.info("client starting...")
-        // connection test
-        camundaClient.newTopologyRequest().send().join();
+        runCatching {
+            camundaClient.newTopologyRequest().send().join()
 
-        camundaClient.newWorker()
-            .jobType(jobGetKundeName)
-            .handler(KundeJobHandler(kundeService, vertragService))
-            .timeout(Duration.ofSeconds(10).toMillis())
-            .open()
-        logger.info("Worker <{}> opened", jobGetKundeName)
+            camundaClient.newWorker()
+                .jobType(jobGetKundeName)
+                .handler(KundeJobHandler(kundeService, vertragService))
+                .timeout(Duration.ofSeconds(10).toMillis())
+                .open()
+            logger.info("Worker <{}> opened", jobGetKundeName)
 
-        camundaClient.newWorker()
-            .jobType(jobCreateKundeName)
-            .handler(CreateKundeJobHandler(kundeService, mitarbeiterService))
-            .timeout(Duration.ofSeconds(10).toMillis())
-            .open()
-        logger.info("Worker <{}> opened", jobCreateKundeName)
+            camundaClient.newWorker()
+                .jobType(jobCreateKundeName)
+                .handler(CreateKundeJobHandler(kundeService, mitarbeiterService))
+                .timeout(Duration.ofSeconds(10).toMillis())
+                .open()
+            logger.info("Worker <{}> opened", jobCreateKundeName)
 
-        camundaClient.newWorker()
-            .jobType(jobAllKundeName)
-            .handler(AllKundeJobHandler(kundeService, mitarbeiterService))
-            .timeout(Duration.ofSeconds(10).toMillis())
-            .open()
-        logger.info("Worker <{}> opened", jobAllKundeName)
+            camundaClient.newWorker()
+                .jobType(jobAllKundeName)
+                .handler(AllKundeJobHandler(kundeService, mitarbeiterService))
+                .timeout(Duration.ofSeconds(10).toMillis())
+                .open()
+            logger.info("Worker <{}> opened", jobAllKundeName)
 
-        camundaClient.newWorker()
-            .jobType(jobFindeKundeName)
-            .handler(FindKundeJobHandler(kundeService))
-            .timeout(Duration.ofSeconds(10).toMillis())
-            .open()
-        logger.info("Worker <{}> opened", jobFindeKundeName)
+            camundaClient.newWorker()
+                .jobType(jobFindeKundeName)
+                .handler(FindKundeJobHandler(kundeService))
+                .timeout(Duration.ofSeconds(10).toMillis())
+                .open()
+            logger.info("Worker <{}> opened", jobFindeKundeName)
 
-        camundaClient.newWorker()
-            .jobType(jobUpdateKundeLoeschvermerkName)
-            .handler(UpdateKundeLoeschvermerkJobHandler(kundeService))
-            .timeout(Duration.ofSeconds(10).toMillis())
-            .open()
-        logger.info("Worker <{}> opened", jobUpdateKundeLoeschvermerkName)
+            camundaClient.newWorker()
+                .jobType(jobUpdateKundeLoeschvermerkName)
+                .handler(UpdateKundeLoeschvermerkJobHandler(kundeService))
+                .timeout(Duration.ofSeconds(10).toMillis())
+                .open()
+            logger.info("Worker <{}> opened", jobUpdateKundeLoeschvermerkName)
+        }.onFailure { err ->
+            logger.warn("KundeJobWorker konnte noch nicht geöffnet werden: {}", err.message)
+        }
     }
 }
 
@@ -117,14 +120,14 @@ class CreateKundeJobHandler(
 
 
         if (variablesOut.containsKey("kundennummerBackup") && variablesOut.get("kundennummerBackup") != null) {
-            kundeDTO.kundennummer = variablesOut.get("kundennummerBackup").toString()
+            kundeDTO.kundennummer = variablesOut.get("kundennummerBackup").toString().trim().takeIf { it.isNotBlank() }
         } else if (variablesOut.containsKey("Kunde")) {
             val bestehenderKunde = variablesOut.get("Kunde") as? Map<*, *>
             if (bestehenderKunde != null && bestehenderKunde.containsKey("kundennummer")) {
-                kundeDTO.kundennummer = bestehenderKunde.get("kundennummer").toString()
+                kundeDTO.kundennummer = bestehenderKunde.get("kundennummer")?.toString()?.trim()?.takeIf { it.isNotBlank() }
             }
         } else if (variablesOut.containsKey("kundennummer")) {
-            kundeDTO.kundennummer = variablesOut.get("kundennummer").toString()
+            kundeDTO.kundennummer = variablesOut.get("kundennummer")?.toString()?.trim()?.takeIf { it.isNotBlank() }
         }
 
         val loeschvermerkInput = variablesOut.getOrDefault("loeschvermerk", false)
@@ -235,10 +238,12 @@ class FindKundeJobHandler(val kundeService: KundeService
         logger.info("Job handled {}", job.type)
         logger.info("Variables In {}", job.variables)
         var variablesOut = job.variablesAsMap // copy variables
-        val vorname = variablesOut.getOrDefault("vorname", "").toString()
-        val nachname = variablesOut.getOrDefault("nachname", "").toString()
-        val geburtsdatum = variablesOut.getOrDefault("geburtsdatum", "").toString()
-        val kundeDTO = kundeService.getKundeByNachnameVornameGeburtsdatum(nachname, vorname, geburtsdatum)
+        val kundennummerRaw = variablesOut["kundennummer"]?.toString()?.trim().orEmpty()
+        val vorname = variablesOut.getOrDefault("vorname", "").toString().trim()
+        val nachname = variablesOut.getOrDefault("nachname", "").toString().trim()
+        val geburtsdatum = variablesOut.getOrDefault("geburtsdatum", "").toString().trim()
+        val kundeDTO = (if (kundennummerRaw.isNotBlank()) runCatching { kundeService.get(kundennummerRaw) }.getOrNull() else null)
+            ?: kundeService.getKundeByNachnameVornameGeburtsdatum(nachname, vorname, geburtsdatum)
         if (kundeDTO != null) {
             variablesOut.put("Kunde", kundeDTO)
             logger.info("Variables Out {}", variablesOut)

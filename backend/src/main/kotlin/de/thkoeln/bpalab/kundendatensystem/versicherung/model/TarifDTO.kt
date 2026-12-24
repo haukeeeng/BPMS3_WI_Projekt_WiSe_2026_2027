@@ -15,6 +15,8 @@ class TarifDTO {
 
     var grundpraemieMonatlich: BigDecimal? = null
 
+    var basisJahrespraemie: BigDecimal? = null
+
     var deckungssumme: BigDecimal? = null
 
     @Size(max = 1000)

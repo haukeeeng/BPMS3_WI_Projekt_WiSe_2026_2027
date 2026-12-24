@@ -3,14 +3,12 @@ package de.thkoeln.bpalab.kundendatensystem.versicherung.api
 import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Tarif
 import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Versicherungssparte
 import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Vertrag
-import de.thkoeln.bpalab.kundendatensystem.versicherung.model.VertragsStatus
+import de.thkoeln.bpalab.kundendatensystem.versicherung.model.*
+import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.FahrzeugRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.TarifRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VersicherungssparteRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VertragRepository
-import de.thkoeln.bpalab.kundendatensystem.versicherung.service.MailNotificationService
-import de.thkoeln.bpalab.kundendatensystem.versicherung.service.SchufaExtraktionResult
-import de.thkoeln.bpalab.kundendatensystem.versicherung.service.SchufaPdfParserService
-import de.thkoeln.bpalab.kundendatensystem.versicherung.service.VertragService
+import de.thkoeln.bpalab.kundendatensystem.versicherung.service.*
 import de.thkoeln.bpalab.kundendatensystem.versicherung.util.NotFoundException
 import io.camunda.client.CamundaClient
 import org.slf4j.LoggerFactory
@@ -25,7 +23,9 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.multipart.MaxUploadSizeExceededException
 import org.springframework.web.multipart.MultipartFile
+import tools.jackson.databind.json.JsonMapper
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -67,13 +67,80 @@ class AntragRequest {
     var zahlungsweise: String? = null
     var selbstbeteiligung: Double? = null
     var versicherungsbeginn: String? = null
-    // Optionale Gesundheitsangaben (beide Gewicht-Keys unterstützt)
+    // Optionale Gesundheitsangaben (Boolean oder List<String> kompatibel)
     var koerpergroesseCm: Int? = null
     var koerpergewichtKg: Double? = null
     var gewichtKg: Double? = null
     var raucher: Boolean? = null
-    var vorerkrankungen: Boolean? = null
+    var vorerkrankungen: Any? = null
+    var vorerkrankungenListe: List<String>? = null
     var vorerkrankungenDetails: String? = null
+    var ambulanteStationaereBehandlungen: String? = null
+    var behandlungenDetails: String? = null
+    var medikamenteUndHilfsmittel: Boolean? = null
+    var medikamenteHilfsmittelDetails: String? = null
+    var geplanteEingriffe: Boolean? = null
+    var geplanteEingriffeDetails: String? = null
+    // Zahnzusatz
+    var fehlendeZaehneAnzahl: Int? = null
+    var vorhandenerZahnersatzAnzahl: Int? = null
+    var zahnersatzErneuerungsbeduerftig: Boolean? = null
+    var angerateneBehandlungen: Boolean? = null
+    var angerateneBehandlungenDetails: String? = null
+    var zahnfehlstellungenVorhanden: Boolean? = null
+    var kieferorthopaedieGeplant: Boolean? = null
+    var laufendeBehandlung: Boolean? = null
+    var gewuenschterErstattungssatzProzent: String? = null
+    var knirscherschieneVerordnet: Boolean? = null
+    var parodontoseBehandlung: Boolean? = null
+    // Pflegezusatz
+    var pflegegradStatus: String? = null
+    var einschraenkungenAlltag: Boolean? = null
+    var einschraenkungenDetails: String? = null
+    var schwerbehindertenausweis: Boolean? = null
+    var fruehererAntragAbgelehnt: Boolean? = null
+    var vorversicherungPflegeVorhanden: Boolean? = null
+    var versorgungsart: String? = null
+    var gewuenschteMonatsrente: Double? = null
+    var gewuenschterTagessatz: Double? = null
+    var dynamikAktiv: Boolean? = null
+    // KFZ
+    var fin: String? = null
+    var kennzeichen: String? = null
+    var hsn: String? = null
+    var tsn: String? = null
+    var marke: String? = null
+    var modell: String? = null
+    var antriebsart: String? = null
+    var leistungKw: Int? = null
+    var fahrzeugwert: Double? = null
+    var erstzulassung: String? = null
+    var jahreskilometer: Int? = null
+    var stellplatz: String? = null
+    var juengsterFahrerGeburtsdatum: String? = null
+    var sfKlasseHaftpflicht: String? = null
+    var sfKlasseVollkasko: String? = null
+    // Hausrat
+    var wohnflaecheQm: Int? = null
+    var gebaeudeart: String? = null
+    var bauartklasse: String? = null
+    var wohnungslage: String? = null
+    var sicherheitsstandard: String? = null
+    var vorschaedenAnzahl: Int? = null
+    var vorschadenAnzahl: Int? = null
+    var vorschaedenArt: String? = null
+    var fahrraddiebstahlAktiv: Boolean? = null
+    var fahrraddiebstahlSumme: Double? = null
+    var elementarschaedenAktiv: Boolean? = null
+    var glasbruchAktiv: Boolean? = null
+    // Privathaftpflicht
+    var tarifart: String? = null
+    var vorversichererSchadenfrei: Boolean? = null
+    var vorversicherungGekuendigt: Boolean? = null
+    var vorschaedenHoehe: Double? = null
+    var kleintiereVorhanden: Boolean? = null
+    var ehrenamtAktiv: Boolean? = null
+    var immobilienbesitz: Boolean? = null
     // Optionale Bonitätsnachweis-Felder
     var schufaKorrekturHinweis: String? = null
     var schufaAusstellungsdatum: String? = null
@@ -86,11 +153,16 @@ class AntragRequest {
     var bonitaetDokumentName: String? = null
 }
 
+class WiderrufRequest {
+    var kuendigungsgrund: String? = null
+}
+
 data class AntragResponse(
     val processInstanceKey: Long,
     val status: String,
     val processId: String? = null,
     val sparteId: Long? = null,
+    val sparteKey: String? = null,
     val sparteName: String? = null,
     val tarifId: Long? = null,
     val tarifName: String? = null,
@@ -115,13 +187,21 @@ data class AntragLiveStatusResponse(
     val vorname: String? = null,
     val nachname: String? = null,
     val email: String? = null,
+    val sparteKey: String? = null,
     val sparteName: String? = null,
     val tarifId: Long? = null,
     val tarifName: String? = null,
     val tarifvariante: String? = null,
     val grundpraemieMonatlich: BigDecimal? = null,
+    val basisJahrespraemie: BigDecimal? = null,
+    val dmnZuschlagJahrEuro: BigDecimal? = null,
+    val berechneteJahrespraemie: BigDecimal? = null,
+    val monatsbeitrag: BigDecimal? = null,
+    val treuerabattAngewendet: Boolean = false,
     val deckungssumme: BigDecimal? = null,
     val zahlungsweise: String? = null,
+    val widerrufAktiv: Boolean = false,
+    val remainingWiderrufSeconds: Long = 0L,
     val schufaBonitaetsScore: Int? = null,
     val schufaDokumentName: String? = null,
     val schufaAusstellungsdatum: String? = null,
@@ -140,10 +220,16 @@ data class VertragUebersichtItem(
     val vorname: String? = null,
     val nachname: String? = null,
     val email: String? = null,
+    val sparteKey: String? = null,
     val sparteName: String? = null,
     val tarifName: String? = null,
     val tarifvariante: String? = null,
     val grundpraemieMonatlich: BigDecimal? = null,
+    val basisJahrespraemie: BigDecimal? = null,
+    val dmnZuschlagJahrEuro: BigDecimal? = null,
+    val berechneteJahrespraemie: BigDecimal? = null,
+    val monatsbeitrag: BigDecimal? = null,
+    val treuerabattAngewendet: Boolean = false,
     val deckungssumme: BigDecimal? = null,
     val zahlungsweise: String? = null,
     val schufaBonitaetsScore: Int? = null,
@@ -173,18 +259,63 @@ data class KuendigungResponse(
     val aktion: String,
     val kuendigungsgrund: String,
     val vertragsstatus: String,
-    val erwarteterStatus: String
+    val erwarteterStatus: String,
+    val treuerabattAngewendet: Boolean = false,
+    val berechneteJahrespraemie: BigDecimal? = null,
+    val monatsbeitrag: BigDecimal? = null
+)
+
+data class PublicSparteItem(
+    val id: Long?,
+    val name: String?,
+    val genehmigungspflichtig: Boolean?,
+    val gesundheitspruefungErforderlich: Boolean?
+)
+
+data class PublicTarifItem(
+    val id: Long?,
+    val sparteName: String?,
+    val sparteKey: String?,
+    val tarifName: String?,
+    val tarifvariante: String?,
+    val grundpraemieMonatlich: BigDecimal?,
+    val basisJahrespraemie: BigDecimal?,
+    val deckungssumme: BigDecimal?,
+    val beschreibung: String?
+)
+
+data class PublicFahrzeugItem(
+    val fin: String,
+    val hsn: String?,
+    val tsn: String?,
+    val marke: String?,
+    val modell: String?,
+    val antriebsart: String?,
+    val leistungKw: Int?,
+    val fahrzeugwert: BigDecimal?,
+    val erstzulassung: String?,
+    val basisJahrespreis: BigDecimal?
+)
+
+data class PublicStammdatenResponse(
+    val camundaConnected: Boolean,
+    val processId: String,
+    val sparten: List<PublicSparteItem>,
+    val tarife: List<PublicTarifItem>,
+    val fahrzeuge: List<PublicFahrzeugItem>
 )
 
 private data class PendingAntragSnapshot(
     val vorname: String,
     val nachname: String,
     val email: String?,
+    val sparteKey: String?,
     val sparteName: String?,
     val tarifId: Long?,
     val tarifName: String?,
     val tarifvariante: String?,
     val grundpraemieMonatlich: BigDecimal?,
+    val basisJahrespraemie: BigDecimal?,
     val deckungssumme: BigDecimal?,
     val zahlungsweise: String,
     val startedAt: String
@@ -218,27 +349,111 @@ class AntragRestController(
     private val vertragService: VertragService,
     private val schufaPdfParserService: SchufaPdfParserService,
     private val mailNotificationService: MailNotificationService,
-    @Value("\${camunda.process.onboarding-id:BPA-C-Online-Gesundheit}")
+    @Value("\${camunda.process.onboarding-id:BPMS_3_final_prototyp_edit}")
     private val onboardingProcessId: String,
     @Value("\${camunda.process.rueckgewinnung-id:BPA-C-Rueckgewinnung}")
     private val rueckgewinnungProcessId: String,
     @Value("\${camunda.client.rest-address:http://localhost:8080}")
-    private val camundaRestAddress: String
+    private val camundaRestAddress: String,
+    private val fahrzeugRepository: FahrzeugRepository? = null,
+    private val camundaAutoDeployService: CamundaAutoDeployService? = null,
+    private val zahnzusatzDetailsService: ZahnzusatzDetailsService? = null,
+    private val pflegezusatzDetailsService: PflegezusatzDetailsService? = null,
+    private val kfzVersicherungDetailsService: KfzVersicherungDetailsService? = null,
+    private val hausratDetailsService: HausratDetailsService? = null,
+    private val privathaftpflichtDetailsService: PrivathaftpflichtDetailsService? = null
 ) {
     private val logger = LoggerFactory.getLogger(AntragRestController::class.java)
     private val jsonParser = JsonParserFactory.getJsonParser()
+    private val jsonMapper = JsonMapper.builder().build()
     private val httpClient: HttpClient = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(2))
         .build()
     private val pendingSnapshots = ConcurrentHashMap<Long, PendingAntragSnapshot>()
     private val nachweisCache = ConcurrentHashMap<String, CachedNachweis>()
 
+    @GetMapping("/stammdaten")
+    @Transactional(readOnly = true)
+    fun getPublicStammdaten(): ResponseEntity<PublicStammdatenResponse> {
+        val camundaUp = runCatching {
+            camundaClient.newTopologyRequest().send().join()
+            true
+        }.getOrDefault(false)
+
+        val sparten = versicherungssparteRepository.findAll(Sort.by("id")).map { s ->
+            PublicSparteItem(
+                id = s.id,
+                name = s.name,
+                genehmigungspflichtig = s.genehmigungspflichtig,
+                gesundheitspruefungErforderlich = s.gesundheitspruefungErforderlich
+            )
+        }
+
+        val tarife = tarifRepository.findAll(Sort.by("id")).map { t ->
+            PublicTarifItem(
+                id = t.id,
+                sparteName = t.versicherungssparte?.name,
+                sparteKey = deriveSparteKeyFromTarif(t),
+                tarifName = t.tarifName,
+                tarifvariante = t.tarifvariante,
+                grundpraemieMonatlich = t.grundpraemieMonatlich,
+                basisJahrespraemie = t.basisJahrespraemie
+                    ?: t.grundpraemieMonatlich?.multiply(BigDecimal("12"))?.setScale(2, RoundingMode.HALF_UP),
+                deckungssumme = t.deckungssumme,
+                beschreibung = t.beschreibung
+            )
+        }
+
+        val fahrzeuge = fahrzeugRepository?.findAll(Sort.by("fin"))?.mapNotNull { f ->
+            val finVal = f.fin ?: return@mapNotNull null
+            PublicFahrzeugItem(
+                fin = finVal,
+                hsn = f.hsn,
+                tsn = f.tsn,
+                marke = f.marke,
+                modell = f.modell,
+                antriebsart = f.antriebsart?.name,
+                leistungKw = f.leistungKw,
+                fahrzeugwert = f.fahrzeugwert,
+                erstzulassung = f.erstzulassung?.toString(),
+                basisJahrespreis = f.basisJahrespreis
+            )
+        } ?: emptyList()
+
+        // Datenschutz: bewusst KEINE Kundendaten, KEINE IBANs, KEINE Geburtsdaten/Scores/Diagnosen!
+        return ResponseEntity.ok(
+            PublicStammdatenResponse(
+                camundaConnected = camundaUp,
+                processId = onboardingProcessId,
+                sparten = sparten,
+                tarife = tarife,
+                fahrzeuge = fahrzeuge
+            )
+        )
+    }
+
+    @PostMapping("/camunda/deploy")
+    fun triggerCamundaDeploy(): ResponseEntity<Any> {
+        val service = camundaAutoDeployService
+            ?: return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(
+                AntragErrorResponse("Camunda Auto-Deploy-Service ist nicht verfügbar.")
+            )
+        val summary = service.deployAll(force = true)
+        return if (summary.camundaConnected) {
+            ResponseEntity.ok(summary)
+        } else {
+            ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(summary)
+        }
+    }
+
     @PostMapping("/start")
     fun starteAntrag(@RequestBody request: AntragRequest): ResponseEntity<Any> {
         val vorname = request.vorname?.trim().orEmpty()
         val nachname = request.nachname?.trim().orEmpty()
         val geburtsdatum = request.geburtsdatum?.trim().orEmpty()
-        val sparteEingabe = request.sparte?.trim()?.ifBlank { null } ?: "Gesundheit"
+        val sparteEingabe = request.sparte?.trim()?.ifBlank { null }
+            ?: inferSparteFromTarif(request.tarifName)
+            ?: "zahnzusatz"
         val mitarbeiter = request.mitarbeiter?.trim()?.ifBlank { null } ?: "SELF_SERVICE"
         val bestandskunde = request.bestandskunde ?: false
 
@@ -253,7 +468,16 @@ class AntragRestController(
                 AntragErrorResponse("Ungültiges Geburtsdatum '$geburtsdatum'. Erwartet wird YYYY-MM-DD oder DD.MM.YYYY.")
             )
 
-        val sparteEntity = resolveSparte(sparteEingabe)
+        val isMultiSparteProcess = onboardingProcessId != "BPA-C-Online-Gesundheit"
+        val normalizedSparteKey = normalizeSparteKey(sparteEingabe, request.tarifName)
+        val sparteLookupName = when (normalizedSparteKey) {
+            "KFZ" -> "KFZ"
+            "HAUSRAT", "PRIVATHAFTPFLICHT" -> "Sach"
+            "zahnzusatz", "pflegezusatz" -> "Gesundheit"
+            else -> sparteEingabe
+        }
+
+        val sparteEntity = resolveSparte(sparteEingabe) ?: resolveSparte(sparteLookupName)
         val sparteId = sparteEntity?.id
         if (sparteEntity == null || sparteId == null) {
             val verfuegbare = versicherungssparteRepository
@@ -267,7 +491,7 @@ class AntragRestController(
             )
         }
 
-        val tarifEntity = resolveTarif(sparteId, request.tarifID, request.tarifName, request.tarifvariante)
+        val tarifEntity = resolveTarif(sparteId, normalizedSparteKey, request.tarifID, request.tarifName, request.tarifvariante)
         if (tarifEntity == null && (request.tarifID != null || !request.tarifName.isNullOrBlank())) {
             return ResponseEntity.badRequest().body(
                 AntragErrorResponse("Kein passender Tarif gefunden (tarifID=${request.tarifID}, tarifName='${request.tarifName}').")
@@ -322,20 +546,50 @@ class AntragRestController(
         ).filter { it.isNotBlank() }.joinToString(", ")
         val effectiveAnschrift = request.anschrift?.trim()?.ifBlank { null } ?: anschriftComposed
 
+        val vorerkrankungenList: List<String> = extractVorerkrankungenList(request)
+        val hasVorerkrankungenBool: Boolean = when (val raw = request.vorerkrankungen) {
+            is Boolean -> raw
+            is Collection<*> -> raw.any { it != null && it.toString().isNotBlank() }
+            is String -> raw.equals("true", ignoreCase = true)
+            else -> vorerkrankungenList.isNotEmpty()
+        }
+
+        val effectiveVorschaedenAnzahl = request.vorschaedenAnzahl ?: request.vorschadenAnzahl ?: 0
+        val effectiveVorschaedenHoehe = request.vorschaedenHoehe ?: 0.0
+        val effectiveFahrerDate = request.juengsterFahrerGeburtsdatum?.trim()?.ifBlank { null }
+            ?: SchufaPdfParserService.normalizeIsoDate(geburtsdatum)
+            ?: geburtsdatum
+
+        // Basis-Jahresprämie bestimmen (ohne Schatten-Tabellen!)
+        val selectedFahrzeug = request.fin?.trim()?.ifBlank { null }?.let { fin ->
+            fahrzeugRepository?.findById(fin)?.orElse(null)
+        }
+        val basisJahrespraemie: BigDecimal = when (normalizedSparteKey) {
+            "KFZ" -> selectedFahrzeug?.basisJahrespreis ?: BigDecimal("420.00")
+            "HAUSRAT", "PRIVATHAFTPFLICHT" -> BigDecimal.ZERO
+            "zahnzusatz" -> tarifEntity?.basisJahrespraemie?.takeIf { it.signum() > 0 } ?: BigDecimal("180.00")
+            "pflegezusatz" -> tarifEntity?.basisJahrespraemie?.takeIf { it.signum() > 0 } ?: BigDecimal("320.00")
+            else -> tarifEntity?.basisJahrespraemie
+                ?: tarifEntity?.grundpraemieMonatlich?.multiply(BigDecimal("12"))
+                ?: BigDecimal.ZERO
+        }.setScale(2, RoundingMode.HALF_UP)
+
         val variablen = mutableMapOf<String, Any>(
             "vorname" to vorname,
             "nachname" to nachname,
             "geburtsdatum" to geburtsdatum,
             "alter" to alter,
-            "sparte" to sparteId.toString(),
+            "sparte" to if (isMultiSparteProcess) normalizedSparteKey else sparteId.toString(),
+            "sparteKey" to normalizedSparteKey,
             "sparteName" to (sparteEntity.name ?: sparteEingabe),
             "mitarbeiter" to mitarbeiter,
             "bestandskunde" to bestandskunde,
             "bonitaetsScore" to effectiveBonitaet,
             "manuellePruefungErforderlich" to identityCheck.manuellePruefungErforderlich,
             "raucher" to (request.raucher ?: false),
-            "vorerkrankungen" to (request.vorerkrankungen ?: false),
-            "zahlungsweise" to effectiveZahlungsweise
+            "vorerkrankungen" to if (isMultiSparteProcess) vorerkrankungenList else hasVorerkrankungenBool,
+            "zahlungsweise" to effectiveZahlungsweise,
+            "basisJahrespraemie" to basisJahrespraemie.toDouble()
         )
 
         tarifEntity?.id?.let { variablen["tarifID"] = it }
@@ -354,6 +608,10 @@ class AntragRestController(
         putIfNotBlank(variablen, "iban", request.iban)
         putIfNotBlank(variablen, "versicherungsbeginn", request.versicherungsbeginn)
         putIfNotBlank(variablen, "vorerkrankungenDetails", request.vorerkrankungenDetails)
+        putIfNotBlank(variablen, "ambulanteStationaereBehandlungen", request.ambulanteStationaereBehandlungen)
+        putIfNotBlank(variablen, "behandlungenDetails", request.behandlungenDetails)
+        putIfNotBlank(variablen, "medikamenteHilfsmittelDetails", request.medikamenteHilfsmittelDetails)
+        putIfNotBlank(variablen, "geplanteEingriffeDetails", request.geplanteEingriffeDetails)
         putIfNotBlank(variablen, "bonitaetDokumentName", effectiveDokumentName)
         putIfNotBlank(variablen, "schufaDokumentName", effectiveDokumentName)
         putIfNotBlank(variablen, "bonitaetPdfVorname", effectivePdfVorname)
@@ -370,25 +628,246 @@ class AntragRestController(
             variablen["gewichtKg"] = it
             variablen["koerpergewichtKg"] = it
         }
+        variablen["medikamenteUndHilfsmittel"] = request.medikamenteUndHilfsmittel ?: false
+        variablen["geplanteEingriffe"] = request.geplanteEingriffe ?: false
+
+        // Sparten-DMN-Variablen setzen & typisierte Details SYNCHRON VOR Zeebe-Start persistieren!
+        when (normalizedSparteKey) {
+            "zahnzusatz" -> {
+                val fehlende = request.fehlendeZaehneAnzahl ?: 0
+                val zahnersatz = request.vorhandenerZahnersatzAnzahl ?: 0
+                val erneuerung = request.zahnersatzErneuerungsbeduerftig ?: false
+                val angeraten = request.angerateneBehandlungen ?: false
+                val fehlstellung = request.zahnfehlstellungenVorhanden ?: false
+                val kfo = request.kieferorthopaedieGeplant ?: false
+                val laufend = request.laufendeBehandlung ?: false
+                val erstattung = request.gewuenschterErstattungssatzProzent?.trim()?.ifBlank { null } ?: "80"
+                val knirsch = request.knirscherschieneVerordnet ?: false
+                val paro = request.parodontoseBehandlung ?: false
+
+                variablen["fehlendeZaehneAnzahl"] = fehlende
+                variablen["vorhandenerZahnersatzAnzahl"] = zahnersatz
+                variablen["zahnersatzErneuerungsbeduerftig"] = erneuerung
+                variablen["angerateneBehandlungen"] = angeraten
+                putIfNotBlank(variablen, "angerateneBehandlungenDetails", request.angerateneBehandlungenDetails)
+                variablen["zahnfehlstellungenVorhanden"] = fehlstellung
+                variablen["kieferorthopaedieGeplant"] = kfo
+                variablen["laufendeBehandlung"] = laufend
+                variablen["gewuenschterErstattungssatzProzent"] = erstattung
+                variablen["knirscherschieneVerordnet"] = knirsch
+                variablen["parodontoseBehandlung"] = paro
+
+                zahnzusatzDetailsService?.let { svc ->
+                    val dto = ZahnzusatzDetailsDTO().apply {
+                        fehlendeZaehneAnzahl = fehlende
+                        vorhandenerZahnersatzAnzahl = zahnersatz
+                        zahnersatzErneuerungsbeduerftig = erneuerung
+                        angerateneBehandlungen = angeraten
+                        angerateneBehandlungenDetails = request.angerateneBehandlungenDetails?.trim()?.ifBlank { null }
+                        zahnfehlstellungenVorhanden = fehlstellung
+                        kieferorthopaedieGeplant = kfo
+                        laufendeBehandlung = laufend
+                        gewuenschterErstattungssatzProzent = erstattung
+                        knirscherschieneVerordnet = knirsch
+                        parodontoseBehandlung = paro
+                    }
+                    variablen["zahnzusatzDetailsId"] = svc.create(dto)
+                }
+            }
+
+            "pflegezusatz" -> {
+                val pgRaw = request.pflegegradStatus?.trim()?.uppercase()?.ifBlank { null } ?: "KEINER"
+                val vaRaw = request.versorgungsart?.trim()?.uppercase()?.ifBlank { null } ?: "AMBULANT_UND_STATIONAER"
+                val einschraenkungen = request.einschraenkungenAlltag ?: false
+                val schwerbeh = request.schwerbehindertenausweis ?: false
+                val frueherAbg = request.fruehererAntragAbgelehnt ?: false
+                val vorvers = request.vorversicherungPflegeVorhanden ?: false
+                val monatsrente = request.gewuenschteMonatsrente ?: 1000.0
+                val tagessatz = request.gewuenschterTagessatz ?: 40.0
+                val dynamik = request.dynamikAktiv ?: false
+
+                variablen["pflegegradStatus"] = pgRaw
+                variablen["einschraenkungenAlltag"] = einschraenkungen
+                putIfNotBlank(variablen, "einschraenkungenDetails", request.einschraenkungenDetails)
+                variablen["schwerbehindertenausweis"] = schwerbeh
+                variablen["fruehererAntragAbgelehnt"] = frueherAbg
+                variablen["vorversicherungPflegeVorhanden"] = vorvers
+                variablen["versorgungsart"] = vaRaw
+                variablen["gewuenschteMonatsrente"] = monatsrente
+                variablen["gewuenschterTagessatz"] = tagessatz
+                variablen["dynamikAktiv"] = dynamik
+
+                pflegezusatzDetailsService?.let { svc ->
+                    val dto = PflegezusatzDetailsDTO().apply {
+                        pflegegradStatus = runCatching { PflegegradStatus.valueOf(pgRaw) }.getOrDefault(PflegegradStatus.KEINER)
+                        einschraenkungenAlltag = einschraenkungen
+                        einschraenkungenDetails = request.einschraenkungenDetails?.trim()?.ifBlank { null }
+                        schwerbehindertenausweis = schwerbeh
+                        fruehererAntragAbgelehnt = frueherAbg
+                        vorversicherungPflegeVorhanden = vorvers
+                        versorgungsart = runCatching { PflegeVersorgungsart.valueOf(vaRaw) }.getOrDefault(PflegeVersorgungsart.AMBULANT_UND_STATIONAER)
+                        gewuenschteMonatsrente = BigDecimal.valueOf(monatsrente).setScale(2, RoundingMode.HALF_UP)
+                        gewuenschterTagessatz = BigDecimal.valueOf(tagessatz).setScale(2, RoundingMode.HALF_UP)
+                        dynamikAktiv = dynamik
+                    }
+                    variablen["pflegezusatzDetailsId"] = svc.create(dto)
+                }
+            }
+
+            "KFZ" -> {
+                val effectiveKfzVariante = request.tarifvariante?.trim()?.uppercase()?.ifBlank { null }
+                    ?: effectiveTarifVariante.uppercase().ifBlank { null }
+                    ?: "KFZ_HAFTPFLICHT"
+                val stellplatzRaw = request.stellplatz?.trim()?.uppercase()?.ifBlank { null } ?: "EINZELGARAGE"
+                val km = request.jahreskilometer ?: 12000
+                val sfHp = request.sfKlasseHaftpflicht?.trim()?.uppercase()?.ifBlank { null } ?: "SF5"
+                val sfVk = request.sfKlasseVollkasko?.trim()?.uppercase()?.ifBlank { null } ?: "SF5"
+                val finVal = selectedFahrzeug?.fin ?: request.fin?.trim()?.ifBlank { null }.orEmpty()
+
+                variablen["tarifvariante"] = effectiveKfzVariante
+                variablen["select_1uw58l"] = effectiveKfzVariante
+                variablen["fin"] = finVal
+                variablen["fahrzeugFin"] = finVal
+                putIfNotBlank(variablen, "kennzeichen", request.kennzeichen)
+                putIfNotBlank(variablen, "hsn", request.hsn ?: selectedFahrzeug?.hsn)
+                putIfNotBlank(variablen, "tsn", request.tsn ?: selectedFahrzeug?.tsn)
+                putIfNotBlank(variablen, "marke", request.marke ?: selectedFahrzeug?.marke)
+                putIfNotBlank(variablen, "modell", request.modell ?: selectedFahrzeug?.modell)
+                variablen["jahreskilometer"] = km
+                variablen["stellplatz"] = stellplatzRaw
+                variablen["juengsterFahrerGeburtsdatum"] = effectiveFahrerDate
+                variablen["juengsterFahrer_Date"] = effectiveFahrerDate
+                variablen["sfKlasseHaftpflicht"] = sfHp
+                variablen["sfKlasseVollkasko"] = sfVk
+                variablen["basisJahrespreis"] = basisJahrespraemie.toDouble()
+
+                if (finVal.isNotBlank() && selectedFahrzeug != null && kfzVersicherungDetailsService != null) {
+                    val dto = KfzVersicherungDetailsDTO().apply {
+                        fahrzeugFin = finVal
+                        tarifvariante = runCatching { KfzTarifvariante.valueOf(effectiveKfzVariante) }.getOrNull()
+                        stellplatz = runCatching { KfzStellplatz.valueOf(stellplatzRaw) }.getOrNull()
+                        jahreskilometer = km
+                        juengsterFahrer_Date = runCatching { LocalDate.parse(effectiveFahrerDate) }.getOrNull()
+                        sfKlasseHaftpflicht = sfHp
+                        sfKlasseVollkasko = sfVk
+                        kennzeichen = request.kennzeichen?.trim()?.ifBlank { null }
+                        hsn = (request.hsn ?: selectedFahrzeug.hsn)?.trim()?.ifBlank { null }
+                        tsn = (request.tsn ?: selectedFahrzeug.tsn)?.trim()?.ifBlank { null }
+                    }
+                    variablen["kfzVersicherungDetailsId"] = kfzVersicherungDetailsService.create(dto)
+                }
+            }
+
+            "HAUSRAT" -> {
+                val wohnflaeche = request.wohnflaecheQm ?: 75
+                val gebaeudeRaw = request.gebaeudeart?.trim()?.uppercase()?.ifBlank { null } ?: "MEHRFAMILIENHAUS"
+                val bauartRaw = request.bauartklasse?.trim()?.uppercase()?.ifBlank { null } ?: "MASSIVBAUWEISE"
+                val lageRaw = request.wohnungslage?.trim()?.uppercase()?.ifBlank { null } ?: "OBERE_ETAGEN"
+                val sicherheitRaw = request.sicherheitsstandard?.trim()?.uppercase()?.ifBlank { null } ?: "KEINER"
+                val fahrradAktiv = request.fahrraddiebstahlAktiv ?: false
+                val fahrradSumme = if (fahrradAktiv) (request.fahrraddiebstahlSumme ?: 0.0) else 0.0
+                val elementar = request.elementarschaedenAktiv ?: false
+                val glasbruch = request.glasbruchAktiv ?: false
+
+                variablen["wohnflaecheQm"] = wohnflaeche
+                variablen["gebaeudeart"] = gebaeudeRaw
+                variablen["bauartklasse"] = bauartRaw
+                variablen["wohnungslage"] = lageRaw
+                variablen["sicherheitsstandard"] = sicherheitRaw
+                variablen["vorschaedenAnzahl"] = effectiveVorschaedenAnzahl
+                variablen["vorschadenAnzahl"] = effectiveVorschaedenAnzahl
+                putIfNotBlank(variablen, "vorschaedenArt", request.vorschaedenArt)
+                variablen["fahrraddiebstahlAktiv"] = fahrradAktiv
+                variablen["fahrraddiebstahlSumme"] = fahrradSumme
+                variablen["elementarschaedenAktiv"] = elementar
+                variablen["glasbruchAktiv"] = glasbruch
+
+                hausratDetailsService?.let { svc ->
+                    val dto = HausratDetailsDTO().apply {
+                        wohnflaecheQm = wohnflaeche
+                        gebaeudeart = runCatching { Gebaeudeart.valueOf(gebaeudeRaw) }.getOrDefault(Gebaeudeart.MEHRFAMILIENHAUS)
+                        bauartklasse = runCatching { Bauartklasse.valueOf(bauartRaw) }.getOrDefault(Bauartklasse.MASSIVBAUWEISE)
+                        wohnungslage = runCatching { Wohnungslage.valueOf(lageRaw) }.getOrDefault(Wohnungslage.OBERE_ETAGEN)
+                        sicherheitsstandard = runCatching { Sicherheitsstandard.valueOf(sicherheitRaw) }.getOrDefault(Sicherheitsstandard.KEINER)
+                        vorschadenAnzahl = effectiveVorschaedenAnzahl
+                        vorschadenArt = request.vorschaedenArt?.trim()?.ifBlank { null }
+                        fahrraddiebstahlAktiv = fahrradAktiv
+                        fahrraddiebstahlSumme = BigDecimal.valueOf(fahrradSumme).setScale(2, RoundingMode.HALF_UP)
+                        elementarschaedenAktiv = elementar
+                        glasbruchAktiv = glasbruch
+                    }
+                    variablen["hausratDetailsId"] = svc.create(dto)
+                }
+            }
+
+            "PRIVATHAFTPFLICHT" -> {
+                val tarifartRaw = request.tarifart?.trim()?.uppercase()?.ifBlank { null } ?: "SINGLE"
+                val schadenfrei = request.vorversichererSchadenfrei ?: true
+                val gekuendigt = request.vorversicherungGekuendigt ?: false
+                val kleintiere = request.kleintiereVorhanden ?: false
+                val ehrenamt = request.ehrenamtAktiv ?: false
+                val immobilien = request.immobilienbesitz ?: false
+
+                variablen["tarifart"] = tarifartRaw
+                variablen["vorversichererSchadenfrei"] = schadenfrei
+                variablen["vorversicherungGekuendigt"] = gekuendigt
+                variablen["vorschaedenAnzahl"] = effectiveVorschaedenAnzahl
+                variablen["vorschadenAnzahl"] = effectiveVorschaedenAnzahl
+                variablen["vorschaedenHoehe"] = effectiveVorschaedenHoehe
+                variablen["vorschadenHoehe"] = effectiveVorschaedenHoehe
+                variablen["kleintiereVorhanden"] = kleintiere
+                variablen["ehrenamtAktiv"] = ehrenamt
+                variablen["immobilienbesitz"] = immobilien
+
+                privathaftpflichtDetailsService?.let { svc ->
+                    val dto = PrivathaftpflichtDetailsDTO().apply {
+                        tarifart = runCatching { PhvTarifart.valueOf(tarifartRaw) }.getOrDefault(PhvTarifart.SINGLE)
+                        vorversicherungSchadenfrei = schadenfrei
+                        vorversicherungGekuendigt = gekuendigt
+                        vorschadenAnzahl = effectiveVorschaedenAnzahl
+                        vorschadenHoehe = BigDecimal.valueOf(effectiveVorschaedenHoehe).setScale(2, RoundingMode.HALF_UP)
+                        kleintiereVorhanden = kleintiere
+                        ehrenamtAktiv = ehrenamt
+                        immobilienbesitz = immobilien
+                    }
+                    variablen["privathaftpflichtDetailsId"] = svc.create(dto)
+                }
+            }
+        }
 
         return try {
-            val result = camundaClient
-                .newCreateInstanceCommand()
-                .bpmnProcessId(onboardingProcessId)
-                .latestVersion()
-                .variables(variablen)
-                .send()
-                .join()
+            val result = try {
+                camundaClient
+                    .newCreateInstanceCommand()
+                    .bpmnProcessId(onboardingProcessId)
+                    .latestVersion()
+                    .variables(variablen)
+                    .send()
+                    .join()
+            } catch (firstErr: Exception) {
+                if (camundaAutoDeployService == null) throw firstErr
+                logger.info("Deploye Camunda-Ressourcen nach und wiederhole Start von {}...", onboardingProcessId)
+                camundaAutoDeployService.deployAll(force = false)
+                camundaClient
+                    .newCreateInstanceCommand()
+                    .bpmnProcessId(onboardingProcessId)
+                    .latestVersion()
+                    .variables(variablen)
+                    .send()
+                    .join()
+            }
 
             pendingSnapshots[result.processInstanceKey] = PendingAntragSnapshot(
                 vorname = vorname,
                 nachname = nachname,
                 email = request.email?.trim()?.ifBlank { null },
+                sparteKey = normalizedSparteKey,
                 sparteName = sparteEntity.name,
                 tarifId = tarifEntity?.id,
                 tarifName = effectiveTarifName.ifBlank { null },
                 tarifvariante = effectiveTarifVariante.ifBlank { null },
                 grundpraemieMonatlich = tarifEntity?.grundpraemieMonatlich,
+                basisJahrespraemie = basisJahrespraemie,
                 deckungssumme = tarifEntity?.deckungssumme,
                 zahlungsweise = effectiveZahlungsweise,
                 startedAt = Instant.now().toString()
@@ -400,6 +879,7 @@ class AntragRestController(
                     status = "EINGEGANGEN",
                     processId = onboardingProcessId,
                     sparteId = sparteId,
+                    sparteKey = normalizedSparteKey,
                     sparteName = sparteEntity.name,
                     tarifId = tarifEntity?.id,
                     tarifName = effectiveTarifName.ifBlank { null },
@@ -496,7 +976,22 @@ class AntragRestController(
 
         if (vertrag != null) {
             val statusName = vertrag.status?.name ?: "EINGEGANGEN"
-            val derivedProcessState = camundaInfo?.state ?: if (statusName == "IN_PRUEFUNG") "ACTIVE" else "COMPLETED"
+            val widerrufTaskKey = if (statusName == "AKTIVIERT") {
+                findOpenWiderrufUserTaskKey(processInstanceKey)
+            } else null
+            val remainingSec = if (widerrufTaskKey != null && vertrag.aktiviertAmEpochMs != null) {
+                val elapsed = (System.currentTimeMillis() - vertrag.aktiviertAmEpochMs!!) / 1000L
+                (WIDERRUF_WINDOW_SECONDS - elapsed).coerceAtLeast(0L)
+            } else if (widerrufTaskKey != null) {
+                WIDERRUF_WINDOW_SECONDS
+            } else 0L
+
+            val derivedProcessState = camundaInfo?.state ?: if (statusName == "IN_PRUEFUNG" || widerrufTaskKey != null) "ACTIVE" else "COMPLETED"
+            val monatsbeitrag = vertrag.berechneteJahrespraemie
+                ?.divide(BigDecimal("12"), 2, RoundingMode.HALF_UP)
+                ?: vertrag.tarif?.grundpraemieMonatlich
+
+            // Sicherheit: Niemals genehmigungUserTaskKey an das Kundenportal liefern!
             return ResponseEntity.ok(
                 AntragLiveStatusResponse(
                     processInstanceKey = processInstanceKey,
@@ -510,13 +1005,21 @@ class AntragRestController(
                     vorname = vertrag.kundennummer?.vorname,
                     nachname = vertrag.kundennummer?.nachname,
                     email = vertrag.kundennummer?.email,
+                    sparteKey = vertrag.sparteKey,
                     sparteName = vertrag.tarif?.versicherungssparte?.name,
                     tarifId = vertrag.tarif?.id,
                     tarifName = vertrag.tarif?.tarifName,
                     tarifvariante = vertrag.tarif?.tarifvariante,
                     grundpraemieMonatlich = vertrag.tarif?.grundpraemieMonatlich,
+                    basisJahrespraemie = vertrag.basisJahrespraemie,
+                    dmnZuschlagJahrEuro = vertrag.dmnZuschlagJahrEuro,
+                    berechneteJahrespraemie = vertrag.berechneteJahrespraemie,
+                    monatsbeitrag = monatsbeitrag,
+                    treuerabattAngewendet = vertrag.treuerabattAngewendet,
                     deckungssumme = vertrag.tarif?.deckungssumme,
                     zahlungsweise = vertrag.zahlungsweise?.name,
+                    widerrufAktiv = widerrufTaskKey != null,
+                    remainingWiderrufSeconds = remainingSec,
                     schufaBonitaetsScore = vertrag.schufaBonitaetsScore,
                     schufaDokumentName = vertrag.schufaDokumentName,
                     schufaAusstellungsdatum = vertrag.schufaAusstellungsdatum,
@@ -544,11 +1047,13 @@ class AntragRestController(
                     vorname = snapshot?.vorname,
                     nachname = snapshot?.nachname,
                     email = snapshot?.email,
+                    sparteKey = snapshot?.sparteKey,
                     sparteName = snapshot?.sparteName,
                     tarifId = snapshot?.tarifId,
                     tarifName = snapshot?.tarifName,
                     tarifvariante = snapshot?.tarifvariante,
                     grundpraemieMonatlich = snapshot?.grundpraemieMonatlich,
+                    basisJahrespraemie = snapshot?.basisJahrespraemie,
                     deckungssumme = snapshot?.deckungssumme,
                     zahlungsweise = snapshot?.zahlungsweise
                 )
@@ -557,6 +1062,47 @@ class AntragRestController(
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
             AntragErrorResponse("Kein Vorgang mit der Vorgangs-ID $processInstanceKey gefunden.")
+        )
+    }
+
+    @PostMapping("/status/{processInstanceKey}/widerrufen")
+    fun widerrufeImZeitfenster(
+        @PathVariable processInstanceKey: Long,
+        @RequestBody(required = false) request: WiderrufRequest?
+    ): ResponseEntity<Any> {
+        val widerrufTaskKey = findOpenWiderrufUserTaskKey(processInstanceKey)
+            ?: return ResponseEntity.status(HttpStatus.CONFLICT).body(
+                AntragErrorResponse(
+                    "Das 30-Sekunden-Widerrufsfenster ist bereits abgelaufen oder es ist kein offener Widerrufs-Task vorhanden. Sie können den Vertrag jederzeit regulär im Digitalen Postfach kündigen."
+                )
+            )
+
+        val grund = request?.kuendigungsgrund?.trim()?.ifBlank { null }
+            ?: "Sofort-Widerruf innerhalb des 30-Sekunden-Widerrufsfensters"
+
+        vertragRepository.findFirstByProcessInstanceKey(processInstanceKey)?.id?.let { vId ->
+            runCatching { vertragService.saveKuendigungsgrund(vId, grund) }
+        }
+
+        val completed = completeCamundaUserTask(
+            widerrufTaskKey,
+            mapOf("kuendigungsgrund" to grund)
+        )
+        if (!completed) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(
+                AntragErrorResponse(
+                    "Der Widerruf konnte nicht mehr abgeschlossen werden (die 30-Sekunden-Frist ist vermutlich gerade abgelaufen)."
+                )
+            )
+        }
+
+        return ResponseEntity.ok(
+            mapOf(
+                "processInstanceKey" to processInstanceKey,
+                "widerrufen" to true,
+                "kuendigungsgrund" to grund,
+                "erwarteterStatus" to "DEAKTIVIERT"
+            )
         )
     }
 
@@ -606,7 +1152,6 @@ class AntragRestController(
     }
 
     @PostMapping("/vertraege/{id}/kuendigen")
-    @Transactional(readOnly = true)
     fun kuendigeVertrag(
         @PathVariable id: Long,
         @RequestBody(required = false) request: KuendigungRequest?
@@ -625,13 +1170,25 @@ class AntragRestController(
             )
         }
 
-        val aktion = request?.aktion?.trim()?.uppercase()?.ifBlank { null } ?: "KUENDIGEN"
+        val rawAktion = request?.aktion?.trim()?.uppercase()?.ifBlank { null } ?: "KUENDIGEN"
+        val aktion = if (rawAktion == "BEHALTEN") "ANGEBOT_ANGENOMMEN" else rawAktion
         if (aktion != "ANGEBOT_ANGENOMMEN" && aktion != "KUENDIGEN") {
             return ResponseEntity.badRequest().body(
                 AntragErrorResponse(
-                    "Ungültige Aktion '$aktion'. Erwartet wird 'ANGEBOT_ANGENOMMEN' oder 'KUENDIGEN'."
+                    "Ungültige Aktion '$rawAktion'. Erwartet wird 'ANGEBOT_ANGENOMMEN' oder 'KUENDIGEN'."
                 )
             )
+        }
+
+        var updatedDto: VertragDTO? = null
+        if (aktion == "ANGEBOT_ANGENOMMEN") {
+            updatedDto = try {
+                vertragService.applyTreuerabattOnce(id)
+            } catch (ex: IllegalStateException) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(
+                    AntragErrorResponse(ex.message ?: "Treuerabatt wurde für Vertrag #$id bereits gewährt.")
+                )
+            }
         }
 
         val kuendigungsgrund = request?.kuendigungsgrund?.trim()?.ifBlank { null } ?: "Nicht angegeben"
@@ -655,10 +1212,8 @@ class AntragRestController(
                 .join()
 
             val erwarteterStatus = if (aktion == "ANGEBOT_ANGENOMMEN") "AKTIVIERT" else "DEAKTIVIERT"
-            if (aktion == "ANGEBOT_ANGENOMMEN") {
-                runCatching { vertragService.get(id) }
-                    .getOrNull()
-                    ?.let { mailNotificationService.sendVertragReaktiviertMail(it) }
+            if (aktion == "ANGEBOT_ANGENOMMEN" && updatedDto != null) {
+                mailNotificationService.sendVertragReaktiviertMail(updatedDto)
             }
             ResponseEntity.ok(
                 KuendigungResponse(
@@ -668,7 +1223,10 @@ class AntragRestController(
                     aktion = aktion,
                     kuendigungsgrund = kuendigungsgrund,
                     vertragsstatus = vertrag.status?.name ?: "AKTIVIERT",
-                    erwarteterStatus = erwarteterStatus
+                    erwarteterStatus = erwarteterStatus,
+                    treuerabattAngewendet = updatedDto?.treuerabattAngewendet ?: vertrag.treuerabattAngewendet,
+                    berechneteJahrespraemie = updatedDto?.berechneteJahrespraemie ?: vertrag.berechneteJahrespraemie,
+                    monatsbeitrag = updatedDto?.monatsbeitrag
                 )
             )
         } catch (ex: Exception) {
@@ -703,10 +1261,18 @@ class AntragRestController(
         vorname = kundennummer?.vorname,
         nachname = kundennummer?.nachname,
         email = kundennummer?.email,
+        sparteKey = sparteKey,
         sparteName = tarif?.versicherungssparte?.name,
         tarifName = tarif?.tarifName,
         tarifvariante = tarif?.tarifvariante,
         grundpraemieMonatlich = tarif?.grundpraemieMonatlich,
+        basisJahrespraemie = basisJahrespraemie,
+        dmnZuschlagJahrEuro = dmnZuschlagJahrEuro,
+        berechneteJahrespraemie = berechneteJahrespraemie,
+        monatsbeitrag = berechneteJahrespraemie
+            ?.divide(BigDecimal("12"), 2, RoundingMode.HALF_UP)
+            ?: tarif?.grundpraemieMonatlich,
+        treuerabattAngewendet = treuerabattAngewendet,
         deckungssumme = tarif?.deckungssumme,
         zahlungsweise = zahlungsweise?.name,
         schufaBonitaetsScore = schufaBonitaetsScore,
@@ -729,6 +1295,45 @@ class AntragRestController(
         } else {
             "Ablehnung nach Prüfung der Annahmerichtlinien."
         }
+    }
+
+    private fun findOpenWiderrufUserTaskKey(processInstanceKey: Long): Long? {
+        return runCatching {
+            val base = camundaRestAddress.trimEnd('/')
+            val payload = """{"filter":{"state":"CREATED","processInstanceKey":"$processInstanceKey","elementId":"Activity_0jkkech"}}"""
+            val request = HttpRequest.newBuilder()
+                .uri(URI.create("$base/v2/user-tasks/search"))
+                .timeout(Duration.ofSeconds(2))
+                .header("Authorization", camundaBasicAuthHeader())
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(payload, StandardCharsets.UTF_8))
+                .build()
+            val response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
+            if (response.statusCode() !in 200..299 || response.body().isNullOrBlank()) return null
+            val parsed = jsonParser.parseMap(response.body())
+            val items = parsed["items"] as? List<*> ?: return null
+            val match = items
+                .mapNotNull { it as? Map<*, *> }
+                .firstOrNull { it["elementId"]?.toString() == "Activity_0jkkech" }
+                ?: return null
+            (match["userTaskKey"] ?: match["key"])?.toString()?.toLongOrNull()
+        }.getOrNull()
+    }
+
+    private fun completeCamundaUserTask(userTaskKey: Long, variables: Map<String, Any>): Boolean {
+        return runCatching {
+            val base = camundaRestAddress.trimEnd('/')
+            val body = jsonMapper.writeValueAsString(mapOf("variables" to variables))
+            val request = HttpRequest.newBuilder()
+                .uri(URI.create("$base/v2/user-tasks/$userTaskKey/completion"))
+                .timeout(Duration.ofSeconds(4))
+                .header("Authorization", camundaBasicAuthHeader())
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
+                .build()
+            val response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
+            response.statusCode() in 200..299
+        }.getOrDefault(false)
     }
 
     private fun fetchCamundaInstance(processInstanceKey: Long): CamundaInstanceInfo? {
@@ -813,6 +1418,47 @@ class AntragRestController(
         return Period.between(parsed, today).years
     }
 
+    private fun extractVorerkrankungenList(request: AntragRequest): List<String> {
+        request.vorerkrankungenListe?.filter { it.isNotBlank() }?.let {
+            if (it.isNotEmpty()) return it.map { v -> v.trim() }
+        }
+        return when (val raw = request.vorerkrankungen) {
+            is Collection<*> -> raw.mapNotNull { it?.toString()?.trim()?.ifBlank { null } }
+            is String -> raw.split(",").mapNotNull { item ->
+                val clean = item.trim()
+                if (clean.isBlank() || clean.equals("false", true) || clean.equals("true", true)) null else clean
+            }
+            else -> emptyList()
+        }
+    }
+
+    private fun normalizeSparteKey(sparteEingabe: String, tarifName: String?): String {
+        val s = "${sparteEingabe.trim()} ${tarifName.orEmpty().trim()}".lowercase()
+        return when {
+            s.contains("kfz") || s.contains("auto") || s.contains("fahrzeug") || s.contains("kasko") -> "KFZ"
+            s.contains("hausrat") -> "HAUSRAT"
+            s.contains("privathaftpflicht") || s.contains("haftpflicht") || s.contains("phv") -> "PRIVATHAFTPFLICHT"
+            s.contains("pflege") -> "pflegezusatz"
+            s.contains("zahn") -> "zahnzusatz"
+            else -> "zahnzusatz"
+        }
+    }
+
+    private fun inferSparteFromTarif(tarifName: String?): String? {
+        val lower = tarifName?.lowercase() ?: return null
+        return when {
+            lower.contains("kfz") -> "KFZ"
+            lower.contains("hausrat") -> "HAUSRAT"
+            lower.contains("haftpflicht") -> "PRIVATHAFTPFLICHT"
+            lower.contains("pflege") -> "pflegezusatz"
+            lower.contains("zahn") -> "zahnzusatz"
+            else -> null
+        }
+    }
+
+    private fun deriveSparteKeyFromTarif(tarif: Tarif): String =
+        normalizeSparteKey(tarif.versicherungssparte?.name.orEmpty(), tarif.tarifName)
+
     private fun resolveSparte(eingabe: String): Versicherungssparte? {
         val numericId = eingabe.toLongOrNull()
         if (numericId != null) {
@@ -838,6 +1484,7 @@ class AntragRestController(
 
     private fun resolveTarif(
         sparteId: Long,
+        sparteKey: String,
         tarifID: Long?,
         tarifName: String?,
         tarifvariante: String?
@@ -865,6 +1512,21 @@ class AntragRestController(
                 it.tarifName.equals(cleanName, ignoreCase = true)
             }
             if (byName != null) return byName
+        }
+
+        val preferredDefaultName = when (sparteKey) {
+            "zahnzusatz" -> "Zahnzusatz Direkt"
+            "pflegezusatz" -> "Pflegezusatz Direkt"
+            "HAUSRAT" -> "Hausrat Direkt"
+            "PRIVATHAFTPFLICHT" -> "Privathaftpflicht Direkt"
+            "KFZ" -> if (cleanVariante.equals("KFZ_VOLLKASKO", true)) "KFZ-Vollkasko"
+                else if (cleanVariante.equals("KFZ_TEILKASKO", true)) "KFZ-Teilkasko"
+                else "KFZ-Haftpflicht"
+            else -> null
+        }
+        if (preferredDefaultName != null && cleanName.isBlank()) {
+            spartenTarife.firstOrNull { it.tarifName.equals(preferredDefaultName, ignoreCase = true) }
+                ?.let { return it }
         }
 
         return if (cleanName.isBlank()) spartenTarife.firstOrNull() else null
@@ -901,6 +1563,7 @@ class AntragRestController(
 
     companion object {
         private const val DEFAULT_BONITAET_SCORE = 80
+        private const val WIDERRUF_WINDOW_SECONDS = 30L
         private const val MAX_SCHUFA_PDF_BYTES = 5L * 1024L * 1024L
         private val NACHWEIS_CACHE_TTL: Duration = Duration.ofMinutes(30)
         private const val MAX_NACHWEIS_CACHE_ENTRIES = 100
@@ -929,7 +1592,7 @@ class AntragRestController(
                 val cleanAntragVorname = antragVorname.trim().replace(Regex("\\s+"), " ")
                 val cleanAntragNachname = antragNachname.trim().replace(Regex("\\s+"), " ")
                 val cleanPdfVorname = pdfVorname?.trim()?.replace(Regex("\\s+"), " ").orEmpty()
-                val cleanPdfNachname = pdfPdfSafeName(cleanPdfVorname, pdfNachname)
+                val cleanPdfNachname = pdfNachname?.trim()?.replace(Regex("\\s+"), " ").orEmpty()
 
                 if (cleanPdfVorname.isBlank() || cleanPdfNachname.isBlank()) {
                     abweichungen += "Name im Bonitätsnachweis konnte nicht eindeutig verifiziert werden (Antrag: '$cleanAntragVorname $cleanAntragNachname')"
@@ -957,8 +1620,5 @@ class AntragRestController(
                 bonitaetAbweichungHinweis = abweichungen.joinToString(" · ").ifBlank { null }
             )
         }
-
-        private fun pdfPdfSafeName(pdfVorname: String, rawNachname: String?): String =
-            rawNachname?.trim()?.replace(Regex("\\s+"), " ").orEmpty()
     }
 }

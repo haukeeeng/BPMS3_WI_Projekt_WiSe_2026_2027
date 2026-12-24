@@ -63,6 +63,21 @@
           <text>manuellePruefungErforderlich = true or (schufaKorrekturHinweis != null and schufaKorrekturHinweis != "")</text>
         </inputExpression>
       </input>
+      <input id="InputClause_zz_kum_zuschlag" label="zahnZuschlag">
+        <inputExpression id="LiteralExpression_zz_kum_zuschlag" typeRef="number">
+          <text>if zahnZuschlagJahrEuro != null then zahnZuschlagJahrEuro else 0</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_zz_kum_zahnersatz" label="zahnersatzErneuerungsbeduerftig">
+        <inputExpression id="LiteralExpression_zz_kum_zahnersatz" typeRef="boolean">
+          <text>if zahnersatzErneuerungsbeduerftig != null then zahnersatzErneuerungsbeduerftig else false</text>
+        </inputExpression>
+      </input>
+      <input id="InputClause_zz_kum_erstattung" label="erstattungssatz">
+        <inputExpression id="LiteralExpression_zz_kum_erstattung" typeRef="string">
+          <text>if gewuenschterErstattungssatzProzent != null then string(gewuenschterErstattungssatzProzent) else "80"</text>
+        </inputExpression>
+      </input>
       <output id="OutputClause_ve_zz_status" label="vertragsstatus" name="vertragsstatus" typeRef="string" biodi:width="180" />
       <rule id="DecisionRule_ve_zz_01">
         <description>1. Minderjährig (&lt; 18 Jahre)</description>
@@ -100,6 +115,15 @@
           <text></text>
         </inputEntry>
         <inputEntry id="UnaryTests_mp_zz_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_1_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_1_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_1_3">
           <text></text>
         </inputEntry>
         <outputEntry id="LiteralExpression_ve_zz_out_01">
@@ -144,6 +168,15 @@
         <inputEntry id="UnaryTests_mp_zz_2">
           <text></text>
         </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_2_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_2_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_2_3">
+          <text></text>
+        </inputEntry>
         <outputEntry id="LiteralExpression_ve_zz_out_02">
           <text>"ABGELEHNT"</text>
         </outputEntry>
@@ -184,6 +217,15 @@
           <text></text>
         </inputEntry>
         <inputEntry id="UnaryTests_mp_zz_3">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_3_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_3_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_3_3">
           <text></text>
         </inputEntry>
         <outputEntry id="LiteralExpression_ve_zz_out_03">
@@ -228,6 +270,15 @@
         <inputEntry id="UnaryTests_mp_zz_4">
           <text></text>
         </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_4_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_4_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_4_3">
+          <text></text>
+        </inputEntry>
         <outputEntry id="LiteralExpression_ve_zz_out_04">
           <text>"ABGELEHNT"</text>
         </outputEntry>
@@ -270,6 +321,15 @@
         <inputEntry id="UnaryTests_mp_guard_zz_flag">
           <text>true</text>
         </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_5_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_5_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_5_3">
+          <text></text>
+        </inputEntry>
         <outputEntry id="LiteralExpression_mp_guard_zz_out">
           <text>"IN_PRUEFUNG"</text>
         </outputEntry>
@@ -310,6 +370,15 @@
           <text></text>
         </inputEntry>
         <inputEntry id="UnaryTests_mp_zz_5">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_6_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_6_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_6_3">
           <text></text>
         </inputEntry>
         <outputEntry id="LiteralExpression_ve_zz_out_05">
@@ -354,6 +423,15 @@
         <inputEntry id="UnaryTests_mp_zz_6">
           <text></text>
         </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_7_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_7_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_7_3">
+          <text></text>
+        </inputEntry>
         <outputEntry id="LiteralExpression_ve_zz_out_06">
           <text>"IN_PRUEFUNG"</text>
         </outputEntry>
@@ -394,6 +472,15 @@
           <text></text>
         </inputEntry>
         <inputEntry id="UnaryTests_mp_zz_7">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_8_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_8_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_8_3">
           <text></text>
         </inputEntry>
         <outputEntry id="LiteralExpression_ve_zz_out_07">
@@ -438,6 +525,15 @@
         <inputEntry id="UnaryTests_mp_zz_8">
           <text></text>
         </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_9_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_9_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_9_3">
+          <text></text>
+        </inputEntry>
         <outputEntry id="LiteralExpression_ve_zz_out_08">
           <text>"IN_PRUEFUNG"</text>
         </outputEntry>
@@ -478,6 +574,15 @@
           <text></text>
         </inputEntry>
         <inputEntry id="UnaryTests_mp_zz_9">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_10_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_10_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_10_3">
           <text></text>
         </inputEntry>
         <outputEntry id="LiteralExpression_ve_zz_out_09">
@@ -522,6 +627,15 @@
         <inputEntry id="UnaryTests_mp_zz_10">
           <text></text>
         </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_11_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_11_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_11_3">
+          <text></text>
+        </inputEntry>
         <outputEntry id="LiteralExpression_ve_zz_out_10">
           <text>"IN_PRUEFUNG"</text>
         </outputEntry>
@@ -562,6 +676,15 @@
           <text></text>
         </inputEntry>
         <inputEntry id="UnaryTests_mp_zz_11">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_12_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_12_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_12_3">
           <text></text>
         </inputEntry>
         <outputEntry id="LiteralExpression_ve_zz_out_11">
@@ -606,6 +729,15 @@
         <inputEntry id="UnaryTests_mp_zz_12">
           <text></text>
         </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_13_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_13_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_13_3">
+          <text></text>
+        </inputEntry>
         <outputEntry id="LiteralExpression_ve_zz_out_12">
           <text>"IN_PRUEFUNG"</text>
         </outputEntry>
@@ -646,6 +778,15 @@
           <text></text>
         </inputEntry>
         <inputEntry id="UnaryTests_mp_zz_13">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_14_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_14_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_14_3">
           <text></text>
         </inputEntry>
         <outputEntry id="LiteralExpression_ve_zz_out_13">
@@ -690,7 +831,118 @@
         <inputEntry id="UnaryTests_mp_zz_14">
           <text></text>
         </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_15_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_15_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_15_3">
+          <text></text>
+        </inputEntry>
         <outputEntry id="LiteralExpression_ve_zz_out_14">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_zz_kumulation_zuschlag">
+        <description>Kumulationsrisiko: Zahnzusatz-Risikozuschlag ab 220 EUR/Jahr</description>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zuschlag_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zuschlag_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zuschlag_3">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zuschlag_4">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zuschlag_5">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zuschlag_6">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zuschlag_7">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zuschlag_8">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zuschlag_9">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zuschlag_10">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zuschlag_11">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zuschlag_12">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zuschlag_13">
+          <text>&gt;= 220</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zuschlag_14">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zuschlag_15">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_DecisionRule_ve_zz_kumulation_zuschlag_out">
+          <text>"IN_PRUEFUNG"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_ve_zz_kumulation_zahnersatz">
+        <description>Kumulationsrisiko: &gt;= 3 fehlende Zähne mit erneuerungsbedürftigem Zahnersatz und 90/100 % Erstattung</description>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zahnersatz_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zahnersatz_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zahnersatz_3">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zahnersatz_4">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zahnersatz_5">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zahnersatz_6">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zahnersatz_7">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zahnersatz_8">
+          <text>&gt;= 3</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zahnersatz_9">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zahnersatz_10">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zahnersatz_11">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zahnersatz_12">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zahnersatz_13">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zahnersatz_14">
+          <text>true</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_DecisionRule_ve_zz_kumulation_zahnersatz_15">
+          <text>"90", "100"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_DecisionRule_ve_zz_kumulation_zahnersatz_out">
           <text>"IN_PRUEFUNG"</text>
         </outputEntry>
       </rule>
@@ -730,6 +982,15 @@
           <text></text>
         </inputEntry>
         <inputEntry id="UnaryTests_mp_zz_15">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_16_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_16_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_zz_kum_16_3">
           <text></text>
         </inputEntry>
         <outputEntry id="LiteralExpression_ve_zz_out_15">

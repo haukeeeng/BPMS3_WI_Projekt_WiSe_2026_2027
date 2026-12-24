@@ -446,7 +446,7 @@
     <bpmn:sequenceFlow id="Flow_1utoknv" sourceRef="Activity_1abby03" targetRef="Gateway_0le7j8z" />
     <bpmn:businessRuleTask id="Activity_1abby03" name="Haftpflicht berechnen">
       <bpmn:extensionElements>
-        <zeebe:calledDecision decisionId="phv_praemie" resultVariable="phvJahrespraemieEuro" />
+        <zeebe:calledDecision decisionId="privathaftpflicht_praemie" resultVariable="phvJahrespraemieEuro" />
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_0giysdt</bpmn:incoming>
       <bpmn:outgoing>Flow_1utoknv</bpmn:outgoing>

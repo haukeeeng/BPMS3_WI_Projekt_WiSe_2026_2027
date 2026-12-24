@@ -25,13 +25,17 @@ class PflegezusatzJobWorker(
 
     init {
         logger.info("Starting PflegezusatzJobWorker...")
-        camundaClient.newTopologyRequest().send().join()
-        camundaClient.newWorker()
-            .jobType(savePflegezusatzDetailsJobType)
-            .handler(SavePflegezusatzDetailsJobHandler(pflegezusatzDetailsService))
-            .timeout(Duration.ofSeconds(10).toMillis())
-            .open()
-        logger.info("Worker <{}> opened", savePflegezusatzDetailsJobType)
+        runCatching {
+            camundaClient.newTopologyRequest().send().join()
+            camundaClient.newWorker()
+                .jobType(savePflegezusatzDetailsJobType)
+                .handler(SavePflegezusatzDetailsJobHandler(pflegezusatzDetailsService))
+                .timeout(Duration.ofSeconds(10).toMillis())
+                .open()
+            logger.info("Worker <{}> opened", savePflegezusatzDetailsJobType)
+        }.onFailure { err ->
+            logger.warn("PflegezusatzJobWorker konnte noch nicht geöffnet werden: {}", err.message)
+        }
     }
 }
 

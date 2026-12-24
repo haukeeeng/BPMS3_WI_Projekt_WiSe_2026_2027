@@ -9,7 +9,7 @@
   "id": "Form_zhqo3sy",
   "components": [
     {
-      "text": "## Risikoprüfung & Genehmigung\n\nOnline-Antrag im Self-Service-Gesundheitstarif zur manuellen Risikoprüfung (`IN_PRUEFUNG`).\n\n{{#if Vertrag.id}}**Vertrags-ID:** {{Vertrag.id}} · {{/if}}{{#if kundennummer}}**Kundennummer:** {{kundennummer}} · {{/if}}**Kundentyp:** {{ if neukunde = true then \"Neukunde\" else \"Bestandskunde\" }} · **Kanal:** Online-Kundenportal (Self-Service)",
+      "text": "## Risikoprüfung & Genehmigung\n\nOnline-Antrag aus dem Self-Service-Kundenportal zur manuellen Risikoprüfung (`IN_PRUEFUNG`).\n\n{{#if Vertrag.id}}**Vertrags-ID:** {{Vertrag.id}} · {{/if}}{{#if kundennummer}}**Kundennummer:** {{kundennummer}} · {{/if}}**Kundentyp:** {{ if neukunde = true then \"Neukunde\" else \"Bestandskunde\" }} · **Kanal:** Online-Kundenportal (Self-Service)",
       "type": "text",
       "layout": {
         "row": "Row_0p6v2he",
@@ -174,6 +174,34 @@
           },
           "id": "Field_1zahlung01",
           "key": "zahlungsweise",
+          "readonly": true
+        },
+        {
+          "label": "Berechnete Jahresprämie (€)",
+          "type": "number",
+          "layout": {
+            "row": "Row_0tarif_dmn",
+            "columns": null
+          },
+          "id": "Field_1jahrespraemie01",
+          "key": "berechneteJahrespraemie",
+          "conditional": {
+            "hide": "=berechneteJahrespraemie = null"
+          },
+          "readonly": true
+        },
+        {
+          "label": "DMN-Risikozuschlag / Tarifwert (€/Jahr)",
+          "type": "number",
+          "layout": {
+            "row": "Row_0tarif_dmn",
+            "columns": null
+          },
+          "id": "Field_1dmnzuschlag01",
+          "key": "dmnZuschlagJahrEuro",
+          "conditional": {
+            "hide": "=dmnZuschlagJahrEuro = null"
+          },
           "readonly": true
         },
         {

@@ -36,23 +36,31 @@ export const BACKEND_SLOTS = {
   startAntragPath: "/api/antrag/start",
   statusPath: "/api/antrag/status",
   contractsPath: "/api/antrag/vertraege",
+  stammdatenPath: "/api/antrag/stammdaten",
+  camundaDeployPath: "/api/antrag/camunda/deploy",
   schufaUploadPath: "/api/antrag/dokument/schufa",
   supportAnfragePath: "/api/support/anfrage",
+  widerruf30sPath: (instanceKey: number | string) =>
+    `/api/antrag/status/${instanceKey}/widerrufen`,
   cancelContractPath: (id: number) => `/api/antrag/vertraege/${id}/kuendigen`,
   policyPdfPath: (id: number) => `/api/antrag/vertraege/${id}/police.pdf`,
   endpoints: {
     createApplication: "POST /api/antrag/start",
+    listPublicCatalog: "GET /api/antrag/stammdaten",
+    deployCamundaModels: "POST /api/antrag/camunda/deploy",
     listOwnProcesses: "GET /api/antrag/vertraege",
     deleteAllContracts: "DELETE /api/antrag/vertraege",
     downloadPolicyPdf: "GET /api/antrag/vertraege/{id}/police.pdf",
+    revoke30sWindow: "POST /api/antrag/status/{instanceKey}/widerrufen",
     revokeProcess: "POST /api/antrag/vertraege/{id}/kuendigen",
   },
 } as const
 
 export const CAMUNDA_SLOTS = {
-  onboardingProcessId: "BPA-C-Online-Gesundheit",
+  onboardingProcessId: "BPMS_3_final_prototyp_edit",
+  legacyOnboardingProcessId: "BPA-C-Online-Gesundheit",
   retentionProcessId: "BPA-C-Rueckgewinnung",
   supportProcessId: "BPA-C-Support",
   revocationMessageName: "msg_widerruf",
-  revocationFormKey: "camunda-form:widerruf-v1",
+  revocationFormKey: "Form_prototyp_widerruf",
 } as const

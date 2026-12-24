@@ -50,6 +50,7 @@ class TarifService(
         target.tarifName = source.tarifName
         target.tarifvariante = source.tarifvariante
         target.grundpraemieMonatlich = source.grundpraemieMonatlich
+        target.basisJahrespraemie = source.basisJahrespraemie
         target.deckungssumme = source.deckungssumme
         target.beschreibung = source.beschreibung
         target.versicherungssparteId = source.versicherungssparte?.id
@@ -60,6 +61,7 @@ class TarifService(
         target.tarifName = source.tarifName
         target.tarifvariante = source.tarifvariante
         target.grundpraemieMonatlich = source.grundpraemieMonatlich
+        target.basisJahrespraemie = source.basisJahrespraemie
         target.deckungssumme = source.deckungssumme
         target.beschreibung = source.beschreibung
         target.versicherungssparte = source.versicherungssparteId?.let { id ->

@@ -20,6 +20,7 @@ import {
   XCircleIcon,
   XIcon,
 } from "lucide-react"
+import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -45,13 +46,21 @@ interface LiveStatusData {
   vorname?: string | null
   nachname?: string | null
   email?: string | null
+  sparteKey?: string | null
   sparteName?: string | null
   tarifId?: number | null
   tarifName?: string | null
   tarifvariante?: string | null
   grundpraemieMonatlich?: number | null
+  basisJahrespraemie?: number | null
+  dmnZuschlagJahrEuro?: number | null
+  berechneteJahrespraemie?: number | null
+  monatsbeitrag?: number | null
+  treuerabattAngewendet?: boolean
   deckungssumme?: number | null
   zahlungsweise?: string | null
+  widerrufAktiv?: boolean
+  remainingWiderrufSeconds?: number
   ablehnungsgrund?: string | null
   pruefnotiz?: string | null
 }
@@ -64,10 +73,16 @@ interface VertragListItem {
   vorname?: string | null
   nachname?: string | null
   email?: string | null
+  sparteKey?: string | null
   sparteName?: string | null
   tarifName?: string | null
   tarifvariante?: string | null
   grundpraemieMonatlich?: number | null
+  basisJahrespraemie?: number | null
+  dmnZuschlagJahrEuro?: number | null
+  berechneteJahrespraemie?: number | null
+  monatsbeitrag?: number | null
+  treuerabattAngewendet?: boolean
   deckungssumme?: number | null
   zahlungsweise?: string | null
   ablehnungsgrund?: string | null
@@ -193,6 +208,9 @@ function StatusPageInner() {
   } | null>(null)
   const [isLoadingStatus, setIsLoadingStatus] = useState<boolean>(false)
   const [hasResolvedFallback, setHasResolvedFallback] = useState<boolean>(false)
+  const [widerrufGrund, setWiderrufGrund] = useState<string>("")
+  const [isRevoking, setIsRevoking] = useState<boolean>(false)
+  const [countdownSec, setCountdownSec] = useState<number>(0)
 
   const handleClerkEmail = useCallback((email: string | null) => {
     setClerkEmail(email)
@@ -298,6 +316,9 @@ function StatusPageInner() {
       }
       setStatusError(null)
       setLiveStatus(res.data)
+      setCountdownSec(
+        res.data.widerrufAktiv ? (res.data.remainingWiderrufSeconds ?? 0) : 0
+      )
     },
     [urlInstanceKey, storedInstanceKey]
   )
@@ -338,7 +359,67 @@ function StatusPageInner() {
 
   const activeStatusValue = currentLiveStatus?.vertragsstatus
   const shouldPoll =
-    Boolean(targetInstanceKey) && isPollingStatus(activeStatusValue)
+    Boolean(targetInstanceKey) &&
+    (isPollingStatus(activeStatusValue) ||
+      Boolean(currentLiveStatus?.widerrufAktiv))
+
+  useEffect(() => {
+    if (!currentLiveStatus?.widerrufAktiv) return
+    const tick = window.setInterval(() => {
+      setCountdownSec((prev) => (prev > 0 ? prev - 1 : 0))
+    }, 1000)
+    return () => window.clearInterval(tick)
+  }, [currentLiveStatus?.widerrufAktiv])
+
+  const handleSofortWiderruf = useCallback(async () => {
+    if (!targetInstanceKey) return
+    setIsRevoking(true)
+    try {
+      const response = await fetch(
+        `${BACKEND_SLOTS.baseUrl}${BACKEND_SLOTS.widerruf30sPath(targetInstanceKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            kuendigungsgrund:
+              widerrufGrund.trim() ||
+              "Sofort-Widerruf innerhalb des 30-Sekunden-Widerrufsfensters",
+          }),
+        }
+      )
+      const payload = (await response.json().catch(() => ({}))) as Record<
+        string,
+        unknown
+      >
+      if (!response.ok) {
+        const msg =
+          typeof payload.error === "string"
+            ? payload.error
+            : "Das 30-Sekunden-Widerrufsfenster ist bereits abgelaufen."
+        toast.error("Widerruf nicht mehr möglich", { description: msg })
+        return
+      }
+      toast.success("Sofort-Widerruf ausgeführt", {
+        description:
+          "Der Vertrag wird im laufenden Prozess deaktiviert. Die Bestätigung erscheint im Digitalen Postfach.",
+      })
+      setCountdownSec(0)
+      const refreshed = await loadLiveStatus(targetInstanceKey)
+      applyLiveStatusResult(targetInstanceKey, refreshed, () => false)
+      window.setTimeout(() => {
+        void loadLiveStatus(targetInstanceKey).then((res) =>
+          applyLiveStatusResult(targetInstanceKey, res, () => false)
+        )
+        void syncVisiblePostfachUnread(clerkEmail)
+      }, 900)
+    } catch {
+      toast.error("Verbindungsfehler", {
+        description: "Der Statusdienst ist derzeit nicht erreichbar.",
+      })
+    } finally {
+      setIsRevoking(false)
+    }
+  }, [targetInstanceKey, widerrufGrund, loadLiveStatus, applyLiveStatusResult, clerkEmail])
 
   useEffect(() => {
     if (!targetInstanceKey || !shouldPoll) return
@@ -667,10 +748,13 @@ function StatusPageInner() {
                   <div>
                     <dt className="text-xs text-slate">Beitrag und Zahlweise</dt>
                     <dd className="mt-1 text-xs font-medium text-ink">
-                      {activeDetail.grundpraemieMonatlich != null ? (
+                      {activeDetail.monatsbeitrag != null ||
+                      activeDetail.grundpraemieMonatlich != null ? (
                         <span className="font-mono tabular">
                           {EUR_FORMATTER.format(
-                            activeDetail.grundpraemieMonatlich
+                            activeDetail.monatsbeitrag ??
+                              activeDetail.grundpraemieMonatlich ??
+                              0
                           )}{" "}
                           / Monat
                         </span>
@@ -681,6 +765,33 @@ function StatusPageInner() {
                         <span className="ml-1.5 text-slate">
                           ({ZAHLUNGSWEISE_LABELS[activeDetail.zahlungsweise] ??
                             activeDetail.zahlungsweise})
+                        </span>
+                      )}
+                      {activeDetail.berechneteJahrespraemie != null && (
+                        <span className="mt-0.5 block font-mono text-[0.6875rem] tabular text-slate">
+                          {EUR_FORMATTER.format(
+                            activeDetail.berechneteJahrespraemie
+                          )}{" "}
+                          / Jahr
+                          {activeDetail.dmnZuschlagJahrEuro != null &&
+                            activeDetail.basisJahrespraemie != null && (
+                              <>
+                                {" "}
+                                ({EUR_FORMATTER.format(
+                                  activeDetail.basisJahrespraemie
+                                )}{" "}
+                                +{" "}
+                                {EUR_FORMATTER.format(
+                                  activeDetail.dmnZuschlagJahrEuro
+                                )}
+                                )
+                              </>
+                            )}
+                          {activeDetail.treuerabattAngewendet && (
+                            <span className="ml-1 font-sans font-semibold text-emerald">
+                              · 10 % Treuerabatt
+                            </span>
+                          )}
                         </span>
                       )}
                     </dd>
@@ -703,6 +814,58 @@ function StatusPageInner() {
                     </dd>
                   </div>
                 </dl>
+
+                {isActivated &&
+                  activeDetail.widerrufAktiv &&
+                  countdownSec > 0 && (
+                    <div
+                      role="region"
+                      aria-label="Sofort-Widerrufsfenster"
+                      className="mt-6 rounded-lg border border-emerald/40 bg-emerald-tint/30 p-4 dark:bg-emerald-tint/50"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-sm font-semibold text-ink dark:text-emerald-tint-fg">
+                            Sofort-Widerrufsfenster aktiv (noch{" "}
+                            <span className="font-mono tabular">
+                              {countdownSec} s
+                            </span>
+                            )
+                          </h3>
+                          <p className="mt-1 text-xs leading-relaxed text-slate dark:text-emerald-tint-fg/85">
+                            Demo-Abbildung des 14-tägigen Widerrufsrechts im
+                            laufenden Prozess (Timer{" "}
+                            <span className="font-mono">PT30S</span>). Nach
+                            Ablauf bleibt Ihr Vertrag dauerhaft aktiviert.
+                          </p>
+                        </div>
+                        <span className="inline-flex shrink-0 items-center rounded-full border border-emerald/35 bg-surface px-2.5 py-0.5 font-mono text-xs font-semibold tabular text-emerald">
+                          {countdownSec} s
+                        </span>
+                      </div>
+
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <input
+                          type="text"
+                          value={widerrufGrund}
+                          onChange={(e) => setWiderrufGrund(e.target.value)}
+                          placeholder="Optionaler Grund für den Widerruf"
+                          className="h-9 min-w-56 flex-1 rounded-md border border-[var(--border-control)] bg-surface px-3 text-xs text-ink outline-none placeholder:text-slate focus-visible:ring-2 focus-visible:ring-ring"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={isRevoking}
+                          onClick={() => void handleSofortWiderruf()}
+                        >
+                          {isRevoking
+                            ? "Wird widerrufen…"
+                            : "Vertrag jetzt widerrufen"}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
 
                 {isRejected && (
                   <div
@@ -730,8 +893,8 @@ function StatusPageInner() {
                           >
                             Digitalen Postfach
                           </Link>{" "}
-                          zum Abruf bereit (und wird künftig zusätzlich
-                          automatisiert per E-Mail versendet).
+                          zum Abruf bereit und wurde zusätzlich automatisiert
+                          per E-Mail versendet.
                         </p>
                       </div>
                     </div>

@@ -27,4 +27,10 @@ class FahrzeugDTO(
     var fahrzeugwert: BigDecimal? = null
 
     var erstzulassung: LocalDate? = null
+
+    @Size(max = 20)
+    var hsn: String? = null
+
+    @Size(max = 20)
+    var tsn: String? = null
 }

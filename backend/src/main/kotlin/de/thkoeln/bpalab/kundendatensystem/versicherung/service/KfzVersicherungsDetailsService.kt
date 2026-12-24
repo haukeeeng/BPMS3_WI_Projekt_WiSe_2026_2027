@@ -1,6 +1,7 @@
 package de.thkoeln.bpalab.kundendatensystem.versicherung.service
 
 import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.KfzVersicherungDetails
+import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Vertrag
 import de.thkoeln.bpalab.kundendatensystem.versicherung.model.KfzVersicherungDetailsDTO
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.FahrzeugRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.KfzVersicherungDetailsRepository
@@ -46,6 +47,13 @@ class KfzVersicherungDetailsService(
     fun findByFahrzeugFin(fin: String): List<KfzVersicherungDetailsDTO> =
         kfzVersicherungDetailsRepository.findByFahrzeugFin(fin)
             .map { details -> mapToDTO(details, KfzVersicherungDetailsDTO()) }
+
+    fun linkToVertrag(detailsId: Long, vertrag: Vertrag) {
+        val details = kfzVersicherungDetailsRepository.findById(detailsId)
+            .orElseThrow { NotFoundException("kfzVersicherungDetails not found with id: $detailsId") }
+        details.vertrag = vertrag
+        kfzVersicherungDetailsRepository.save(details)
+    }
 
     fun mapToDTO(details: KfzVersicherungDetails, dto: KfzVersicherungDetailsDTO): KfzVersicherungDetailsDTO {
         dto.id = details.id

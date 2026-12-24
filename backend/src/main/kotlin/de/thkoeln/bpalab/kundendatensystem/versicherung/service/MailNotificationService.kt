@@ -43,14 +43,25 @@ class MailNotificationService(
             append("<p>herzlich willkommen bei der Secure4You AG! Ihr Versicherungsantrag wurde geprüft und Ihr Vertrag ist ab sofort <strong>aktiviert</strong>.</p>")
             append(
                 renderKeyValueTable(
-                    listOf(
-                        "Vertragsnummer" to "#$vertragId",
-                        "Versicherungsnehmer" to kundenName,
-                        "Tarif & Leistungsstufe" to tarifTitle,
-                        "Monatlicher Beitrag" to formatMonthlyPremium(vertrag.grundpraemieMonatlich),
-                        "Deckungssumme" to formatCoverage(vertrag.deckungssumme),
-                        "Zahlungsweise" to formatZahlungsweise(vertrag.zahlungsweise)
-                    )
+                    buildList {
+                        add("Vertragsnummer" to "#$vertragId")
+                        add("Versicherungsnehmer" to kundenName)
+                        add("Versicherungssparte" to (vertrag.versicherungssparteName ?: "Versicherung"))
+                        add("Tarif & Leistungsstufe" to tarifTitle)
+                        vertrag.basisJahrespraemie?.let {
+                            add("Basis-Jahresbeitrag" to formatYearlyPremium(it))
+                        }
+                        vertrag.dmnZuschlagJahrEuro?.let {
+                            add("Risikozuschlag / Tarifwert (DMN)" to formatYearlyPremium(it))
+                        }
+                        vertrag.berechneteJahrespraemie?.let {
+                            val suffix = if (vertrag.treuerabattAngewendet) " (inkl. 10 % Treuerabatt)" else ""
+                            add("Berechneter Jahresbeitrag" to "${formatYearlyPremium(it)}$suffix")
+                        }
+                        add("Monatlicher Beitrag" to formatMonthlyPremium(vertrag.monatsbeitrag ?: vertrag.grundpraemieMonatlich))
+                        add("Deckungssumme" to formatCoverage(vertrag.deckungssumme))
+                        add("Zahlungsweise" to formatZahlungsweise(vertrag.zahlungsweise))
+                    }
                 )
             )
             append("<p>Im Anhang dieser E-Mail erhalten Sie Ihren persönlichen Versicherungsschein (<strong>Police_Vertrag_$vertragId.pdf</strong>).</p>")
@@ -229,6 +240,7 @@ class MailNotificationService(
         val today = LocalDate.now().format(DE_DATE_FORMATTER)
         val kundenName = formatKundenName(vertrag)
         val tarifTitle = formatTarifTitle(vertrag.tarifName, vertrag.tarifvariante)
+        val sparteLabel = vertrag.versicherungssparteName?.takeIf { it.isNotBlank() } ?: "Versicherung"
 
         return ByteArrayOutputStream().use { output ->
             PDDocument().use { doc ->
@@ -239,47 +251,78 @@ class MailNotificationService(
                 val fontRegular = PDType1Font(Standard14Fonts.FontName.HELVETICA)
 
                 PDPageContentStream(doc, page).use { stream ->
-                    var y = 775f
-                    val left = 56f
+                    var y = 780f
+                    val left = 54f
+                    val maxWidth = 486f
 
-                    fun writeLine(text: String, font: PDType1Font = fontRegular, size: Float = 11f, gap: Float = 18f) {
-                        stream.beginText()
-                        stream.setFont(font, size)
-                        stream.newLineAtOffset(left, y)
-                        stream.showText(sanitizePdfText(text))
-                        stream.endText()
-                        y -= gap
+                    fun writeLine(text: String, font: PDType1Font = fontRegular, size: Float = 10.5f, gap: Float = 16f) {
+                        val wrappedLines = wrapPdfText(sanitizePdfText(text), font, size, maxWidth)
+                        for (line in wrappedLines) {
+                            if (y < 60f) break
+                            stream.beginText()
+                            stream.setFont(font, size)
+                            stream.newLineAtOffset(left, y)
+                            stream.showText(line)
+                            stream.endText()
+                            y -= gap
+                        }
                     }
 
-                    writeLine("Secure4You AG - Versicherungsschein (Police)", fontBold, 17f, 22f)
-                    writeLine("Versicherungs- und Self-Service-Portal · Kundenservice Gesundheitstarife", fontRegular, 9.5f, 28f)
+                    writeLine("Secure4You AG – Versicherungsschein (Police)", fontBold, 16f, 22f)
+                    writeLine("Digitales Versicherungs- & Self-Service-Portal · Alle Sparten", fontRegular, 9.5f, 26f)
 
-                    writeLine("Vertragsdaten", fontBold, 12.5f, 20f)
+                    writeLine("Vertragsdaten", fontBold, 12f, 18f)
                     writeLine("Vertragsnummer: #$vertragId")
                     writeLine("Ausstellungsdatum: $today")
                     writeLine("Status: ${vertrag.status?.name ?: "AKTIVIERT"}")
-                    vertrag.processInstanceKey?.let { writeLine("Vorgangsreferenz: #$it") }
+                    vertrag.processInstanceKey?.let { writeLine("Vorgangsreferenz (Camunda): #$it") }
                     y -= 10f
 
-                    writeLine("Versicherungsnehmer", fontBold, 12.5f, 20f)
+                    writeLine("Versicherungsnehmer", fontBold, 12f, 18f)
                     writeLine("Name: $kundenName")
                     vertrag.kundennummer?.takeIf { it.isNotBlank() }?.let { writeLine("Kundennummer: $it") }
                     vertrag.kundeAnschrift?.takeIf { it.isNotBlank() }?.let { writeLine("Anschrift: $it") }
                     vertrag.kundeEmail?.takeIf { it.isNotBlank() }?.let { writeLine("E-Mail: $it") }
                     y -= 10f
 
-                    writeLine("Tarif & Konditionen", fontBold, 12.5f, 20f)
-                    writeLine("Versicherungssparte: ${vertrag.versicherungssparteName ?: "Gesundheit"}")
+                    writeLine("Tarif & Beitragsberechnung", fontBold, 12f, 18f)
+                    writeLine("Versicherungssparte: $sparteLabel")
                     writeLine("Tarif & Leistungsstufe: $tarifTitle")
-                    writeLine("Monatlicher Beitrag: ${formatMonthlyPremiumPdf(vertrag.grundpraemieMonatlich)}")
-                    writeLine("Deckungssumme: ${formatCoveragePdf(vertrag.deckungssumme)}")
+                    vertrag.basisJahrespraemie?.let {
+                        writeLine("Basis-Jahresbeitrag: ${formatYearlyPremium(it)}")
+                    }
+                    vertrag.dmnZuschlagJahrEuro?.let {
+                        writeLine("DMN-Risikozuschlag / Tarifwert: ${formatYearlyPremium(it)}")
+                    }
+                    vertrag.berechneteJahrespraemie?.let {
+                        val rabattHinweis = if (vertrag.treuerabattAngewendet) " (inkl. 10 % Treuerabatt)" else ""
+                        writeLine("Berechneter Jahresbeitrag: ${formatYearlyPremium(it)}$rabattHinweis")
+                    }
+                    writeLine("Monatlicher Beitrag: ${formatMonthlyPremium(vertrag.monatsbeitrag ?: vertrag.grundpraemieMonatlich)}")
+                    writeLine("Deckungssumme: ${formatCoverage(vertrag.deckungssumme)}")
                     writeLine("Zahlungsweise: ${formatZahlungsweise(vertrag.zahlungsweise)}")
-                    writeLine("Vertragslaufzeit: Unbefristet (12 Monate Mindestlaufzeit, danach monatlich kuendbar)", gap = 26f)
+                    writeLine("Vertragslaufzeit: Unbefristet (12 Monate Mindestlaufzeit, danach monatlich kündbar)", gap = 22f)
 
-                    writeLine("Wichtige Hinweise", fontBold, 11.5f, 18f)
-                    writeLine("Widerrufsrecht: Sie koennen Ihre Vertragserklaerung innerhalb von 14 Tagen", fontRegular, 10f, 15f)
-                    writeLine("ohne Angabe von Gruenden in Textform widerrufen.", fontRegular, 10f, 22f)
-                    writeLine("Dieses Dokument wurde elektronisch erstellt und ist ohne Unterschrift gueltig.", fontRegular, 9f, 14f)
+                    if (!vertrag.pruefnotiz.isNullOrBlank()) {
+                        writeLine("Prüf- / Vertragsvermerk", fontBold, 11.5f, 17f)
+                        writeLine(vertrag.pruefnotiz!!, fontRegular, 10f, 15f)
+                        y -= 8f
+                    }
+                    if (!vertrag.ablehnungsgrund.isNullOrBlank()) {
+                        writeLine("Begründung der Ablehnung", fontBold, 11.5f, 17f)
+                        writeLine(vertrag.ablehnungsgrund!!, fontRegular, 10f, 15f)
+                        y -= 8f
+                    }
+
+                    writeLine("Wichtige Hinweise", fontBold, 11.5f, 17f)
+                    writeLine(
+                        "Widerrufsrecht: Sie können Ihre Vertragserklärung innerhalb von 14 Tagen ohne Angabe von Gründen in Textform widerrufen.",
+                        fontRegular,
+                        9.5f,
+                        14f
+                    )
+                    y -= 6f
+                    writeLine("Dieses Dokument wurde elektronisch erstellt und ist ohne Unterschrift gültig.", fontRegular, 9f, 13f)
                 }
 
                 doc.save(output)
@@ -378,20 +421,17 @@ class MailNotificationService(
     private fun formatMonthlyPremium(value: BigDecimal?): String =
         if (value == null) "Gemäß Tarif" else "${DE_NUMBER_FORMATTER.format(value)} € / Monat"
 
-    private fun formatMonthlyPremiumPdf(value: BigDecimal?): String =
-        if (value == null) "Gemaess Tarif" else "${DE_NUMBER_FORMATTER.format(value)} EUR / Monat"
+    private fun formatYearlyPremium(value: BigDecimal?): String =
+        if (value == null) "Gemäß Tarif" else "${DE_NUMBER_FORMATTER.format(value)} € / Jahr"
 
     private fun formatCoverage(value: BigDecimal?): String =
         if (value == null) "Tarifgemäß" else "${DE_INT_FORMATTER.format(value)} €"
 
-    private fun formatCoveragePdf(value: BigDecimal?): String =
-        if (value == null) "Tarifgemaess" else "${DE_INT_FORMATTER.format(value)} EUR"
-
     private fun formatZahlungsweise(zahlungsweise: Zahlungsweise?): String = when (zahlungsweise) {
         Zahlungsweise.MONATLICH -> "Monatlich"
-        Zahlungsweise.VIERTELJAEHRLICH -> "Vierteljaehrlich"
-        Zahlungsweise.HALBJAEHRLICH -> "Halbjaehrlich"
-        Zahlungsweise.JAEHRLICH -> "Jaehrlich"
+        Zahlungsweise.VIERTELJAEHRLICH -> "Vierteljährlich"
+        Zahlungsweise.HALBJAEHRLICH -> "Halbjährlich"
+        Zahlungsweise.JAEHRLICH -> "Jährlich"
         null -> "Monatlich"
     }
 
@@ -409,12 +449,43 @@ class MailNotificationService(
     }
 
     private fun sanitizePdfText(input: String): String = buildString(input.length) {
+        val encoder = WIN_ANSI_CHARSET.newEncoder()
         for (ch in input) {
-            if (ch.code in 0x20..0xFF) append(ch) else append(' ')
+            val normalized = when (ch) {
+                '\r', '\n', '\t' -> ' '
+                else -> ch
+            }
+            if (encoder.canEncode(normalized)) {
+                append(normalized)
+            } else {
+                append(' ')
+            }
         }
     }
 
+    private fun wrapPdfText(text: String, font: PDType1Font, size: Float, maxWidth: Float): List<String> {
+        val words = text.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (words.isEmpty()) return listOf("")
+        val result = mutableListOf<String>()
+        var current = StringBuilder()
+        for (word in words) {
+            val candidate = if (current.isEmpty()) word else "$current $word"
+            val width = font.getStringWidth(candidate) / 1000f * size
+            if (width <= maxWidth || current.isEmpty()) {
+                current = StringBuilder(candidate)
+            } else {
+                result.add(current.toString())
+                current = StringBuilder(word)
+            }
+        }
+        if (current.isNotEmpty()) {
+            result.add(current.toString())
+        }
+        return result
+    }
+
     companion object {
+        private val WIN_ANSI_CHARSET = java.nio.charset.Charset.forName("windows-1252")
         private val DE_DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
         private val DE_NUMBER_FORMATTER: NumberFormat = NumberFormat.getNumberInstance(Locale.GERMANY).apply {
             minimumFractionDigits = 2

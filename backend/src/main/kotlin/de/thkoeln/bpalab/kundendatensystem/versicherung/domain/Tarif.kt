@@ -42,6 +42,9 @@ class Tarif {
     @Column(precision = 12, scale = 2)
     var grundpraemieMonatlich: BigDecimal? = null
 
+    @Column(precision = 12, scale = 2)
+    var basisJahrespraemie: BigDecimal? = null
+
     @Column(precision = 14, scale = 2)
     var deckungssumme: BigDecimal? = null
 

@@ -19,15 +19,17 @@ class MitarbeiterJobWorker(val camundaClient: CamundaClient,
     val logger = LoggerFactory.getLogger(MitarbeiterJobWorker::class.java)
     init {
         logger.info("client starting...")
-        // connection test
-        camundaClient.newTopologyRequest().send().join();
-
-        camundaClient.newWorker()
-            .jobType(jobAllMitarbeiterName)
-            .handler(AllMitarbeiterJobHandler(mitarbeiterService))
-            .timeout(Duration.ofSeconds(10).toMillis())
-            .open()
-        logger.info("Worker <{}> opened", jobAllMitarbeiterName)
+        runCatching {
+            camundaClient.newTopologyRequest().send().join()
+            camundaClient.newWorker()
+                .jobType(jobAllMitarbeiterName)
+                .handler(AllMitarbeiterJobHandler(mitarbeiterService))
+                .timeout(Duration.ofSeconds(10).toMillis())
+                .open()
+            logger.info("Worker <{}> opened", jobAllMitarbeiterName)
+        }.onFailure { err ->
+            logger.warn("MitarbeiterJobWorker konnte noch nicht geöffnet werden: {}", err.message)
+        }
     }
 }
 

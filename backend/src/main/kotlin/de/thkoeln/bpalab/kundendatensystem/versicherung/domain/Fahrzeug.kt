@@ -37,4 +37,10 @@ class Fahrzeug {
 
     @Column
     var erstzulassung: LocalDate? = null
+
+    @Column(length = 20)
+    var hsn: String? = null
+
+    @Column(length = 20)
+    var tsn: String? = null
 }

@@ -23,13 +23,17 @@ class ZahnzusatzJobWorker(
 
     init {
         logger.info("Starting ZahnzusatzJobWorker...")
-        camundaClient.newTopologyRequest().send().join()
-        camundaClient.newWorker()
-            .jobType(saveZahnzusatzDetailsJobType)
-            .handler(SaveZahnzusatzDetailsJobHandler(zahnzusatzDetailsService))
-            .timeout(Duration.ofSeconds(10).toMillis())
-            .open()
-        logger.info("Worker <{}> opened", saveZahnzusatzDetailsJobType)
+        runCatching {
+            camundaClient.newTopologyRequest().send().join()
+            camundaClient.newWorker()
+                .jobType(saveZahnzusatzDetailsJobType)
+                .handler(SaveZahnzusatzDetailsJobHandler(zahnzusatzDetailsService))
+                .timeout(Duration.ofSeconds(10).toMillis())
+                .open()
+            logger.info("Worker <{}> opened", saveZahnzusatzDetailsJobType)
+        }.onFailure { err ->
+            logger.warn("ZahnzusatzJobWorker konnte noch nicht geöffnet werden: {}", err.message)
+        }
     }
 }
 

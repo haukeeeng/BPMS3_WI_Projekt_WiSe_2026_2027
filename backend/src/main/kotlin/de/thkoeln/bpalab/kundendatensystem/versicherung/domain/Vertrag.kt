@@ -44,6 +44,24 @@ class Vertrag {
     @Column
     var berechneteJahrespraemie: BigDecimal? = null
 
+    @Column(precision = 12, scale = 2)
+    var basisJahrespraemie: BigDecimal? = null
+
+    @Column(precision = 12, scale = 2)
+    var dmnZuschlagJahrEuro: BigDecimal? = null
+
+    @Column(length = 40)
+    var sparteKey: String? = null
+
+    @Column(nullable = false)
+    var treuerabattAngewendet: Boolean = false
+
+    @Column
+    var aktiviertAmEpochMs: Long? = null
+
+    @Column(length = 1000)
+    var kuendigungsgrund: String? = null
+
     @Column
     @Enumerated(EnumType.STRING)
     var zahlungsweise: Zahlungsweise? = null
@@ -93,6 +111,15 @@ class Vertrag {
 
     @OneToOne(mappedBy = "vertrag", fetch = FetchType.LAZY)
     var zahnzusatzDetails: ZahnzusatzDetails? = null
+
+    @OneToOne(mappedBy = "vertrag", fetch = FetchType.LAZY)
+    var hausratDetails: HausratDetails? = null
+
+    @OneToOne(mappedBy = "vertrag", fetch = FetchType.LAZY)
+    var privathaftpflichtDetails: PrivathaftpflichtDetails? = null
+
+    @OneToOne(mappedBy = "vertrag", fetch = FetchType.LAZY)
+    var kfzVersicherungDetails: KfzVersicherungDetails? = null
 
     /*
    @ManyToOne(fetch = FetchType.EAGER)

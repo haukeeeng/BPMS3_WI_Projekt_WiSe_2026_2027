@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:biodi="http://bpmn.io/schema/dmn/biodi/2.0" id="Definitions_0qv6zes" name="DRD" namespace="http://camunda.org/schema/1.0/dmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
   <decision id="hausrat_praemie_berechnen" name="Hausrat berechnen">
     <variable id="Variable_1" name="Hausrat berechnen" typeRef="Any" />
@@ -450,7 +450,7 @@
           <text></text>
         </inputEntry>
         <inputEntry id="UnaryTests_1mmx3gu">
-          <text>"OBERE_GARAGE"</text>
+          <text>"OBERE_ETAGEN", "OBERE_GARAGE"</text>
         </inputEntry>
         <inputEntry id="UnaryTests_007x1ll">
           <text></text>

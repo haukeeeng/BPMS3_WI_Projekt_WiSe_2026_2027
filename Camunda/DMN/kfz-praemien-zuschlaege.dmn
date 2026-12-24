@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:biodi="http://bpmn.io/schema/dmn/biodi/2.0" id="Definitions_0j38hrc" name="DRD" namespace="http://camunda.org/schema/1.0/dmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
   <decision id="kfz_praemienzuschlaege" name="KFZ Prämienzuschläge berechnen">
     <variable id="Variable_1" name="KFZ Prämienzuschläge berechnen" typeRef="Any" />
@@ -20,7 +20,7 @@
       </input>
       <input id="InputClause_0wulyho" label="juengsterFahrerAlter" biodi:width="190">
         <inputExpression id="LiteralExpression_1s8g4xz" typeRef="number">
-          <text>years and months duration(date(juengsterFahrer_Date), today()).years</text>
+          <text>if juengsterFahrer_Date != null and string(juengsterFahrer_Date) != "" and matches(string(juengsterFahrer_Date), "^\d{4}-\d{2}-\d{2}$") then years and months duration(date(string(juengsterFahrer_Date)), today()).years else if juengsterFahrerGeburtsdatum != null and string(juengsterFahrerGeburtsdatum) != "" and matches(string(juengsterFahrerGeburtsdatum), "^\d{4}-\d{2}-\d{2}$") then years and months duration(date(string(juengsterFahrerGeburtsdatum)), today()).years else if geburtsdatum != null and string(geburtsdatum) != "" and matches(string(geburtsdatum), "^\d{4}-\d{2}-\d{2}$") then years and months duration(date(string(geburtsdatum)), today()).years else null</text>
         </inputExpression>
       </input>
       <input id="InputClause_1n93dvr" label="sfKlasseHaftpflicht">

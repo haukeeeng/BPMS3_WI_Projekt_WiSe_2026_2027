@@ -2,79 +2,60 @@ import Link from "next/link"
 import { ArrowRightIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { SPARTEN_META } from "@/lib/sparten-catalog"
 
 const FACTS = [
-  "Zahnzusatz und Pflegezusatz",
-  "Basis, Komfort und Premium",
-  "Direkte Risikoprüfung",
-  "14 Tage Widerrufsrecht",
-] as const
-
-const TARIFE = [
-  {
-    name: "Zahnzusatz",
-    title: "Zahnzusatzversicherung",
-    price: "ab 14,90 € / Monat",
-    scope:
-      "Zahnbehandlung, Prophylaxe und Zahnersatz mit bis zu 10.000 € Deckungssumme.",
-  },
-  {
-    name: "Pflegezusatz",
-    title: "Pflegezusatzversicherung",
-    price: "ab 29,90 € / Monat",
-    scope:
-      "Pflegetagegeld für ambulante und stationäre Pflege mit bis zu 4.000 € Deckungssumme.",
-  },
+  "5 Versicherungssparten",
+  "Automatische Tarif- & Risikoprüfung",
+  "Digitales Postfach & PDF-Police",
+  "Sofort-Widerruf & Kündigungsschutz",
 ] as const
 
 const ABLAUF_SCHRITTE = [
   {
     step: "01",
-    title: "Tarif und Angaben erfassen",
-    text: "Wählen Sie Ihren gewünschten Schutz und ergänzen Sie Ihre persönlichen sowie gesundheitlichen Angaben.",
+    title: "Sparte und Angaben erfassen",
+    text: "Wählen Sie aus fünf Versicherungssparten, übernehmen Sie Daten optional per Bonitätsnachweis und ergänzen Sie Ihre Risikoangaben.",
   },
   {
     step: "02",
     title: "Angaben prüfen und absenden",
-    text: "Kontrollieren Sie alle Eingaben in der Übersicht und übermitteln Sie Ihren Antrag verbindlich.",
+    text: "Kontrollieren Sie alle Eingaben inklusive transparenter Beitragsvorschau in der Übersicht und übermitteln Sie Ihren Antrag verbindlich.",
   },
   {
     step: "03",
-    title: "Bearbeitungsstand live verfolgen",
-    text: "Sehen Sie nach dem Absenden sofort Ihre Vorgangsnummer und den aktuellen Status in Echtzeit.",
+    title: "Live-Status, Widerruf und Police",
+    text: "Verfolgen Sie die Entscheidung in Echtzeit, nutzen Sie bei Bedarf das Sofort-Widerrufsfenster und rufen Sie Ihre PDF-Police im Postfach ab.",
   },
 ] as const
 
 export default function HomePage() {
   return (
     <div className="bg-paper">
-      <section
-        aria-labelledby="hero-heading"
-        className="py-10 md:py-16"
-      >
+      <section aria-labelledby="hero-heading" className="py-10 md:py-14">
         <div className="wrap grid items-center gap-10 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <p
               style={{ "--i": 0 } as React.CSSProperties}
               className="enter eyebrow"
             >
-              Secure4You AG, Online-Gesundheitstarife
+              Secure4You AG · Digitaler Versicherungsschutz
             </p>
             <h1
               id="hero-heading"
               style={{ "--i": 1 } as React.CSSProperties}
               className="enter mt-3 font-display text-[length:var(--fs-fluid-h1)] leading-[var(--lh-tight)] font-extrabold tracking-[var(--ls-display)] text-ink"
             >
-              Gesundheitszusatzschutz,{" "}
+              Versicherungsschutz in fünf Sparten,{" "}
               <span className="text-emerald">direkt online beantragt.</span>
             </h1>
             <p
               style={{ "--i": 2 } as React.CSSProperties}
               className="enter mt-4 max-w-[var(--container-prose)] text-[length:var(--fs-fluid-lead)] leading-relaxed text-slate"
             >
-              Beantragen Sie Ihre Zahnzusatz- oder Pflegezusatzversicherung bei
-              der Secure4You AG mit transparenter Tarifauswahl, sofortiger
-              Prüfung und Live-Status.
+              Beantragen Sie Zahnzusatz, Pflegezusatz, KFZ, Hausrat oder
+              Privathaftpflicht bei der Secure4You AG – mit nachvollziehbarer
+              Beitragsberechnung, sofortiger Prüfung und Digitalem Postfach.
             </p>
 
             <div
@@ -122,35 +103,32 @@ export default function HomePage() {
           >
             <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-rest">
               <div className="brand-bar h-[3px] w-full" aria-hidden="true" />
-              <div className="flex items-center justify-between border-b border-line px-6 py-3.5 text-xs font-medium text-slate">
-                <span>Gesundheitstarife</span>
-                <span>Grundbeitrag</span>
+              <div className="flex items-center justify-between border-b border-line px-6 py-3 text-xs font-medium text-slate">
+                <span>Unsere 5 Tarife</span>
+                <span>Orientierungsbeitrag</span>
               </div>
               <div className="divide-y divide-line">
-                {TARIFE.map((tarif) => (
+                {SPARTEN_META.map((sparte) => (
                   <Link
-                    key={tarif.name}
-                    href={`/antrag?tarif=${tarif.name}`}
-                    className="group block px-6 py-5 transition-colors duration-150 hover:bg-tint/55"
+                    key={sparte.key}
+                    href={`/antrag?sparte=${encodeURIComponent(sparte.key)}`}
+                    className="group block px-6 py-3.5 transition-colors duration-150 hover:bg-tint/55"
                   >
                     <div className="flex items-baseline justify-between gap-4">
-                      <h2 className="text-base font-semibold text-ink">
-                        {tarif.title}
+                      <h2 className="text-sm font-semibold text-ink group-hover:text-emerald">
+                        {sparte.tarifName}
                       </h2>
-                      <span className="shrink-0 font-mono text-sm font-semibold tabular text-emerald">
-                        {tarif.price}
+                      <span className="shrink-0 font-mono text-xs font-semibold tabular text-emerald">
+                        {sparte.priceHint}
                       </span>
                     </div>
-                    <p className="mt-2 text-sm leading-relaxed text-slate">
-                      {tarif.scope}
-                    </p>
-                    <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-ink transition-colors group-hover:text-emerald">
-                      Tarif auswählen
+                    <div className="mt-1 flex items-center justify-between gap-3">
+                      <p className="text-xs text-slate">{sparte.scopeHint}</p>
                       <ArrowRightIcon
-                        className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
+                        className="size-3.5 shrink-0 text-slate transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-emerald"
                         aria-hidden="true"
                       />
-                    </span>
+                    </div>
                   </Link>
                 ))}
               </div>
