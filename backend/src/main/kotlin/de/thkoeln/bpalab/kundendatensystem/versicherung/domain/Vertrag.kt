@@ -53,7 +53,7 @@ class Vertrag {
     @Column(length = 40)
     var sparteKey: String? = null
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "boolean default false")
     var treuerabattAngewendet: Boolean = false
 
     @Column
