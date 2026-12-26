@@ -1,0 +1,39 @@
+{
+  "components": [
+    {
+      "text": "## Widerrufsfenster (30s Demo-Frist für 14-tägiges Widerrufsrecht)\n\nInnerhalb dieses Fensters kann der neu aktivierte Vertrag direkt widerrufen/gekündigt werden. Läuft der 30-Sekunden-Timer ab, bleibt der Vertrag dauerhaft aktiviert.",
+      "type": "text",
+      "layout": { "row": "Row_w1", "columns": null },
+      "id": "Field_wd_hdr"
+    },
+    {
+      "label": "Kundennummer",
+      "type": "textfield",
+      "layout": { "row": "Row_w2", "columns": null },
+      "id": "Field_wd_kdnr",
+      "key": "kundennummer",
+      "readonly": true
+    },
+    {
+      "label": "Sparte",
+      "type": "textfield",
+      "layout": { "row": "Row_w2", "columns": null },
+      "id": "Field_wd_sparte",
+      "key": "sparte",
+      "readonly": true
+    },
+    {
+      "label": "Grund für Widerruf / Stornierung (optional)",
+      "type": "textfield",
+      "layout": { "row": "Row_w3", "columns": null },
+      "id": "Field_wd_grund",
+      "key": "kuendigungsgrund"
+    }
+  ],
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "exporter": { "name": "Camunda Modeler", "version": "5.52.0" },
+  "schemaVersion": 19,
+  "id": "Form_prototyp_widerruf",
+  "type": "default"
+}

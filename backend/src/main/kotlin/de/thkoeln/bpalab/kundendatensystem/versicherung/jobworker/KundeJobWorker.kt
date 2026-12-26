@@ -12,7 +12,6 @@ import io.camunda.client.api.worker.JobHandler
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
-import java.lang.Long
 import java.time.Duration
 
 @Component
@@ -30,43 +29,46 @@ class KundeJobWorker(val camundaClient: CamundaClient,
     val logger = LoggerFactory.getLogger(KundeJobWorker::class.java)
     init {
         logger.info("client starting...")
-        // connection test
-        camundaClient.newTopologyRequest().send().join();
+        runCatching {
+            camundaClient.newTopologyRequest().send().join()
 
-        camundaClient.newWorker()
-            .jobType(jobGetKundeName)
-            .handler(KundeJobHandler(kundeService, vertragService))
-            .timeout(Duration.ofSeconds(10).toMillis())
-            .open()
-        logger.info("Worker <{}> opened", jobGetKundeName)
+            camundaClient.newWorker()
+                .jobType(jobGetKundeName)
+                .handler(KundeJobHandler(kundeService, vertragService))
+                .timeout(Duration.ofSeconds(10).toMillis())
+                .open()
+            logger.info("Worker <{}> opened", jobGetKundeName)
 
-        camundaClient.newWorker()
-            .jobType(jobCreateKundeName)
-            .handler(CreateKundeJobHandler(kundeService))
-            .timeout(Duration.ofSeconds(10).toMillis())
-            .open()
-        logger.info("Worker <{}> opened", jobCreateKundeName)
+            camundaClient.newWorker()
+                .jobType(jobCreateKundeName)
+                .handler(CreateKundeJobHandler(kundeService, mitarbeiterService))
+                .timeout(Duration.ofSeconds(10).toMillis())
+                .open()
+            logger.info("Worker <{}> opened", jobCreateKundeName)
 
-        camundaClient.newWorker()
-            .jobType(jobAllKundeName)
-            .handler(AllKundeJobHandler(kundeService, mitarbeiterService))
-            .timeout(Duration.ofSeconds(10).toMillis())
-            .open()
-        logger.info("Worker <{}> opened", jobAllKundeName)
+            camundaClient.newWorker()
+                .jobType(jobAllKundeName)
+                .handler(AllKundeJobHandler(kundeService, mitarbeiterService))
+                .timeout(Duration.ofSeconds(10).toMillis())
+                .open()
+            logger.info("Worker <{}> opened", jobAllKundeName)
 
-        camundaClient.newWorker()
-            .jobType(jobFindeKundeName)
-            .handler(FindKundeJobHandler(kundeService))
-            .timeout(Duration.ofSeconds(10).toMillis())
-            .open()
-        logger.info("Worker <{}> opened", jobFindeKundeName)
+            camundaClient.newWorker()
+                .jobType(jobFindeKundeName)
+                .handler(FindKundeJobHandler(kundeService))
+                .timeout(Duration.ofSeconds(10).toMillis())
+                .open()
+            logger.info("Worker <{}> opened", jobFindeKundeName)
 
-        camundaClient.newWorker()
-            .jobType(jobUpdateKundeLoeschvermerkName)
-            .handler(UpdateKundeLoeschvermerkJobHandler(kundeService))
-            .timeout(Duration.ofSeconds(10).toMillis())
-            .open()
-        logger.info("Worker <{}> opened", jobUpdateKundeLoeschvermerkName)
+            camundaClient.newWorker()
+                .jobType(jobUpdateKundeLoeschvermerkName)
+                .handler(UpdateKundeLoeschvermerkJobHandler(kundeService))
+                .timeout(Duration.ofSeconds(10).toMillis())
+                .open()
+            logger.info("Worker <{}> opened", jobUpdateKundeLoeschvermerkName)
+        }.onFailure { err ->
+            logger.warn("KundeJobWorker konnte noch nicht geöffnet werden: {}", err.message)
+        }
     }
 }
 
@@ -101,7 +103,9 @@ class KundeJobHandler(val kundeService: KundeService,
 }
 
 // Handler for jobworker.createKundeJobType
-class CreateKundeJobHandler(val kundeService: KundeService
+class CreateKundeJobHandler(
+    val kundeService: KundeService,
+    val mitarbeiterService: MitarbeiterService
 ) : JobHandler
 {
     val logger = LoggerFactory.getLogger(CreateKundeJobHandler::class.java)
@@ -116,14 +120,14 @@ class CreateKundeJobHandler(val kundeService: KundeService
 
 
         if (variablesOut.containsKey("kundennummerBackup") && variablesOut.get("kundennummerBackup") != null) {
-            kundeDTO.kundennummer = variablesOut.get("kundennummerBackup").toString()
+            kundeDTO.kundennummer = variablesOut.get("kundennummerBackup").toString().trim().takeIf { it.isNotBlank() }
         } else if (variablesOut.containsKey("Kunde")) {
             val bestehenderKunde = variablesOut.get("Kunde") as? Map<*, *>
             if (bestehenderKunde != null && bestehenderKunde.containsKey("kundennummer")) {
-                kundeDTO.kundennummer = bestehenderKunde.get("kundennummer").toString()
+                kundeDTO.kundennummer = bestehenderKunde.get("kundennummer")?.toString()?.trim()?.takeIf { it.isNotBlank() }
             }
         } else if (variablesOut.containsKey("kundennummer")) {
-            kundeDTO.kundennummer = variablesOut.get("kundennummer").toString()
+            kundeDTO.kundennummer = variablesOut.get("kundennummer")?.toString()?.trim()?.takeIf { it.isNotBlank() }
         }
 
         val loeschvermerkInput = variablesOut.getOrDefault("loeschvermerk", false)
@@ -139,24 +143,52 @@ class CreateKundeJobHandler(val kundeService: KundeService
         kundeDTO.nachname = variablesOut.getOrDefault("nachname", "").toString()
         kundeDTO.geburtsdatum = variablesOut.getOrDefault("geburtsdatum", "").toString()
         kundeDTO.email = variablesOut.getOrDefault("email", "").toString()
-        kundeDTO.vertriebsmitarbeiter = Long.valueOf(variablesOut.get("mitarbeiter").toString())
+        val rawMitarbeiter = variablesOut["mitarbeiter"]?.toString()?.trim()
+        val parsedId = rawMitarbeiter?.toLongOrNull()
+        val verifiedId = if (parsedId != null) {
+            try {
+                mitarbeiterService.get(parsedId)
+                parsedId
+            } catch (_: NotFoundException) {
+                null
+            }
+        } else {
+            null
+        }
+        val resolvedMitarbeiterId = verifiedId ?: run {
+            val fallbackId = mitarbeiterService.findAll().firstOrNull()?.id
+                ?: throw IllegalStateException("Kein Vertriebsmitarbeiter in der Datenbank vorhanden.")
+            logger.info(
+                "CreateKundeJobHandler: Mitarbeiter '{}' nicht numerisch oder nicht gefunden, Fallback auf DB-Mitarbeiter ID {}",
+                rawMitarbeiter,
+                fallbackId
+            )
+            fallbackId
+        }
+        kundeDTO.vertriebsmitarbeiter = resolvedMitarbeiterId
 
         // Anschrift Informationen
-        kundeDTO.strasse = variablesOut.getOrDefault("strasse", "").toString()
-        kundeDTO.hausnummer = variablesOut.getOrDefault("hausnummer", "").toString()
-        kundeDTO.plz = variablesOut.getOrDefault("plz", "").toString()
-        kundeDTO.ort = variablesOut.getOrDefault("ort", "").toString()
-        kundeDTO.anschrift = variablesOut.getOrDefault("anschrift", "").toString()
+        val strasse = variablesOut.getOrDefault("strasse", "").toString().trim()
+        val hausnummer = variablesOut.getOrDefault("hausnummer", "").toString().trim()
+        val plz = variablesOut.getOrDefault("plz", "").toString().trim()
+        val ort = variablesOut.getOrDefault("ort", "").toString().trim()
+        val anschriftRaw = variablesOut.getOrDefault("anschrift", "").toString().trim()
+        val zusammengesetzt = listOf(
+            listOf(strasse, hausnummer).filter { it.isNotBlank() }.joinToString(" "),
+            listOf(plz, ort).filter { it.isNotBlank() }.joinToString(" ")
+        ).filter { it.isNotBlank() }.joinToString(", ")
 
-        //
+        kundeDTO.strasse = strasse
+        kundeDTO.hausnummer = hausnummer
+        kundeDTO.plz = plz
+        kundeDTO.ort = ort
+        kundeDTO.anschrift = anschriftRaw.ifBlank { zusammengesetzt }
+
         kundeDTO.berufsgruppe = variablesOut.getOrDefault("berufsgruppe", "").toString()
         kundeDTO.iban = variablesOut.getOrDefault("iban", "").toString()
 
         val boniRaw = variablesOut["bonitaetsScore"]?.toString()?.trim()
         kundeDTO.bonitaetsScore = if (!boniRaw.isNullOrEmpty()) boniRaw.toIntOrNull() else null
-
-
-
         val kundennumer = kundeService.create(kundeDTO)
         kundeDTO = kundeService.get(kundennumer)
         variablesOut.put("Kunde", kundeDTO)
@@ -206,10 +238,12 @@ class FindKundeJobHandler(val kundeService: KundeService
         logger.info("Job handled {}", job.type)
         logger.info("Variables In {}", job.variables)
         var variablesOut = job.variablesAsMap // copy variables
-        val vorname = variablesOut.getOrDefault("vorname", "").toString()
-        val nachname = variablesOut.getOrDefault("nachname", "").toString()
-        val geburtsdatum = variablesOut.getOrDefault("geburtsdatum", "").toString()
-        val kundeDTO = kundeService.getKundeByNachnameVornameGeburtsdatum(nachname, vorname, geburtsdatum)
+        val kundennummerRaw = variablesOut["kundennummer"]?.toString()?.trim().orEmpty()
+        val vorname = variablesOut.getOrDefault("vorname", "").toString().trim()
+        val nachname = variablesOut.getOrDefault("nachname", "").toString().trim()
+        val geburtsdatum = variablesOut.getOrDefault("geburtsdatum", "").toString().trim()
+        val kundeDTO = (if (kundennummerRaw.isNotBlank()) runCatching { kundeService.get(kundennummerRaw) }.getOrNull() else null)
+            ?: kundeService.getKundeByNachnameVornameGeburtsdatum(nachname, vorname, geburtsdatum)
         if (kundeDTO != null) {
             variablesOut.put("Kunde", kundeDTO)
             logger.info("Variables Out {}", variablesOut)

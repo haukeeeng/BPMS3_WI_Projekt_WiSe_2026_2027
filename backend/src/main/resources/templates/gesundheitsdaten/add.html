@@ -1,0 +1,28 @@
+<!DOCTYPE HTML>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+  <title>[[#{gesundheitsdaten.add.headline}]]</title>
+</head>
+<body>
+<div layout:fragment="content">
+  <div class="d-flex flex-wrap mb-4">
+    <h1 class="flex-grow-1">[[#{gesundheitsdaten.add.headline}]]</h1>
+    <div>
+      <a th:href="@{/gesundheitsdatens}" class="btn btn-secondary">[[#{gesundheitsdaten.add.back}]]</a>
+    </div>
+  </div>
+  <div th:replace="~{fragments/forms::globalErrors('gesundheitsdaten')}" />
+  <form th:action="${requestUri}" method="post" novalidate="">
+    <div th:replace="~{fragments/forms::inputRow(object='gesundheitsdaten', field='koerpergroesseCm', type='number')}" />
+    <div th:replace="~{fragments/forms::inputRow(object='gesundheitsdaten', field='gewichtKg', type='number')}" />
+    <div th:replace="~{fragments/forms::inputRow(object='gesundheitsdaten', field='raucher', type='checkbox')}" />
+    <div th:replace="~{fragments/forms::inputRow(object='gesundheitsdaten', field='vorerkrankungen', type='checkbox')}" />
+    <div th:replace="~{fragments/forms::inputRow(object='gesundheitsdaten', field='vorerkrankungenDetails')}" />
+    <div th:replace="~{fragments/forms::inputRow(object='gesundheitsdaten', field='risikozuschlagProzent', type='number')}" />
+    <div th:replace="~{fragments/forms::inputRow(object='gesundheitsdaten', field='vertragId', type='number')}" />
+    <input type="submit" th:value="#{gesundheitsdaten.add.headline}" class="btn btn-primary mt-4" />
+  </form>
+</div>
+</body>
+</html>

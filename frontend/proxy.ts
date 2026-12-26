@@ -3,7 +3,11 @@ import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server
 
 import { isClerkConfigured } from "@/lib/clerk-config"
 
-const isProtectedRoute = createRouteMatcher(["/antrag(.*)", "/status(.*)"])
+const isProtectedRoute = createRouteMatcher([
+  "/antrag(.*)",
+  "/status(.*)",
+  "/postfach(.*)",
+])
 
 const clerkProxy = clerkMiddleware(async (auth, req) => {
   if (isProtectedRoute(req)) {

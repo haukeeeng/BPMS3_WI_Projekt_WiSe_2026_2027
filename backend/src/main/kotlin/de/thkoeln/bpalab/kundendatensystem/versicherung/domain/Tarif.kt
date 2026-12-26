@@ -1,6 +1,6 @@
 package de.thkoeln.bpalab.kundendatensystem.versicherung.domain
 
-import com.google.type.Decimal
+import java.math.BigDecimal
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.FetchType
@@ -8,8 +8,6 @@ import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
-import jakarta.persistence.OneToMany
-import jakarta.persistence.OneToOne
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.SequenceGenerator
 
@@ -42,10 +40,13 @@ class Tarif {
     var tarifvariante: String? = null
 
     @Column(precision = 12, scale = 2)
-    var grundpraemieMonatlich: Decimal? = null
+    var grundpraemieMonatlich: BigDecimal? = null
+
+    @Column(precision = 12, scale = 2)
+    var basisJahrespraemie: BigDecimal? = null
 
     @Column(precision = 14, scale = 2)
-    var deckungssumme: Decimal? = null
+    var deckungssumme: BigDecimal? = null
 
     @Column(length = 1000)
     var beschreibung: String? = null

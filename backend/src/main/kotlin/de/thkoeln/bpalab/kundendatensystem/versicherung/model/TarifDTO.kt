@@ -3,7 +3,7 @@ package de.thkoeln.bpalab.kundendatensystem.versicherung.model
 import jakarta.validation.constraints.Size
 import java.math.BigDecimal
 
-class Tarif {
+class TarifDTO {
 
     var id: Long? = null
 
@@ -14,6 +14,8 @@ class Tarif {
     var tarifvariante: String? = null
 
     var grundpraemieMonatlich: BigDecimal? = null
+
+    var basisJahrespraemie: BigDecimal? = null
 
     var deckungssumme: BigDecimal? = null
 

@@ -86,8 +86,7 @@
         },
         {
           "label": "Mitarbeiter",
-          "values": [],
-          "type": "select",
+          "type": "textfield",
           "layout": {
             "row": "Row_1iw3u3h",
             "columns": null
@@ -98,8 +97,7 @@
         },
         {
           "label": "Versicherungssparte",
-          "values": [],
-          "type": "select",
+          "type": "textfield",
           "layout": {
             "row": "Row_1iw3u3h",
             "columns": null

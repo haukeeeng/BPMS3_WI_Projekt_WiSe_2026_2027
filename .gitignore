@@ -26,3 +26,6 @@ backend/db/
 
 # OS metadata
 .DS_Store
+
+# IDE
+backend/.idea/

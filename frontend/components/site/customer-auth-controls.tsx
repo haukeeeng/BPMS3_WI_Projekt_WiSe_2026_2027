@@ -1,5 +1,6 @@
 "use client"
 
+import { useSyncExternalStore } from "react"
 import {
   ClerkLoading,
   Show,
@@ -7,14 +8,14 @@ import {
   SignUpButton,
   UserButton,
 } from "@clerk/nextjs"
-import { FilePlus2Icon, ShieldCheckIcon } from "lucide-react"
+import { FilePlus2Icon, MailIcon, ShieldCheckIcon } from "lucide-react"
 
 import { CustomerAccountSlot } from "@/components/site/customer-account-slot"
 import { Button } from "@/components/ui/button"
 import { isClerkConfigured } from "@/lib/clerk-config"
 
 interface CustomerAuthControlsProps {
-  surface?: "header" | "sheet"
+  surface?: "bar" | "header" | "sheet"
   onAction?: () => void
 }
 
@@ -34,9 +35,14 @@ function CustomerUserButton({
     >
       <UserButton.MenuItems>
         <UserButton.Link
-          label="Meine Vorgänge & Status"
+          label="Live-Status"
           labelIcon={<ShieldCheckIcon className="size-4" />}
           href="/status"
+        />
+        <UserButton.Link
+          label="Digitales Postfach"
+          labelIcon={<MailIcon className="size-4" />}
+          href="/postfach"
         />
         <UserButton.Link
           label="Neuen Antrag starten"
@@ -45,6 +51,16 @@ function CustomerUserButton({
         />
       </UserButton.MenuItems>
     </UserButton>
+  )
+}
+
+const subscribeNoop = () => () => {}
+
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false
   )
 }
 
@@ -57,14 +73,33 @@ export function CustomerAuthControls({
   surface = "header",
   onAction,
 }: CustomerAuthControlsProps) {
+  const hydrated = useHydrated()
+
   if (!isClerkConfigured) {
-    if (surface === "header") {
+    if (surface === "header" || surface === "bar") {
       return <CustomerAccountSlot />
     }
     return (
       <p className="text-xs leading-relaxed text-slate">
         Kunden-Anmeldung ist im Demo-Modus ohne Clerk-Key deaktiviert.
       </p>
+    )
+  }
+
+  if (!hydrated) {
+    if (surface === "sheet") {
+      return (
+        <div
+          className="h-11 w-full animate-pulse rounded-full bg-tint"
+          aria-hidden="true"
+        />
+      )
+    }
+    return (
+      <div
+        className="h-8 w-28 animate-pulse rounded-full bg-tint"
+        aria-hidden="true"
+      />
     )
   }
 
@@ -126,7 +161,7 @@ export function CustomerAuthControls({
     <>
       <ClerkLoading>
         <div
-          className="h-8 w-28 animate-pulse rounded-full bg-navy-raised/70"
+          className="h-8 w-28 animate-pulse rounded-full bg-tint"
           aria-hidden="true"
         />
       </ClerkLoading>
@@ -134,14 +169,14 @@ export function CustomerAuthControls({
       <Show when="signed-out">
         <div className="flex items-center gap-2">
           <SignInButton mode="modal" fallbackRedirectUrl="/status">
-            <Button type="button" variant="inverse" size="sm">
+            <Button type="button" variant="outline" size="sm">
               Anmelden
             </Button>
           </SignInButton>
           <SignUpButton mode="modal" fallbackRedirectUrl="/antrag">
             <Button
               type="button"
-              variant="bright"
+              variant="default"
               size="sm"
               className="hidden sm:inline-flex"
             >
@@ -153,10 +188,10 @@ export function CustomerAuthControls({
 
       <Show when="signed-in">
         <div className="flex items-center gap-2.5">
-          <span className="hidden text-xs font-medium text-slate-on-navy sm:inline">
+          <span className="hidden text-xs font-medium text-slate sm:inline">
             Kundenkonto
           </span>
-          <CustomerUserButton fallbackClassName="bg-navy-raised" />
+          <CustomerUserButton fallbackClassName="bg-tint" />
         </div>
       </Show>
     </>

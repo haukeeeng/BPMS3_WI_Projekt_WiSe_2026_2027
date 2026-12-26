@@ -11,7 +11,7 @@
 @import "../styles/cbs-design/tokens/dataviz.css" layer(base);
 @import "../styles/cbs-design/tokens/base.css" layer(base);
 
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, [data-theme="mitternacht"], [data-theme="mitternacht"] *));
 
 /* -------------------------------------------------------------------------
    Secure4You AG, Design-Tokens auf Basis von CBS Design System v2.0.1
@@ -97,14 +97,14 @@
   --chart-4: var(--viz-4);
   --chart-5: var(--viz-5);
 
-  --sidebar: var(--tile-deep-bg);
-  --sidebar-foreground: var(--slate-on-navy);
-  --sidebar-primary: var(--accent-secondary);
-  --sidebar-primary-foreground: var(--tile-deep-bg);
-  --sidebar-accent: var(--navy-raised);
-  --sidebar-accent-foreground: var(--tile-deep-fg);
-  --sidebar-border: color-mix(in oklab, var(--tile-deep-fg) 14%, transparent);
-  --sidebar-ring: var(--accent-secondary);
+  --sidebar: var(--surface-sunken);
+  --sidebar-foreground: var(--text-body);
+  --sidebar-primary: var(--accent-primary);
+  --sidebar-primary-foreground: var(--accent-primary-ink);
+  --sidebar-accent: var(--surface-card);
+  --sidebar-accent-foreground: var(--text-strong);
+  --sidebar-border: var(--border-default);
+  --sidebar-ring: var(--focus-ring);
 }
 
 @theme inline {
@@ -191,6 +191,125 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
+
+  --surface-page: #000000;
+  --surface-card: #0A0A0A;
+  --surface-sunken: #111111;
+  --surface-raised: #171717;
+  --surface-inverse: #F5F5F5;
+  --surface-brand-subtle: #111111;
+
+  --text-strong: #F5F5F5;
+  --text-body: #E5E5E5;
+  --text-muted: #A3A3A3;
+  --text-subtle: #8F8F8F;
+  --text-on-brand: #FFFFFF;
+  --text-link: var(--cbs-lagoon);
+
+  --border-subtle: #1F1F1F;
+  --border-default: #262626;
+  --border-strong: #3A3A3A;
+  --border-control: #737373;
+  --border-brand: var(--cbs-lagoon);
+
+  --accent-primary: var(--cbs-lagoon);
+  --accent-primary-ink: #050505;
+  --accent-secondary: var(--cbs-lagoon);
+  --accent-secondary-ink: #050505;
+  --accent-spot-ink: #050505;
+  --emerald-deep: #6AD4C2;
+
+  --status-success: #50C8B4;
+  --status-success-surface: #092420;
+  --status-info: #4FB6FF;
+  --status-warning: #F5C84C;
+  --status-warning-surface: #261D06;
+  --status-danger: #FD536C;
+  --status-danger-surface: #2B0D14;
+
+  --risk-green: #50C8B4;
+  --risk-amber: #F5C84C;
+  --risk-red: #FF7A8C;
+
+  --tile-lagoon-bg: #092420;
+  --tile-lagoon-fg: #BDEAD9;
+  --tile-brand-bg: #092420;
+  --tile-brand-fg: #BDEAD9;
+
+  --sidebar: #0A0A0A;
+  --sidebar-foreground: #E5E5E5;
+  --sidebar-primary: var(--cbs-lagoon);
+  --sidebar-primary-foreground: #050505;
+  --sidebar-accent: #171717;
+  --sidebar-accent-foreground: #F5F5F5;
+  --sidebar-border: #262626;
+
+  --shadow-rest: none;
+  --shadow-raised: 0 0 0 1px var(--border-default);
+}
+
+/* Policen-Navy ("Mitternacht") */
+[data-theme="mitternacht"] {
+  color-scheme: dark;
+
+  --surface-page: #060E1C;
+  --surface-card: #0C182B;
+  --surface-sunken: #0F1E36;
+  --surface-raised: #12233D;
+  --surface-inverse: #F2F6FC;
+  --surface-brand-subtle: #12233D;
+
+  --text-strong: #F2F6FC;
+  --text-body: #DCE5F2;
+  --text-muted: #9BB0CC;
+  --text-subtle: #8299B8;
+  --text-on-brand: #FFFFFF;
+  --text-link: var(--cbs-lagoon);
+
+  --border-subtle: #182B47;
+  --border-default: #213654;
+  --border-strong: #304B73;
+  --border-control: #5B78A1;
+  --border-brand: var(--cbs-lagoon);
+
+  --accent-primary: var(--cbs-lagoon);
+  --accent-primary-ink: #060E1C;
+  --accent-secondary: var(--cbs-lagoon);
+  --accent-secondary-ink: #060E1C;
+  --accent-spot: var(--cbs-electric);
+  --accent-spot-ink: #060E1C;
+  --emerald-deep: #7CE0CE;
+  --focus-ring: var(--cbs-electric);
+
+  --status-success: #50C8B4;
+  --status-success-surface: #0D2E36;
+  --status-info: #60BFFF;
+  --status-info-surface: #0D2947;
+  --status-warning: #F5C84C;
+  --status-warning-surface: #2B240E;
+  --status-danger: #FF6B81;
+  --status-danger-surface: #361522;
+
+  --risk-green: #50C8B4;
+  --risk-amber: #F5C84C;
+  --risk-red: #FF8596;
+
+  --tile-deep-bg: #030812;
+  --tile-deep-fg: #F2F6FC;
+  --tile-lagoon-bg: #112E42;
+  --tile-lagoon-fg: #C8F0E8;
+  --tile-brand-bg: #112E42;
+  --tile-brand-fg: #C8F0E8;
+
+  --sidebar: #0C182B;
+  --sidebar-foreground: #DCE5F2;
+  --sidebar-primary: var(--cbs-lagoon);
+  --sidebar-primary-foreground: #060E1C;
+  --sidebar-accent: #12233D;
+  --sidebar-accent-foreground: #F2F6FC;
+  --sidebar-border: #213654;
+
   --shadow-rest: none;
   --shadow-raised: 0 0 0 1px var(--border-default);
 }
@@ -369,5 +488,148 @@
   }
   @media (prefers-reduced-motion: reduce) {
     transition: none;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm 12mm;
+  }
+
+  :root,
+  [data-theme="dark"],
+  [data-theme="mitternacht"],
+  html,
+  body {
+    --paper: #ffffff;
+    --surface: #ffffff;
+    --ink: #111111;
+    --slate: #4b5563;
+    --line: #d4d4d8;
+    --surface-page: #ffffff;
+    --surface-card: #ffffff;
+    --text-strong: #111111;
+    --text-body: #1f2937;
+    --text-muted: #4b5563;
+    --border-subtle: #d4d4d8;
+  }
+
+  html,
+  body,
+  .s4y-app-shell,
+  main#inhalt,
+  .s4y-print-root {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+    overflow: visible !important;
+    max-width: none !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  header,
+  footer,
+  nav,
+  button,
+  [data-sonner-toaster],
+  .s4y-no-print {
+    display: none !important;
+  }
+
+  .s4y-print-backdrop {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .s4y-print-dialog {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .s4y-print-sheet {
+    background: #ffffff !important;
+    color: #111111 !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    font-size: 10.5pt !important;
+    line-height: 1.35 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .s4y-print-sheet .s4y-print-header {
+    padding-bottom: 10px !important;
+    gap: 8px !important;
+  }
+
+  .s4y-print-sheet .s4y-print-intro {
+    margin-top: 12px !important;
+  }
+
+  .s4y-print-sheet .s4y-print-intro h2 {
+    margin-top: 4px !important;
+    font-size: 16pt !important;
+    line-height: 1.2 !important;
+  }
+
+  .s4y-print-sheet .s4y-print-intro p {
+    margin-top: 6px !important;
+    font-size: 10pt !important;
+    line-height: 1.35 !important;
+  }
+
+  .s4y-print-sheet .s4y-print-dl {
+    margin-top: 12px !important;
+    font-size: 9.5pt !important;
+  }
+
+  .s4y-print-sheet .s4y-print-row {
+    padding-top: 5px !important;
+    padding-bottom: 5px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .s4y-print-sheet .s4y-print-hint {
+    margin-top: 10px !important;
+    padding: 8px 10px !important;
+    font-size: 8.5pt !important;
+    line-height: 1.35 !important;
+    background: #f8f8f8 !important;
+    border-color: #d4d4d8 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .s4y-print-sheet .s4y-print-footer {
+    margin-top: 12px !important;
+    padding-top: 8px !important;
+    font-size: 8.5pt !important;
   }
 }
