@@ -9,11 +9,14 @@ const isProtectedRoute = createRouteMatcher([
   "/postfach(.*)",
 ])
 
-const clerkProxy = clerkMiddleware(async (auth, req) => {
-  if (isProtectedRoute(req)) {
-    await auth.protect()
-  }
-})
+const clerkProxy = clerkMiddleware(
+  async (auth, req) => {
+    if (isProtectedRoute(req)) {
+      await auth.protect()
+    }
+  },
+  { clockSkewInMs: 60_000 }
+)
 
 export default function proxy(req: NextRequest, event: NextFetchEvent) {
   const hasSecretKey = Boolean(
