@@ -29,8 +29,8 @@
         </inputExpression>
       </input>
       <input id="InputClause_1w41guy" label="sfKlasseVollkasko">
-        <inputExpression id="LiteralExpression_17dewa4" typeRef="string">
-          <text>sfKlasseVollkasko</text>
+        <inputExpression id="LiteralExpression_17dewa4" typeRef="number">
+          <text>if sfKlasseVollkasko != null and matches(string(sfKlasseVollkasko), "^SF[0-9]+$") then number(substring(string(sfKlasseVollkasko), 3)) else null</text>
         </inputExpression>
       </input>
       <output id="Output_1" name="zuschlagJahrEuro" typeRef="number" />
@@ -308,6 +308,98 @@
         </inputEntry>
         <outputEntry id="LiteralExpression_0vsiaru">
           <text>30</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_sf_vollkasko_01">
+        <inputEntry id="UnaryTests_sf_vollkasko_01_01">
+          <text>"KFZ_VOLLKASKO"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_sf_vollkasko_01_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_sf_vollkasko_01_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_sf_vollkasko_01_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_sf_vollkasko_01_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_sf_vollkasko_01_06">
+          <text>[0..3]</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_sf_vollkasko_01_out">
+          <text>25</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_sf_vollkasko_02">
+        <inputEntry id="UnaryTests_sf_vollkasko_02_01">
+          <text>"KFZ_VOLLKASKO"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_sf_vollkasko_02_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_sf_vollkasko_02_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_sf_vollkasko_02_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_sf_vollkasko_02_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_sf_vollkasko_02_06">
+          <text>[4..10]</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_sf_vollkasko_02_out">
+          <text>0</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_sf_vollkasko_03">
+        <inputEntry id="UnaryTests_sf_vollkasko_03_01">
+          <text>"KFZ_VOLLKASKO"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_sf_vollkasko_03_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_sf_vollkasko_03_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_sf_vollkasko_03_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_sf_vollkasko_03_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_sf_vollkasko_03_06">
+          <text>[11..20]</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_sf_vollkasko_03_out">
+          <text>-10</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_sf_vollkasko_04">
+        <inputEntry id="UnaryTests_sf_vollkasko_04_01">
+          <text>"KFZ_VOLLKASKO"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_sf_vollkasko_04_02">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_sf_vollkasko_04_03">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_sf_vollkasko_04_04">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_sf_vollkasko_04_05">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_sf_vollkasko_04_06">
+          <text>&gt; 20</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_sf_vollkasko_04_out">
+          <text>-20</text>
         </outputEntry>
       </rule>
     </decisionTable>

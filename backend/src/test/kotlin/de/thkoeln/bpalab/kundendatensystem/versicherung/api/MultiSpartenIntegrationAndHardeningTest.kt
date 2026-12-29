@@ -122,6 +122,79 @@ class MultiSpartenIntegrationAndHardeningTest {
     }
 
     @Test
+    fun `Pflege BMI DMN includes 34 comma 95 in the 30 to below 35 band`() {
+        val dmn = Files.readString(repoRoot.resolve("Camunda/DMN/pflegezusatz_zuschlag.dmn"))
+        val document = DocumentBuilderFactory.newInstance().apply {
+            isNamespaceAware = true
+        }.newDocumentBuilder().parse(dmn.byteInputStream())
+        val rules = document.getElementsByTagNameNS("*", "rule")
+        val rule = (0 until rules.length)
+            .map { rules.item(it) as org.w3c.dom.Element }
+            .single { it.attributes.getNamedItem("id").nodeValue == "DecisionRule_pz_06" }
+        val inputEntries = rule.getElementsByTagNameNS("*", "inputEntry")
+        val outputEntries = rule.getElementsByTagNameNS("*", "outputEntry")
+        val range = inputEntries.item(1).textContent.trim()
+        val (minimum, maximum) = range.removeSurrounding("[", ")")
+            .split("..")
+            .map(String::toDouble)
+
+        assertTrue(34.95 >= minimum && 34.95 < maximum)
+        assertEquals("45", outputEntries.item(0).textContent.trim())
+    }
+
+    @Test
+    fun `KFZ Vollkasko DMN sums the SF class surcharge tiers only for Vollkasko`() {
+        val dmn = Files.readString(repoRoot.resolve("Camunda/DMN/kfz-praemien-zuschlaege.dmn"))
+        assertTrue(dmn.contains("""hitPolicy="COLLECT" aggregation="SUM""""))
+        assertTrue(dmn.contains("""matches(string(sfKlasseVollkasko), "^SF[0-9]+$")"""))
+
+        val expectedTiers = mapOf(
+            "DecisionRule_sf_vollkasko_01" to ("[0..3]" to "25"),
+            "DecisionRule_sf_vollkasko_02" to ("[4..10]" to "0"),
+            "DecisionRule_sf_vollkasko_03" to ("[11..20]" to "-10"),
+            "DecisionRule_sf_vollkasko_04" to ("> 20" to "-20")
+        )
+        val document = DocumentBuilderFactory.newInstance().apply {
+            isNamespaceAware = true
+        }.newDocumentBuilder().parse(dmn.byteInputStream())
+        val rules = document.getElementsByTagNameNS("*", "rule")
+
+        for ((ruleId, expected) in expectedTiers) {
+            val rule = (0 until rules.length)
+                .map { rules.item(it) as org.w3c.dom.Element }
+                .single { it.attributes.getNamedItem("id").nodeValue == ruleId }
+            val inputEntries = rule.getElementsByTagNameNS("*", "inputEntry")
+            val outputEntries = rule.getElementsByTagNameNS("*", "outputEntry")
+
+            assertEquals("\"KFZ_VOLLKASKO\"", inputEntries.item(0).textContent.trim())
+            assertEquals(expected.first, inputEntries.item(5).textContent.trim())
+            assertEquals(expected.second, outputEntries.item(0).textContent.trim())
+        }
+    }
+
+    @Test
+    fun `Antrag API rejects more than 32 missing teeth before starting a process`() {
+        val sparteRepo = mock(VersicherungssparteRepository::class.java)
+        val camundaClient = mock(CamundaClient::class.java)
+        val request = AntragRequest().apply {
+            vorname = "Mara"
+            nachname = "Lindqvist"
+            geburtsdatum = "1991-04-12"
+            sparte = "zahnzusatz"
+            fehlendeZaehneAnzahl = 33
+        }
+
+        val response = createController(
+            camundaClient = camundaClient,
+            sparteRepo = sparteRepo
+        ).starteAntrag(request)
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
+        assertTrue((response.body as AntragErrorResponse).error.contains("32"))
+        org.mockito.Mockito.verifyNoInteractions(sparteRepo, camundaClient)
+    }
+
+    @Test
     fun `stammdaten liefern nur oeffentliche Katalogdaten ohne fremde Kundendaten oder IBANs`() {
         val sparteGesundheit = Versicherungssparte().apply { id = 1L; name = "Gesundheit" }
         val tarifZahn = Tarif().apply {
@@ -322,7 +395,7 @@ class MultiSpartenIntegrationAndHardeningTest {
         val cases = listOf(
             Triple("zahnzusatz", "zahnzusatzDetailsId", 101L) to AntragRequest().apply {
                 vorname = "Mara"; nachname = "Lindqvist"; geburtsdatum = "1991-04-12"
-                sparte = "zahnzusatz"; fehlendeZaehneAnzahl = 2
+                sparte = "zahnzusatz"; fehlendeZaehneAnzahl = 32
                 vorerkrankungenListe = listOf("keine")
             },
             Triple("pflegezusatz", "pflegezusatzDetailsId", 102L) to AntragRequest().apply {
@@ -333,6 +406,7 @@ class MultiSpartenIntegrationAndHardeningTest {
                 vorname = "Mara"; nachname = "Lindqvist"; geburtsdatum = "1991-04-12"
                 sparte = "KFZ"; fin = "WVWZZZE1ZMP000001"; tarifvariante = "KFZ_VOLLKASKO"
                 stellplatz = "CARPORT_STELLPLATZ"
+                sfKlasseVollkasko = "SF25"
             },
             Triple("HAUSRAT", "hausratDetailsId", 104L) to AntragRequest().apply {
                 vorname = "Mara"; nachname = "Lindqvist"; geburtsdatum = "1991-04-12"
@@ -351,6 +425,12 @@ class MultiSpartenIntegrationAndHardeningTest {
             val vars = varsCaptor.value
             assertEquals(expectedSparte, vars["sparte"])
             assertEquals(expectedId, vars[expectedIdKey])
+            if (expectedSparte == "KFZ") {
+                assertEquals("SF25", vars["sfKlasseVollkasko"])
+            }
+            if (expectedSparte == "zahnzusatz") {
+                assertEquals(32, vars["fehlendeZaehneAnzahl"])
+            }
             assertNotNull(vars["basisJahrespraemie"])
             assertTrue(vars["vorerkrankungen"] is List<*>, "vorerkrankungen muss für Multi-Sparten eine Liste sein")
         }

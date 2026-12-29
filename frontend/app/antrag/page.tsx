@@ -527,6 +527,7 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
         stellplatz,
         juengsterFahrerGeburtsdatum,
         sfKlasseHaftpflicht,
+        sfKlasseVollkasko,
         wohnflaecheQm,
         gebaeudeart,
         bauartklasse,
@@ -568,6 +569,7 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
       stellplatz,
       juengsterFahrerGeburtsdatum,
       sfKlasseHaftpflicht,
+      sfKlasseVollkasko,
       wohnflaecheQm,
       gebaeudeart,
       bauartklasse,
@@ -2107,7 +2109,9 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
                 </dd>
               </div>
               <div className="flex flex-wrap justify-between gap-2 py-3.5">
-                <dt className="text-xs text-slate">Orientierungsbeitrag</dt>
+                <dt className="text-xs text-slate">
+                  Unverbindliche Intervall-Vorschau
+                </dt>
                 <dd className="font-mono text-xs font-semibold tabular text-ink">
                   {EUR_FORMATTER.format(intervalEur)} /{" "}
                   {selectedZahlung.unitLabel} ({selectedZahlung.label})
@@ -2266,7 +2270,7 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
                   </div>
                   <div className="flex flex-wrap justify-between gap-2 py-3">
                     <dt className="text-xs text-slate">
-                      Voraussichtlicher Beitrag
+                      Unverbindliche Intervall-Vorschau
                     </dt>
                     <dd className="font-mono text-xs font-semibold tabular text-emerald">
                       {EUR_FORMATTER.format(intervalEur)} /{" "}
@@ -3190,7 +3194,7 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
                 </div>
                 <div className="flex items-baseline justify-between gap-3 py-3">
                   <dt className="text-xs font-medium text-ink">
-                    Gesamt ({selectedZahlung.label})
+                    Unverbindlicher Intervallbetrag
                   </dt>
                   <dd className="font-mono text-sm font-semibold tabular text-emerald">
                     {EUR_FORMATTER.format(intervalEur)} /{" "}
@@ -3200,9 +3204,10 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
               </dl>
 
               <p className="mt-3 text-xs leading-relaxed text-slate">
-                Orientierungsvorschau ({EUR_FORMATTER.format(preview.gesamtJahr)}{" "}
-                / Jahr). Die verbindliche Berechnung und Risikoprüfung erfolgt
-                bei Antragstellung direkt in Camunda 8.
+                Unverbindlicher Vorschauwert aus dem Jahresbetrag und der
+                gewählten Zahlungsweise. Verbindlich sind die vom Backend
+                berechnete Jahresprämie und Monatsprämie; ein Intervallbetrag
+                wird dort nicht separat gespeichert.
               </p>
 
               <Button

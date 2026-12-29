@@ -470,6 +470,11 @@ class AntragRestController(
 
         val isMultiSparteProcess = onboardingProcessId != "BPA-C-Online-Gesundheit"
         val normalizedSparteKey = normalizeSparteKey(sparteEingabe, request.tarifName)
+        if (normalizedSparteKey == "zahnzusatz" && (request.fehlendeZaehneAnzahl ?: 0) > 32) {
+            return ResponseEntity.badRequest().body(
+                AntragErrorResponse("Die Anzahl fehlender Zähne darf höchstens 32 betragen.")
+            )
+        }
         val sparteLookupName = when (normalizedSparteKey) {
             "KFZ" -> "KFZ"
             "HAUSRAT", "PRIVATHAFTPFLICHT" -> "Sach"

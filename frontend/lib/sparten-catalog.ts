@@ -231,7 +231,15 @@ export const KFZ_DECKUNGEN: readonly {
   },
 ] as const
 
-export const SF_KLASSEN = ["SF0", "SF1", "SF5", "SF10", "SF15", "SF20"] as const
+export const SF_KLASSEN = [
+  "SF0",
+  "SF1",
+  "SF5",
+  "SF10",
+  "SF15",
+  "SF20",
+  "SF25",
+] as const
 
 export function getSparteMeta(key: SparteKey): SparteMeta {
   return SPARTEN_META.find((s) => s.key === key) ?? SPARTEN_META[0]
@@ -305,6 +313,7 @@ export interface PreviewCalculationInput {
   stellplatz: string
   juengsterFahrerGeburtsdatum: string
   sfKlasseHaftpflicht: string
+  sfKlasseVollkasko: string
   // Hausrat
   wohnflaecheQm: string
   gebaeudeart: string
@@ -334,8 +343,8 @@ export interface PreviewCalculationResult {
 }
 
 /**
- * Reine Client-Vorschau, spiegelt die gehärteten Camunda-8-DMN-1-Tabellen.
- * Die verbindliche Berechnung erfolgt immer im Camunda-Prozess.
+ * Unverbindliche Client-Vorschau, die Camunda-8-DMN-1-Tabellen näherungsweise spiegelt.
+ * Jahres- und Monatsbeitrag aus dem Backend bleiben verbindlich.
  */
 export function calculateDmnPreview(
   input: PreviewCalculationInput
@@ -392,6 +401,14 @@ export function calculateDmnPreview(
     basis = input.kfzBasisJahrespreis || 420
     if (input.kfzDeckung === "KFZ_VOLLKASKO") zuschlag += 260
     else if (input.kfzDeckung === "KFZ_TEILKASKO") zuschlag += 130
+    const sfVollkasko = /^SF(\d+)$/.exec(input.sfKlasseVollkasko)
+    if (input.kfzDeckung === "KFZ_VOLLKASKO" && sfVollkasko) {
+      const sfKlasse = Number(sfVollkasko[1])
+      if (sfKlasse <= 3) zuschlag += 25
+      else if (sfKlasse <= 10) zuschlag += 0
+      else if (sfKlasse <= 20) zuschlag -= 10
+      else zuschlag -= 20
+    }
     const km = Number.parseInt(input.jahreskilometer || "0", 10) || 0
     if (km > 20000) zuschlag += 110
     else if (km > 10000) zuschlag += 45
