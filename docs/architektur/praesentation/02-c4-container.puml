@@ -1,0 +1,36 @@
+@startuml
+!pragma layout smetana
+!include <C4/C4_Container>
+
+LAYOUT_LEFT_RIGHT()
+skinparam backgroundColor #FFFFFF
+skinparam dpi 180
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+title Container Diagram — Secure4You AG (C4 Level 2)
+
+Person(kunde, "Versicherungskunde", "Nutzt Portal im Browser")
+Person(team, "Innendienst & Support", "Nutzt Tasklist & Operate")
+
+System_Boundary(s4y, "Secure4You Plattform") {
+  Container(portal, "Kundenportal", "Next.js 16, React 19, TS", "Self-Service-UI & Clerk-Proxy")
+  Container(backend, "Versicherungs-Backend", "Spring Boot 4, Kotlin", "REST-API, JobWorker & PDFBox")
+  ContainerDb(h2, "Vertragsdatenbank", "H2 Embedded DB", "13 Entities, Kunden & Tarife")
+  Container(camunda, "Camunda 8.10 Engine", "Zeebe, Tasklist, Operate", "4 BPMNs, 11 DMNs & 4 Forms")
+}
+
+System_Ext(clerk, "Clerk Auth Cloud", "OAuth-Login & Session-JWTs")
+System_Ext(mailpit, "Mailpit Server", "SMTP-Relay & Demo-Postfach")
+
+Rel(kunde, portal, "Nutzt Portal", "HTTP :3000")
+Rel(portal, clerk, "OAuth / JWT", "HTTPS :443")
+Rel(portal, backend, "REST JSON & PDF", "HTTP :9090")
+Rel(backend, h2, "Liest / schreibt", "JDBC")
+Rel(backend, camunda, "Start, Jobs & Status", "gRPC / REST v2")
+Rel(backend, mailpit, "HTML-Mail & Police", "SMTP :1025")
+Rel(team, camunda, "Prüft Tasks", "HTTP :8080")
+Rel_Back(kunde, mailpit, "Erhält Bescheide\n& Police", "E-Mail")
+
+SHOW_LEGEND()
+@enduml

@@ -1,0 +1,85 @@
+@startuml
+!pragma layout smetana
+!theme plain
+left to right direction
+
+skinparam backgroundColor #FFFFFF
+skinparam dpi 180
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam nodesep 45
+skinparam ranksep 65
+skinparam node {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+  BorderThickness 1.5
+  FontColor #0F172A
+}
+skinparam artifact {
+  BackgroundColor #438DD5
+  BorderColor #2E6295
+  FontColor #FFFFFF
+}
+skinparam cloud {
+  BackgroundColor #F1F5F9
+  BorderColor #64748B
+  FontColor #0F172A
+}
+skinparam ArrowColor #1E293B
+skinparam ArrowFontSize 11
+
+title UML Deployment Diagram — Secure4You AG (Laufzeit-Topologie)\n
+
+node "Client-Endgerät\n<<device>>" as client {
+  artifact "Web-Browser\nPortal · Tasklist · Mailpit" as browser #08427B
+}
+
+cloud "Externe Cloud\n<<cloud>>" as ext {
+  node "Clerk Auth Cloud\n<<external>>" as clerk {
+    artifact "OAuth 2.0 & JWT-API" as clerk_api #999999
+  }
+}
+
+node "Demo-Host (Windows)\n<<device>>" as host {
+
+  node "Node.js Runtime\n<<executionEnvironment>>" as node_rt {
+    artifact "Kundenportal (frontend/)\nNext.js 16 · :3000" as next_app
+  }
+
+  node "JVM 21 Runtime\n<<executionEnvironment>>" as jvm_rt {
+    artifact "Backend (backend/)\nSpring Boot 4 · :9090" as spring_app
+    artifact "versicherung.mv.db\nH2 2.4 File DB" as h2_file #1168BD
+  }
+
+  node "Docker Engine (Netzwerk: camunda)\n<<executionEnvironment>>" as docker_rt {
+    node "orchestration\n<<container>>" as c_orch {
+      artifact "Camunda 8.10\nZeebe · Tasklist · Operate" as camunda
+    }
+    node "secure4you-mailpit\n<<container>>" as c_mail {
+      artifact "Mailpit\nSMTP :1025 · UI :8025" as mailpit #999999
+    }
+    node "connectors [inaktiv]\n<<container>>" as c_conn #F1F5F9 {
+      artifact "connectors-bundle\n:8086 (derzeit ungenutzt)" as conn #94A3B8
+    }
+  }
+}
+
+browser --> next_app : "<<HTTP :3000>>"
+browser -[dashed]-> camunda : "<<HTTP :8080>>"
+browser -[dashed]-> mailpit : "<<HTTP :8025>>"
+
+next_app --> clerk_api : "<<HTTPS :443>>"
+next_app --> spring_app : "<<HTTP :9090>>"
+
+spring_app -down-> h2_file : "<<JDBC File>>"
+spring_app -right-> camunda : "<<gRPC :26500>>\n<<REST :8080>>"
+spring_app -right-> mailpit : "<<SMTP :1025>>"
+
+conn -[dashed]-> camunda : "<<gRPC :26500>>"
+
+legend right
+  Durchgezogener Pfeil: Laufzeit-Traffic (Portal / API / Zeebe / SMTP)
+  Gestrichelter Pfeil: Admin-/Demo-UI (:8080, :8025) bzw. inaktiver Container
+endlegend
+
+@enduml

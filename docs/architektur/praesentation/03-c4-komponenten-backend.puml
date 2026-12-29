@@ -1,0 +1,51 @@
+@startuml
+!pragma layout smetana
+!include <C4/C4_Component>
+
+LAYOUT_LEFT_RIGHT()
+skinparam backgroundColor #FFFFFF
+skinparam dpi 180
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+title Component Diagram — Versicherungs-Backend (C4 Level 3)
+
+Container(portal, "Kundenportal", "Next.js 16", "REST-Client")
+
+Container_Boundary(api, "Versicherungs-Backend (Spring Boot 4 / Kotlin :9090)") {
+  Component(rest, "REST-Controller", "Spring Web MVC ×2", "Antrag- & Support-API")
+  Component(workers, "Zeebe-JobWorker", "Camunda Client ×8", "Service-Task-Handler")
+  Component(deployer, "Auto-Deployer", "ApplicationRunner", "SHA-256 (19 Modelle)")
+  Component(parser, "Bonitäts-PDF-Parser", "Apache PDFBox 3", "In-Memory & Token")
+  Component(services, "Domänen-Services", "Spring @Service ×11", "Fachlogik & 5 Details")
+  Component(mail, "Mail- & Police-Service", "Spring Mail + PDFBox", "HTML-Mail & PDF-Police")
+  Component(repos, "JPA-Repositories", "Spring Data JPA ×12", "ORM-Zugriff auf H2")
+}
+
+ContainerDb(h2, "H2 Datenbank", "File DB", "13 JPA-Entities")
+System_Ext(mailpit, "Mailpit", "SMTP :1025", "Demo-Mail-Relay")
+Container(camunda, "Camunda 8.10", "Zeebe / Tasklist", "Prozess-Engine")
+
+Rel(portal, rest, "JSON / Multipart", "HTTP")
+Rel(rest, parser, "Parst PDF")
+Rel(rest, services, "Speichert Details")
+Rel(rest, mail, "Police / Mail")
+Rel(rest, deployer, "Manueller Trigger")
+Rel(rest, camunda, "Start / Widerruf", "gRPC / REST")
+
+Rel(workers, services, "Persistiert")
+Rel(workers, mail, "Status-Mail")
+Rel(workers, camunda, "Pollt / beendet", "gRPC")
+
+Rel(deployer, camunda, "Deployt 19", "gRPC")
+Rel(services, repos, "SQL / ORM")
+Rel(repos, h2, "Liest / schreibt", "JDBC")
+Rel(mail, mailpit, "Versendet", "SMTP")
+
+Lay_D(rest, workers)
+Lay_R(workers, deployer)
+Lay_D(parser, services)
+Lay_D(services, mail)
+
+SHOW_LEGEND()
+@enduml

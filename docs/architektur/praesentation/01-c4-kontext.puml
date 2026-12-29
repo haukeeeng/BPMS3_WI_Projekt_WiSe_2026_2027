@@ -1,0 +1,28 @@
+@startuml
+!pragma layout smetana
+!include <C4/C4_Context>
+
+LAYOUT_LEFT_RIGHT()
+skinparam backgroundColor #FFFFFF
+skinparam dpi 180
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+title System Context — Secure4You AG (C4 Level 1)
+
+Person(kunde, "Versicherungskunde", "Beantragt Tarife, lädt PDF hoch, prüft Status & kündigt")
+Person(team, "Innendienst & Support", "Prüft Risiken und bearbeitet Support-Tickets")
+
+System(s4y, "Secure4You Plattform", "5-Sparten-Portal mit BPMN/DMN-Orchestrierung & PDF-Police")
+
+System_Ext(clerk, "Clerk Auth Cloud", "OAuth-Login (GitHub) & Session-JWTs")
+System_Ext(mail, "E-Mail-System (Mailpit)", "Zustellung von Policen & Bescheiden")
+
+Rel(kunde, s4y, "Antrag, PDF-Upload,\nWiderruf", "HTTP/JSON")
+Rel(team, s4y, "Risikoprüfung &\nSupport-Tickets", "Web-UI / HTTP")
+Rel(s4y, clerk, "OAuth 2.0 /\nJWT-Prüfung", "HTTPS")
+Rel(s4y, mail, "HTML-Mails &\nPDF-Police", "SMTP")
+Rel_Back(kunde, mail, "Erhält Bescheide\n& Police", "E-Mail")
+
+SHOW_LEGEND()
+@enduml

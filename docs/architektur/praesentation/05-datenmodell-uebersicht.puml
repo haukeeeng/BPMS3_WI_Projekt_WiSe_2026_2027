@@ -1,0 +1,134 @@
+@startuml
+!pragma layout smetana
+!theme plain
+left to right direction
+
+skinparam backgroundColor #FFFFFF
+skinparam dpi 180
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #2E6295
+  HeaderBackgroundColor #438DD5
+  HeaderFontColor #FFFFFF
+  FontColor #0F172A
+  FontSize 12
+}
+skinparam package {
+  BackgroundColor #F8FAFC
+  BorderColor #94A3B8
+  FontColor #0F172A
+  FontStyle bold
+}
+skinparam ArrowColor #1E293B
+skinparam ArrowFontSize 11
+
+skinparam TitleFontSize 16
+skinparam padding 6
+
+title Datenmodell (Übersicht) — Secure4You AG\n(12 H2-Tabellen + abstrakte Basisklasse Person*)
+
+package "Stammdaten & Katalog" #EFF6FF {
+  entity "MITARBEITER" as MIT {
+    * id : bigint <<PK>>
+    --
+    * vertragssparte_id : FK, UK
+    vorname, nachname, email *
+  }
+
+  entity "VERSICHERUNGSSPARTE" as SPA {
+    * id : bigint <<PK>>
+    --
+    name : varchar
+    genehmigungspflichtig : bool
+  }
+
+  entity "TARIF" as TAR {
+    * id : bigint <<PK>>
+    --
+    * versicherungssparte_id : FK
+    tarif_name, basis_jahrespraemie
+  }
+
+  entity "KUNDE" as KUN {
+    * kundennummer : varchar <<PK>>
+    --
+    * vertriebsmitarbeiter_id : FK
+    vorname, nachname, email *
+    bonitaets_score : int
+  }
+}
+
+package "Vertragskern" #E0F2FE {
+  entity "VERTRAG" as VER {
+    * id : bigint <<PK>>
+    --
+    * kundennummer_id : FK
+    tarif_id : FK
+    status : VertragsStatus
+    sparte_key : varchar
+    berechnete_jahrespraemie : decimal
+    treuerabatt_angewendet : bool
+  }
+}
+
+package "Sparten-Details & Fahrzeug" #F8FAFC {
+  entity "ZAHNZUSATZ_DETAILS" as ZAH {
+    * id : bigint <<PK>>
+    * vertrag_id : FK, UK
+  }
+
+  entity "PFLEGEZUSATZ_DETAILS" as PFL {
+    * id : bigint <<PK>>
+    * vertrag_id : FK, UK
+  }
+
+  entity "HAUSRAT_DETAILS" as HAU {
+    * id : bigint <<PK>>
+    * vertrag_id : FK, UK
+  }
+
+  entity "PRIVATHAFTPFLICHT_DETAILS" as PHV {
+    * id : bigint <<PK>>
+    * vertrag_id : FK, UK
+  }
+
+  entity "GESUNDHEITSDATEN\n(noch nicht im Online-Flow)" as GES #FFFBEB {
+    * id : bigint <<PK>>
+    * vertrag_id : FK, UK
+  }
+
+  entity "KFZ_VERSICHERUNG_DETAILS" as KFZ {
+    * id : bigint <<PK>>
+    * vertrag_id : FK
+    * fahrzeug_fin : FK
+  }
+
+  entity "FAHRZEUG" as FAH {
+    * fin : varchar <<PK>>
+    --
+    marke, modell, basis_jahrespreis
+  }
+}
+
+MIT ||--o{ KUN : betreut
+MIT |o--o| SPA : verantwortet
+SPA ||--o{ TAR : gruppiert
+KUN ||--o{ VER : besitzt
+TAR |o--o{ VER : definiert
+
+VER ||--o| ZAH
+VER ||--o| PFL
+VER ||--o| HAU
+VER ||--o| PHV
+VER ||--o| GES
+VER ||--o| KFZ
+FAH ||--o{ KFZ : referenziert
+
+legend bottom
+  * vorname, nachname, email stammen aus abstrakter @MappedSuperclass Person (keine eigene Tabelle)
+  Gelb markiert: GESUNDHEITSDATEN existiert als Entity, wird im Online-Flow aber noch nicht persistiert.
+endlegend
+
+@enduml
