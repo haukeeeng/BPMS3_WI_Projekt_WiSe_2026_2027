@@ -265,15 +265,13 @@
           "readonly": true
         },
         {
-          "label": "Vorerkrankungen angegeben",
-          "type": "checkbox",
+          "text": "**Vorerkrankungen:** {{ if vorerkrankungen != null and count(vorerkrankungen) > 0 then string join(vorerkrankungen, \", \") else \"Keine angegeben\" }}",
+          "type": "text",
           "layout": {
             "row": "Row_0gesund02",
             "columns": null
           },
-          "id": "Field_1vorerkr01",
-          "key": "vorerkrankungen",
-          "readonly": true
+          "id": "Field_1vorerkr01"
         },
         {
           "label": "Details zu Vorerkrankungen",
@@ -285,7 +283,7 @@
           "id": "Field_1vorerkrdet01",
           "key": "vorerkrankungenDetails",
           "conditional": {
-            "hide": "=vorerkrankungen != true"
+            "hide": "=if vorerkrankungen = null then true else count(vorerkrankungen) = 0"
           },
           "readonly": true
         },

@@ -170,16 +170,16 @@
     <bpmn:sequenceFlow id="Flow_CreateKunde_To_Merge" sourceRef="Activity_0wb4rhb" targetRef="Gateway_KundeMerge" />
     <bpmn:sequenceFlow id="Flow_KundeMerge_To_Sparte" sourceRef="Gateway_KundeMerge" targetRef="Gateway_0i1ogg1" />
     <bpmn:sequenceFlow id="Flow_Sparte_Kfz" name="KFZ" sourceRef="Gateway_0i1ogg1" targetRef="Activity_1iunuap">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=lower case(sparte) = "kfz"</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=(if sparte != null then lower case(string(sparte)) else "") = "kfz"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_Sparte_Hausrat" name="Hausrat" sourceRef="Gateway_0i1ogg1" targetRef="Activity_0e8y5hq">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=lower case(sparte) = "hausrat"</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=(if sparte != null then lower case(string(sparte)) else "") = "hausrat"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_Sparte_Phv" name="Privathaftpflicht" sourceRef="Gateway_0i1ogg1" targetRef="Activity_1abby03">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=lower case(sparte) = "privathaftpflicht"</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=(if sparte != null then lower case(string(sparte)) else "") = "privathaftpflicht"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_Sparte_Pflege" name="Pflegezusatz" sourceRef="Gateway_0i1ogg1" targetRef="Activity_12ngv6t">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=lower case(sparte) = "pflegezusatz"</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=(if sparte != null then lower case(string(sparte)) else "") = "pflegezusatz"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_Sparte_Zahn" name="Zahnzusatz" sourceRef="Gateway_0i1ogg1" targetRef="Activity_0k56j7c" />
     <bpmn:sequenceFlow id="Flow_Kfz_To_Merge" sourceRef="Activity_1iunuap" targetRef="Gateway_0le7j8z" />
@@ -339,7 +339,7 @@
     </bpmn:exclusiveGateway>
     <bpmn:businessRuleTask id="Activity_1rgsrp4" name="Vertragsstatus setzen (DMN 2)">
       <bpmn:extensionElements>
-        <zeebe:calledDecision decisionId="=if lower case(sparte) = &quot;zahnzusatz&quot; then &quot;vertragsentscheidung_zahnzusatz&quot; else if lower case(sparte) = &quot;pflegezusatz&quot; then &quot;vertragsentscheidung_pflegezusatz&quot; else if lower case(sparte) = &quot;hausrat&quot; then &quot;vertragsentscheidung_hausrat&quot; else if lower case(sparte) = &quot;kfz&quot; then &quot;vertragsentscheidung_kfz&quot; else &quot;vertragsentscheidung_privathaftpflicht&quot;" resultVariable="vertragsstatus" />
+        <zeebe:calledDecision decisionId="=if (if sparte != null then lower case(string(sparte)) else &quot;&quot;) = &quot;zahnzusatz&quot; then &quot;vertragsentscheidung_zahnzusatz&quot; else if (if sparte != null then lower case(string(sparte)) else &quot;&quot;) = &quot;pflegezusatz&quot; then &quot;vertragsentscheidung_pflegezusatz&quot; else if (if sparte != null then lower case(string(sparte)) else &quot;&quot;) = &quot;hausrat&quot; then &quot;vertragsentscheidung_hausrat&quot; else if (if sparte != null then lower case(string(sparte)) else &quot;&quot;) = &quot;kfz&quot; then &quot;vertragsentscheidung_kfz&quot; else &quot;vertragsentscheidung_privathaftpflicht&quot;" resultVariable="vertragsstatus" />
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_CreateVertrag_To_Dmn2</bpmn:incoming>
       <bpmn:outgoing>Flow_Dmn2_To_Gateway</bpmn:outgoing>
