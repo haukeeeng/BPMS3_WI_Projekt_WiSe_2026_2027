@@ -44,6 +44,9 @@ class KundeDTO(var kundennummer: String? = null)
     @Email(message = "Must be a valid email")
     var email: String? = null
 
+    @Size(max = 40)
+    var telefonnummer: String? = null
+
     @NotNull
     var vertriebsmitarbeiter: Long? = null
 

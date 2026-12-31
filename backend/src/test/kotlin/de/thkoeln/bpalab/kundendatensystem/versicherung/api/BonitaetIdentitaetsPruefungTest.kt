@@ -5,10 +5,12 @@ import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Versicherungsspar
 import de.thkoeln.bpalab.kundendatensystem.versicherung.jobworker.CreateVertragJobHandler
 import de.thkoeln.bpalab.kundendatensystem.versicherung.model.VertragDTO
 import de.thkoeln.bpalab.kundendatensystem.versicherung.model.VertragsStatus
+import de.thkoeln.bpalab.kundendatensystem.versicherung.model.GesundheitsdatenDTO
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.TarifRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VersicherungssparteRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VertragRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.MailNotificationService
+import de.thkoeln.bpalab.kundendatensystem.versicherung.service.GesundheitsdatenService
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.SchufaExtraktionResult
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.SchufaPdfParserService
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.VertragService
@@ -64,6 +66,8 @@ class BonitaetIdentitaetsPruefungTest {
 
         val vertragRepo = mock(VertragRepository::class.java)
         val vertragService = mock(VertragService::class.java)
+        val gesundheitsdatenService = mock(GesundheitsdatenService::class.java)
+        `when`(gesundheitsdatenService.create(anyObject(GesundheitsdatenDTO()))).thenReturn(81L)
 
         val camundaClient = mock(CamundaClient::class.java)
         val step1 = mock(CreateProcessInstanceCommandStep1::class.java)
@@ -91,6 +95,7 @@ class BonitaetIdentitaetsPruefungTest {
             vertragRepository = vertragRepo,
             vertragService = vertragService,
             schufaPdfParserService = parserService,
+            gesundheitsdatenService = gesundheitsdatenService,
             mailNotificationService = mock(MailNotificationService::class.java),
             onboardingProcessId = "BPA-C-Online-Gesundheit",
             rueckgewinnungProcessId = "BPA-C-Rueckgewinnung",

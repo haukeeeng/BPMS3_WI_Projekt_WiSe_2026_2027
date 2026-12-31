@@ -3,6 +3,7 @@ package de.thkoeln.bpalab.kundendatensystem.versicherung.jobworker
 import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Tarif
 import de.thkoeln.bpalab.kundendatensystem.versicherung.model.VertragDTO
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.TarifRepository
+import de.thkoeln.bpalab.kundendatensystem.versicherung.service.MailNotificationService
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.VertragService
 import io.camunda.client.api.response.ActivatedJob
 import io.camunda.client.api.worker.JobClient
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito
+import org.springframework.mail.MailSendException
 
 class VertragJobWorkerTest {
 
@@ -121,7 +123,12 @@ class VertragJobWorkerTest {
         Mockito.`when`(job.variablesAsMap).thenReturn(
             mutableMapOf<String, Any>(
                 "kundennummer" to "customer-1",
-                "zahnzusatzDetailsId" to "79"
+                "zahnzusatzDetailsId" to "79",
+                "gesundheitsdatenId" to "84",
+                "versicherungsbeginn" to "2027-01-15",
+                "selbstbeteiligung" to BigDecimal("250.00"),
+                "vertragsstatus" to "AKTIVIERT",
+                "manuellePruefungErforderlich" to true
             )
         )
         Mockito.`when`(job.key).thenReturn(1L)
@@ -130,6 +137,56 @@ class VertragJobWorkerTest {
         CreateVertragJobHandler(vertragService, tarifRepository).handle(client, job)
 
         assertEquals(79L, createdDTO?.zahnzusatzDetailsId)
+        assertEquals(84L, createdDTO?.gesundheitsdatenId)
+        assertEquals("2027-01-15", createdDTO?.versicherungsbeginn)
+        assertEquals(BigDecimal("250.00"), createdDTO?.selbstbeteiligung)
+        assertEquals("IN_PRUEFUNG", createdDTO?.status?.name)
+    }
+
+    @Test
+    fun `NotifyKundeJobHandler sends the manual review mail before completing the job`() {
+        val mailService = Mockito.mock(MailNotificationService::class.java)
+        val job = Mockito.mock(ActivatedJob::class.java)
+        Mockito.`when`(job.type).thenReturn("notify-kunde")
+        Mockito.`when`(job.key).thenReturn(27L)
+        Mockito.`when`(job.variablesAsMap).thenReturn(
+            mutableMapOf<String, Any>(
+                "vertragsstatus" to "AKTIVIERT",
+                "manuellePruefungErforderlich" to true,
+                "vorname" to "Mara",
+                "nachname" to "Lindqvist",
+                "email" to "mara@example.de",
+                "vertragIdBackup" to "10042"
+            )
+        )
+        val client = Mockito.mock(JobClient::class.java, Mockito.RETURNS_DEEP_STUBS)
+
+        NotifyKundeJobHandler(mailService).handle(client, job)
+
+        Mockito.verify(mailService).sendPruefungEingangMail("Mara Lindqvist", "mara@example.de", "10042")
+        Mockito.verify(client).newCompleteCommand(27L)
+    }
+
+    @Test
+    fun `NotifyKundeJobHandler leaves the Zeebe job incomplete when SMTP fails`() {
+        val mailService = Mockito.mock(MailNotificationService::class.java)
+        Mockito.doThrow(MailSendException("Connection refused"))
+            .`when`(mailService).sendPruefungEingangMail("Kundin oder Kunde", "mara@example.de", null)
+        val job = Mockito.mock(ActivatedJob::class.java)
+        Mockito.`when`(job.type).thenReturn("notify-kunde")
+        Mockito.`when`(job.key).thenReturn(28L)
+        Mockito.`when`(job.variablesAsMap).thenReturn(
+            mutableMapOf<String, Any>(
+                "vertragsstatus" to "IN_PRUEFUNG",
+                "email" to "mara@example.de"
+            )
+        )
+        val client = Mockito.mock(JobClient::class.java, Mockito.RETURNS_DEEP_STUBS)
+
+        assertThrows(MailSendException::class.java) {
+            NotifyKundeJobHandler(mailService).handle(client, job)
+        }
+        Mockito.verify(client, Mockito.never()).newCompleteCommand(28L)
     }
 
     @Test

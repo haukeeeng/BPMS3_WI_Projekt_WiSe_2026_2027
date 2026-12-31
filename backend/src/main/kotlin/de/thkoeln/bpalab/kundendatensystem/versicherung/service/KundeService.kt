@@ -78,6 +78,7 @@ class KundeService(
         kundeDTO.iban = kunde.iban
         kundeDTO.loeschvermerk = kunde.loeschvermerk
         kundeDTO.email = kunde.email
+        kundeDTO.telefonnummer = kunde.telefonnummer
         kundeDTO.vertriebsmitarbeiter = kunde.vertriebsmitarbeiter?.id
         val mitarbeiterOpt = mitarbeiterRepository.findById(kunde.vertriebsmitarbeiter?.id!!)
                                                 .get()
@@ -103,6 +104,7 @@ class KundeService(
         kunde.iban = kundeDTO.iban
         kunde.loeschvermerk = kundeDTO.loeschvermerk
         kunde.email = kundeDTO.email
+        kundeDTO.telefonnummer?.let { kunde.telefonnummer = it }
         val vertriebsmitarbeiter =
             if (kundeDTO.vertriebsmitarbeiter == null) null
             else

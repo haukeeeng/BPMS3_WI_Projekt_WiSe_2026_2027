@@ -64,7 +64,7 @@ class VertragJobWorker(
 
             camundaClient.newWorker()
                 .jobType(jobNotifyKundeName)
-                .handler(NotifyKundeJobHandler())
+                .handler(NotifyKundeJobHandler(mailNotificationService))
                 .timeout(Duration.ofSeconds(10).toMillis())
                 .open()
             logger.info("Worker <{}> opened", jobNotifyKundeName)
@@ -74,11 +74,32 @@ class VertragJobWorker(
     }
 }
 
-class NotifyKundeJobHandler : JobHandler {
+class NotifyKundeJobHandler(
+    private val mailNotificationService: MailNotificationService
+) : JobHandler {
     private val logger = LoggerFactory.getLogger(NotifyKundeJobHandler::class.java)
 
     override fun handle(client: JobClient, job: ActivatedJob) {
-        logger.info("Job handled {} (Benachrichtigung wird beim Statuswechsel versendet)", job.type)
+        val variables = job.variablesAsMap
+        val vertrag = variables["Vertrag"] as? Map<*, *>
+        val status = (variables["vertragsstatus"] ?: vertrag?.get("status"))
+            ?.toString()
+            ?.trim()
+            ?.uppercase()
+        val manualReview = isFlagTrue(variables["manuellePruefungErforderlich"])
+        if (manualReview || status == null || status == VertragsStatus.IN_PRUEFUNG.name) {
+            val name = listOfNotNull(
+                variables["vorname"]?.toString()?.trim()?.ifBlank { null },
+                variables["nachname"]?.toString()?.trim()?.ifBlank { null }
+            ).joinToString(" ").ifBlank { "Kundin oder Kunde" }
+            val email = variables["email"]?.toString()?.trim()?.ifBlank { null }
+                ?: vertrag?.get("kundeEmail")?.toString()?.trim()?.ifBlank { null }
+            val vertragId = variables["vertragIdBackup"]?.toString()
+                ?: vertrag?.get("id")?.toString()
+            mailNotificationService.sendPruefungEingangMail(name, email, vertragId)
+        }
+
+        logger.info("Job handled {} (Eingangs-/Prüfbenachrichtigung verarbeitet)", job.type)
         client.newCompleteCommand(job.key)
             .variables(mapOf("kundeBenachrichtigt" to true))
             .send()
@@ -149,6 +170,11 @@ class CreateVertragJobHandler(
         variablesOut["kfzVersicherungDetailsId"]?.let {
             vertragDTO.kfzVersicherungDetailsId = parsePositiveDetailsId(it, "kfzVersicherungDetailsId")
         }
+        variablesOut["gesundheitsdatenId"]?.let {
+            vertragDTO.gesundheitsdatenId = parsePositiveDetailsId(it, "gesundheitsdatenId")
+        }
+        vertragDTO.versicherungsbeginn = variablesOut["versicherungsbeginn"]?.toString()?.trim()?.ifBlank { null }
+        vertragDTO.selbstbeteiligung = parseOptionalBigDecimal(variablesOut["selbstbeteiligung"], "selbstbeteiligung")
 
         val tarifRaw = (variablesOut["tarifID"] ?: variablesOut["tarifId"] ?: variablesOut["tarif"])
             ?.toString()?.trim()
@@ -207,8 +233,8 @@ class CreateVertragJobHandler(
         val bonitaetAbweichungHinweis = variablesOut["bonitaetAbweichungHinweis"]?.toString()?.trim()?.ifBlank { null }
         val manuellePruefungErforderlich = isFlagTrue(variablesOut["manuellePruefungErforderlich"])
 
-        if (manuellePruefungErforderlich && vertragDTO.status == VertragsStatus.AKTIVIERT) {
-            // Verbindlicher serverseitiger Guard: bei Identitätsabweichung oder Korrekturwunsch niemals auto-aktivieren
+        if (manuellePruefungErforderlich) {
+            // Verbindlicher serverseitiger Guard: ein als prüfpflichtig markierter Antrag bleibt in manueller Prüfung.
             vertragDTO.status = VertragsStatus.IN_PRUEFUNG
             variablesOut["vertragsstatus"] = "IN_PRUEFUNG"
         }
@@ -432,6 +458,12 @@ private val PREMIUM_SYNC_KEYS = setOf(
 private fun parsePositiveDetailsId(value: Any, name: String): kotlin.Long =
     value.toString().trim().toLongOrNull()?.takeIf { it > 0 }
         ?: throw IllegalArgumentException("Invalid positive $name: $value")
+
+private fun parseOptionalBigDecimal(value: Any?, name: String): BigDecimal? {
+    val raw = value?.toString()?.trim()?.ifBlank { null } ?: return null
+    return raw.toBigDecimalOrNull()
+        ?: throw IllegalArgumentException("Invalid $name: $raw")
+}
 
 internal fun resolveAnnualPremium(
     variables: MutableMap<String, Any?>,

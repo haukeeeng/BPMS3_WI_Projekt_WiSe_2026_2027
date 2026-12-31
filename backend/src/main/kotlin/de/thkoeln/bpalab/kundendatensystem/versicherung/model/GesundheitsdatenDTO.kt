@@ -18,6 +18,10 @@ class GesundheitsdatenDTO {
     @Size(max = 1000)
     var vorerkrankungenDetails: String? = null
 
+    var vorerkrankungenListe: List<String>? = null
+
+    var geplanteEingriffe: Boolean? = null
+
     var risikozuschlagProzent: BigDecimal? = null
 
     var vertragId: Long? = null

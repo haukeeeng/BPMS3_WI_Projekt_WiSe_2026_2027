@@ -66,6 +66,12 @@ class Vertrag {
     @Enumerated(EnumType.STRING)
     var zahlungsweise: Zahlungsweise? = null
 
+    @Column
+    var versicherungsbeginn: String? = null
+
+    @Column(precision = 12, scale = 2)
+    var selbstbeteiligung: BigDecimal? = null
+
     @Column(name = "process_instance_key")
     var processInstanceKey: Long? = null
 

@@ -82,6 +82,7 @@ class VertragService(
         vertragDTO.hausratDetailsId?.let { hausratDetailsService.linkToVertrag(it, savedVertrag) }
         vertragDTO.privathaftpflichtDetailsId?.let { privathaftpflichtDetailsService.linkToVertrag(it, savedVertrag) }
         vertragDTO.kfzVersicherungDetailsId?.let { kfzVersicherungDetailsService.linkToVertrag(it, savedVertrag) }
+        vertragDTO.gesundheitsdatenId?.let { linkGesundheitsdaten(it, savedVertrag) }
         return savedVertrag.id!!
     }
 
@@ -96,6 +97,7 @@ class VertragService(
         vertragDTO.hausratDetailsId?.let { hausratDetailsService.linkToVertrag(it, savedVertrag) }
         vertragDTO.privathaftpflichtDetailsId?.let { privathaftpflichtDetailsService.linkToVertrag(it, savedVertrag) }
         vertragDTO.kfzVersicherungDetailsId?.let { kfzVersicherungDetailsService.linkToVertrag(it, savedVertrag) }
+        vertragDTO.gesundheitsdatenId?.let { linkGesundheitsdaten(it, savedVertrag) }
     }
 
     @Transactional
@@ -151,6 +153,8 @@ class VertragService(
         vertragDTO.status = vertrag.status
         vertragDTO.kundennummer = vertrag.kundennummer?.kundennummer
         vertragDTO.zahlungsweise = vertrag.zahlungsweise
+        vertragDTO.versicherungsbeginn = vertrag.versicherungsbeginn
+        vertragDTO.selbstbeteiligung = vertrag.selbstbeteiligung
         vertragDTO.tarifID = vertrag.tarif?.id
         vertragDTO.tarifName = vertrag.tarif?.tarifName
         vertragDTO.tarifvariante = vertrag.tarif?.tarifvariante
@@ -221,6 +225,8 @@ class VertragService(
     private fun mapToEntity(vertragDTO: VertragDTO, vertrag: Vertrag): Vertrag {
         vertrag.status = vertragDTO.status
         vertrag.zahlungsweise = vertragDTO.zahlungsweise
+        vertragDTO.versicherungsbeginn?.trim()?.ifBlank { null }?.let { vertrag.versicherungsbeginn = it }
+        vertragDTO.selbstbeteiligung?.let { vertrag.selbstbeteiligung = it }
         vertragDTO.berechneteJahrespraemie?.let { vertrag.berechneteJahrespraemie = it }
         vertragDTO.basisJahrespraemie?.let { vertrag.basisJahrespraemie = it }
         vertragDTO.dmnZuschlagJahrEuro?.let { vertrag.dmnZuschlagJahrEuro = it }
@@ -251,6 +257,13 @@ class VertragService(
                 .orElseThrow { NotFoundException("tarif not found") }
         vertrag.tarif = tarif
         return vertrag
+    }
+
+    private fun linkGesundheitsdaten(gesundheitsdatenId: Long, vertrag: Vertrag) {
+        val gesundheitsdaten = gesundheitsdatenRepository.findById(gesundheitsdatenId)
+            .orElseThrow { NotFoundException("gesundheitsdaten not found") }
+        gesundheitsdaten.vertrag = vertrag
+        gesundheitsdatenRepository.save(gesundheitsdaten)
     }
 
 

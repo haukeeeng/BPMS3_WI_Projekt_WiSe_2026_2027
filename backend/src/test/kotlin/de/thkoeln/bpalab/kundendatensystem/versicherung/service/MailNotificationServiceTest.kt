@@ -10,6 +10,7 @@ import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentCaptor
@@ -134,6 +135,31 @@ class MailNotificationServiceTest {
         assertDoesNotThrow {
             service.sendVertragAktiviertMail(sampleVertrag(VertragsStatus.AKTIVIERT))
             service.sendSupportEingangMail(123L, "Technisches Problem", null, "Mara", "mara@example.de", "Test")
+        }
+    }
+
+    @Test
+    fun `Prüf-Eingangs-Mail wird über SMTP versendet und Versandfehler werden weitergegeben`() {
+        val (mailSender, captor) = createMailSenderMock()
+        val service = MailNotificationService(mailSender, true, "Secure4You AG <service@secure4you.de>")
+
+        service.sendPruefungEingangMail("Mara Lindqvist", "mara@example.de", "10042")
+
+        verify(mailSender).send(captor.capture())
+        assertTrue(captor.value.subject.contains("Eingangsbestätigung"))
+        assertEquals("mara@example.de", captor.value.allRecipients[0].toString())
+        assertTrue(captor.value.content.toString().contains("wird von unserem Fachteam geprüft"))
+
+        val (failingSender, _) = createMailSenderMock()
+        doThrow(MailSendException("Connection refused: localhost:1025"))
+            .`when`(failingSender).send(org.mockito.ArgumentMatchers.any(MimeMessage::class.java))
+        val failingService = MailNotificationService(failingSender, true, "Secure4You AG <service@secure4you.de>")
+
+        assertThrows(MailSendException::class.java) {
+            failingService.sendPruefungEingangMail("Mara Lindqvist", "mara@example.de")
+        }
+        assertThrows(IllegalStateException::class.java) {
+            service.sendPruefungEingangMail("Mara Lindqvist", null)
         }
     }
 }

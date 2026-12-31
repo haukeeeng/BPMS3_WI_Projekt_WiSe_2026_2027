@@ -193,6 +193,33 @@ class MailNotificationService(
         )
     }
 
+    fun sendPruefungEingangMail(
+        kundenName: String,
+        kundenEmail: String?,
+        vertragId: String? = null
+    ) {
+        val recipient = kundenEmail?.trim()?.ifBlank { null }
+            ?: throw IllegalStateException("Keine Kunden-E-Mail für die Eingangsbestätigung vorhanden.")
+        val reference = vertragId?.trim()?.ifBlank { null }
+        val referenceText = reference?.let { " (Vorgang #${esc(it)})" }.orEmpty()
+        val content = buildString {
+            append("<p>Guten Tag ${esc(kundenName)},</p>")
+            append("<p>wir haben Ihren Versicherungsantrag$referenceText erhalten. Er wird von unserem Fachteam geprüft.</p>")
+            append("<p>Sie erhalten eine weitere Nachricht, sobald die Prüfung abgeschlossen ist.</p>")
+        }
+        val html = wrapHtmlEmail(
+            eyebrow = "Antragseingang & manuelle Prüfung",
+            headline = "Ihr Antrag ist eingegangen",
+            contentHtml = content
+        )
+        sendHtmlMailSafely(
+            recipient = recipient,
+            subject = "Eingangsbestätigung Ihres Versicherungsantrags – Secure4You AG",
+            html = html,
+            throwOnFailure = true
+        )
+    }
+
     fun sendSupportEingangMail(
         ticketKey: Long,
         kategorie: String,
@@ -336,9 +363,13 @@ class MailNotificationService(
         subject: String,
         html: String,
         attachmentName: String? = null,
-        attachmentBytes: ByteArray? = null
+        attachmentBytes: ByteArray? = null,
+        throwOnFailure: Boolean = false
     ) {
         if (!mailEnabled) {
+            if (throwOnFailure) {
+                throw IllegalStateException("Mailversand ist deaktiviert; '$subject' wurde nicht versendet.")
+            }
             logger.debug("Mailversand deaktiviert (secure4you.mail.enabled=false), überspringe '{}'.", subject)
             return
         }
@@ -359,6 +390,9 @@ class MailNotificationService(
             mailSender.send(message)
             logger.info("E-Mail '{}' erfolgreich an {} gesendet (Anhang={}).", subject, recipient, attachmentName ?: "keiner")
         } catch (ex: Exception) {
+            if (throwOnFailure) {
+                throw ex
+            }
             logger.warn(
                 "E-Mail '{}' an {} konnte nicht über SMTP gesendet werden (Prozess läuft weiter): {}",
                 subject,

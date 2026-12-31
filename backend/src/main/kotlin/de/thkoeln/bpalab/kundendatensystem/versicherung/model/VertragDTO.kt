@@ -12,6 +12,10 @@ class VertragDTO {
 
     var zahlungsweise: Zahlungsweise? = null
 
+    var versicherungsbeginn: String? = null
+
+    var selbstbeteiligung: BigDecimal? = null
+
     @NotNull
     var kundennummer: String? = null
 
@@ -40,6 +44,8 @@ class VertragDTO {
     var privathaftpflichtDetailsId: Long? = null
 
     var kfzVersicherungDetailsId: Long? = null
+
+    var gesundheitsdatenId: Long? = null
 
     var tarifID: Long? = null
 

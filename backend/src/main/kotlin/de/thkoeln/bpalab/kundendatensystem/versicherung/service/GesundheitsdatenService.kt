@@ -5,6 +5,8 @@ import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Vertrag
 import de.thkoeln.bpalab.kundendatensystem.versicherung.model.GesundheitsdatenDTO
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.GesundheitsdatenRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.VertragRepository
+import tools.jackson.core.type.TypeReference
+import tools.jackson.databind.json.JsonMapper
 import org.springframework.data.domain.Sort
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
@@ -17,6 +19,8 @@ class GesundheitsdatenService(
     private val gesundheitsdatenRepository: GesundheitsdatenRepository,
     private val vertragRepository: VertragRepository
 ) {
+    private val jsonMapper = JsonMapper.builder().build()
+    private val vorerkrankungenListeType = object : TypeReference<List<String>>() {}
 
     fun findAll(): List<GesundheitsdatenDTO> {
         val gesundheitsdatenList = gesundheitsdatenRepository.findAll(Sort.by("id"))
@@ -55,6 +59,10 @@ class GesundheitsdatenService(
         target.raucher = source.raucher
         target.vorerkrankungen = source.vorerkrankungen
         target.vorerkrankungenDetails = source.vorerkrankungenDetails
+        target.vorerkrankungenListe = source.vorerkrankungenListeJson?.let {
+            jsonMapper.readValue(it, vorerkrankungenListeType)
+        }
+        target.geplanteEingriffe = source.geplanteEingriffe
         target.risikozuschlagProzent = source.risikozuschlagProzent
         target.vertragId = source.vertrag?.id
         return target
@@ -66,6 +74,12 @@ class GesundheitsdatenService(
         target.raucher = source.raucher
         target.vorerkrankungen = source.vorerkrankungen
         target.vorerkrankungenDetails = source.vorerkrankungenDetails
+        source.vorerkrankungenListe?.let { conditions ->
+            target.vorerkrankungenListeJson = conditions
+                .takeIf { it.isNotEmpty() }
+                ?.let { jsonMapper.writeValueAsString(it) }
+        }
+        source.geplanteEingriffe?.let { target.geplanteEingriffe = it }
         target.risikozuschlagProzent = source.risikozuschlagProzent
 
         val vertrag: Vertrag? = source.vertragId?.let { id ->

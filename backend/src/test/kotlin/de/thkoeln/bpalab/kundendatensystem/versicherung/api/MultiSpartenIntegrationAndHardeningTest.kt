@@ -4,6 +4,7 @@ import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Fahrzeug
 import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Kunde
 import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Tarif
 import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Versicherungssparte
+import de.thkoeln.bpalab.kundendatensystem.versicherung.model.GesundheitsdatenDTO
 import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Vertrag
 import de.thkoeln.bpalab.kundendatensystem.versicherung.model.KfzAntriebsart
 import de.thkoeln.bpalab.kundendatensystem.versicherung.model.HausratDetailsDTO
@@ -22,6 +23,7 @@ import de.thkoeln.bpalab.kundendatensystem.versicherung.service.CamundaAutoDeplo
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.HausratDetailsService
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.KfzVersicherungDetailsService
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.MailNotificationService
+import de.thkoeln.bpalab.kundendatensystem.versicherung.service.GesundheitsdatenService
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.PflegezusatzDetailsService
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.PrivathaftpflichtDetailsService
 import de.thkoeln.bpalab.kundendatensystem.versicherung.service.SchufaPdfParserService
@@ -49,7 +51,11 @@ import org.springframework.data.domain.Sort
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.mail.javamail.JavaMailSender
+import org.springframework.mock.web.MockMultipartFile
+import org.apache.pdfbox.pdmodel.PDDocument
+import org.apache.pdfbox.pdmodel.PDPage
 import tools.jackson.databind.json.JsonMapper
+import java.io.ByteArrayOutputStream
 import java.math.BigDecimal
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -338,11 +344,6 @@ class MultiSpartenIntegrationAndHardeningTest {
             id = 31L; tarifName = "Privathaftpflicht Direkt"; tarifvariante = "Single"
             basisJahrespraemie = BigDecimal("0.00"); versicherungssparte = sachSparte
         }
-        val fahrzeug = Fahrzeug().apply {
-            fin = "WVWZZZE1ZMP000001"; hsn = "0603"; tsn = "CKP"; marke = "VW"; modell = "ID.4"
-            basisJahrespreis = BigDecimal("480.00")
-        }
-
         val sparteRepo = mock(VersicherungssparteRepository::class.java)
         val tarifRepo = mock(TarifRepository::class.java)
         val fahrzeugRepo = mock(FahrzeugRepository::class.java)
@@ -350,7 +351,11 @@ class MultiSpartenIntegrationAndHardeningTest {
         `when`(tarifRepo.findByVersicherungssparteId(1L)).thenReturn(listOf(zahnTarif, pflegeTarif))
         `when`(tarifRepo.findByVersicherungssparteId(2L)).thenReturn(listOf(kfzTarif))
         `when`(tarifRepo.findByVersicherungssparteId(3L)).thenReturn(listOf(hausratTarif, phvTarif))
-        `when`(fahrzeugRepo.findById("WVWZZZE1ZMP000001")).thenReturn(Optional.of(fahrzeug))
+        `when`(fahrzeugRepo.findById("WVWZZZE1ZMP000002")).thenReturn(Optional.empty())
+        var savedVehicle: Fahrzeug? = null
+        `when`(fahrzeugRepo.save(anyObject(Fahrzeug()))).thenAnswer { invocation ->
+            invocation.getArgument<Fahrzeug>(0).also { savedVehicle = it }
+        }
 
         val zahnService = mock(ZahnzusatzDetailsService::class.java)
         val pflegeService = mock(PflegezusatzDetailsService::class.java)
@@ -391,6 +396,7 @@ class MultiSpartenIntegrationAndHardeningTest {
             hausratService = hausratService,
             phvService = phvService
         )
+        val bonitaetToken = uploadEmptyBonitaetPdf(controller)
 
         val cases = listOf(
             Triple("zahnzusatz", "zahnzusatzDetailsId", 101L) to AntragRequest().apply {
@@ -404,7 +410,8 @@ class MultiSpartenIntegrationAndHardeningTest {
             },
             Triple("KFZ", "kfzVersicherungDetailsId", 103L) to AntragRequest().apply {
                 vorname = "Mara"; nachname = "Lindqvist"; geburtsdatum = "1991-04-12"
-                sparte = "KFZ"; fin = "WVWZZZE1ZMP000001"; tarifvariante = "KFZ_VOLLKASKO"
+                sparte = "KFZ"; fin = "WVWZZZE1ZMP000002"; tarifvariante = "KFZ_VOLLKASKO"
+                marke = "VW"; modell = "ID.4"
                 stellplatz = "CARPORT_STELLPLATZ"
                 sfKlasseVollkasko = "SF25"
             },
@@ -420,6 +427,7 @@ class MultiSpartenIntegrationAndHardeningTest {
 
         for ((expected, req) in cases) {
             val (expectedSparte, expectedIdKey, expectedId) = expected
+            req.bonitaetNachweisToken = bonitaetToken
             val resp = controller.starteAntrag(req)
             assertEquals(HttpStatus.OK, resp.statusCode, "Start fehlgeschlagen für $expectedSparte")
             val vars = varsCaptor.value
@@ -427,6 +435,10 @@ class MultiSpartenIntegrationAndHardeningTest {
             assertEquals(expectedId, vars[expectedIdKey])
             if (expectedSparte == "KFZ") {
                 assertEquals("SF25", vars["sfKlasseVollkasko"])
+                assertEquals("WVWZZZE1ZMP000002", savedVehicle?.fin)
+                assertEquals(BigDecimal("420.00"), savedVehicle?.basisJahrespreis)
+                assertEquals("VW", savedVehicle?.marke)
+                assertEquals("ID.4", savedVehicle?.modell)
             }
             if (expectedSparte == "zahnzusatz") {
                 assertEquals(32, vars["fehlendeZaehneAnzahl"])
@@ -517,6 +529,7 @@ class MultiSpartenIntegrationAndHardeningTest {
         tarifRepo: TarifRepository = mock(TarifRepository::class.java),
         vertragRepo: VertragRepository = mock(VertragRepository::class.java),
         vertragService: VertragService = mock(VertragService::class.java),
+        gesundheitsdatenService: GesundheitsdatenService = mockGesundheitsdatenService(),
         mailNotificationService: MailNotificationService = mock(MailNotificationService::class.java),
         fahrzeugRepo: FahrzeugRepository? = null,
         zahnService: ZahnzusatzDetailsService? = null,
@@ -531,6 +544,7 @@ class MultiSpartenIntegrationAndHardeningTest {
         vertragRepository = vertragRepo,
         vertragService = vertragService,
         schufaPdfParserService = SchufaPdfParserService(),
+        gesundheitsdatenService = gesundheitsdatenService,
         mailNotificationService = mailNotificationService,
         onboardingProcessId = "BPMS_3_final_prototyp_edit",
         rueckgewinnungProcessId = "BPA-C-Rueckgewinnung",
@@ -547,5 +561,29 @@ class MultiSpartenIntegrationAndHardeningTest {
     private fun <T> anyObject(fallback: T): T {
         any<T>()
         return fallback
+    }
+
+    private fun mockGesundheitsdatenService(): GesundheitsdatenService =
+        mock(GesundheitsdatenService::class.java).also {
+            `when`(it.create(anyObject(GesundheitsdatenDTO()))).thenReturn(81L)
+        }
+
+    private fun uploadEmptyBonitaetPdf(controller: AntragRestController): String {
+        val pdfBytes = ByteArrayOutputStream().use { output ->
+            PDDocument().use { document ->
+                document.addPage(PDPage())
+                document.save(output)
+            }
+            output.toByteArray()
+        }
+        val response = controller.parseSchufaDokument(
+            MockMultipartFile("file", "no-score.pdf", "application/pdf", pdfBytes),
+            null,
+            null,
+            null
+        )
+        assertEquals(HttpStatus.OK, response.statusCode)
+        return (response.body as de.thkoeln.bpalab.kundendatensystem.versicherung.service.SchufaExtraktionResult)
+            .nachweisToken!!
     }
 }

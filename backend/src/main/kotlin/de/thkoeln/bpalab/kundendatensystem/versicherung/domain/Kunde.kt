@@ -49,6 +49,9 @@ class Kunde : Person() {
     @Column
     var berufsgruppe: String? = null
 
+    @Column(length = 40)
+    var telefonnummer: String? = null
+
     @Column(length = 34)
     var iban: String? = null
 

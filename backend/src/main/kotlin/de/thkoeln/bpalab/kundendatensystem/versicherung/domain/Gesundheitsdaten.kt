@@ -46,6 +46,12 @@ class Gesundheitsdaten {
     @Column(length = 1000)
     var vorerkrankungenDetails: String? = null
 
+    @Column(length = 4000)
+    var vorerkrankungenListeJson: String? = null
+
+    @Column
+    var geplanteEingriffe: Boolean? = null
+
     @Column(precision = 6, scale = 2)
     var risikozuschlagProzent: BigDecimal? = null
 

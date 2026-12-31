@@ -141,8 +141,9 @@ class CreateKundeJobHandler(
         // Kundenstammdaten
         kundeDTO.vorname = variablesOut.getOrDefault("vorname", "").toString()
         kundeDTO.nachname = variablesOut.getOrDefault("nachname", "").toString()
-        kundeDTO.geburtsdatum = variablesOut.getOrDefault("geburtsdatum", "").toString()
+        kundeDTO.geburtsdatum = variablesOut["geburtsdatum"]?.toString()?.takeIf { it.isNotBlank() }
         kundeDTO.email = variablesOut.getOrDefault("email", "").toString()
+        kundeDTO.telefonnummer = variablesOut["telefonnummer"]?.toString()?.trim()?.ifBlank { null }
         val rawMitarbeiter = variablesOut["mitarbeiter"]?.toString()?.trim()
         val parsedId = rawMitarbeiter?.toLongOrNull()
         val verifiedId = if (parsedId != null) {

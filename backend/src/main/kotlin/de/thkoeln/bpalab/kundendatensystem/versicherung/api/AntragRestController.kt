@@ -3,6 +3,7 @@ package de.thkoeln.bpalab.kundendatensystem.versicherung.api
 import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Tarif
 import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Versicherungssparte
 import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Vertrag
+import de.thkoeln.bpalab.kundendatensystem.versicherung.domain.Fahrzeug
 import de.thkoeln.bpalab.kundendatensystem.versicherung.model.*
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.FahrzeugRepository
 import de.thkoeln.bpalab.kundendatensystem.versicherung.repos.TarifRepository
@@ -348,6 +349,7 @@ class AntragRestController(
     private val vertragRepository: VertragRepository,
     private val vertragService: VertragService,
     private val schufaPdfParserService: SchufaPdfParserService,
+    private val gesundheitsdatenService: GesundheitsdatenService,
     private val mailNotificationService: MailNotificationService,
     @Value("\${camunda.process.onboarding-id:BPMS_3_final_prototyp_edit}")
     private val onboardingProcessId: String,
@@ -450,23 +452,26 @@ class AntragRestController(
     fun starteAntrag(@RequestBody request: AntragRequest): ResponseEntity<Any> {
         val vorname = request.vorname?.trim().orEmpty()
         val nachname = request.nachname?.trim().orEmpty()
+        val geburtsdatumRaw = request.geburtsdatum.orEmpty()
         val geburtsdatum = request.geburtsdatum?.trim().orEmpty()
+        val normalizedGeburtsdatum = SchufaPdfParserService.normalizeIsoDate(geburtsdatum)
         val sparteEingabe = request.sparte?.trim()?.ifBlank { null }
             ?: inferSparteFromTarif(request.tarifName)
             ?: "zahnzusatz"
         val mitarbeiter = request.mitarbeiter?.trim()?.ifBlank { null } ?: "SELF_SERVICE"
         val bestandskunde = request.bestandskunde ?: false
 
-        if (vorname.isBlank() || nachname.isBlank() || geburtsdatum.isBlank()) {
+        if (vorname.isBlank() || nachname.isBlank()) {
             return ResponseEntity.badRequest().body(
-                AntragErrorResponse("Vorname, Nachname und Geburtsdatum müssen ausgefüllt sein.")
+                AntragErrorResponse("Vorname und Nachname müssen ausgefüllt sein.")
             )
         }
 
-        val alter = calculateAge(geburtsdatum)
-            ?: return ResponseEntity.badRequest().body(
-                AntragErrorResponse("Ungültiges Geburtsdatum '$geburtsdatum'. Erwartet wird YYYY-MM-DD oder DD.MM.YYYY.")
-            )
+        val alter = normalizedGeburtsdatum?.let(::calculateAge)
+        val geburtsdatumNeedsReview = normalizedGeburtsdatum == null
+        val requestedDriverDate = request.juengsterFahrerGeburtsdatum?.trim()?.ifBlank { null }
+        val normalizedDriverDate = requestedDriverDate?.let { SchufaPdfParserService.normalizeIsoDate(it) }
+        val driverBirthdateNeedsReview = requestedDriverDate != null && normalizedDriverDate == null
 
         val isMultiSparteProcess = onboardingProcessId != "BPA-C-Online-Gesundheit"
         val normalizedSparteKey = normalizeSparteKey(sparteEingabe, request.tarifName)
@@ -508,10 +513,16 @@ class AntragRestController(
         val effectiveZahlungsweise = request.zahlungsweise?.trim()?.uppercase()?.ifBlank { null } ?: "MONATLICH"
         val effectiveGewicht = request.gewichtKg ?: request.koerpergewichtKg
 
-        val cachedNachweis = request.bonitaetNachweisToken
+        val token = request.bonitaetNachweisToken
             ?.trim()
             ?.ifBlank { null }
-            ?.let { token -> lookupCachedNachweis(token) }
+            ?: return ResponseEntity.badRequest().body(
+                AntragErrorResponse("Bitte laden Sie zuerst den Bonitätsnachweis hoch.")
+            )
+        val cachedNachweis = lookupCachedNachweis(token)
+            ?: return ResponseEntity.badRequest().body(
+                AntragErrorResponse("Der Bonitätsnachweis ist abgelaufen oder ungültig. Bitte laden Sie die PDF erneut hoch.")
+            )
 
         val effectiveDokumentName = cachedNachweis?.dokumentName
             ?: request.bonitaetDokumentName?.trim()?.ifBlank { null }
@@ -526,9 +537,7 @@ class AntragRestController(
             ?: request.schufaAusstellungsdatum?.trim()?.ifBlank { null }
         val effectiveNegativmerkmale = cachedNachweis?.negativmerkmale
             ?: request.schufaNegativmerkmale?.trim()?.ifBlank { null }
-        val effectiveBonitaet = cachedNachweis?.bonitaetsScore
-            ?: request.bonitaetsScore
-            ?: DEFAULT_BONITAET_SCORE
+        val effectiveBonitaet = cachedNachweis.bonitaetsScore
 
         val identityCheck = evaluateIdentityCheck(
             antragVorname = vorname,
@@ -540,6 +549,10 @@ class AntragRestController(
             pdfGeburtsdatum = effectivePdfGeburtsdatum,
             korrekturHinweis = request.schufaKorrekturHinweis
         )
+        val manuellePruefungErforderlich = identityCheck.manuellePruefungErforderlich ||
+            effectiveBonitaet == null ||
+            geburtsdatumNeedsReview ||
+            driverBirthdateNeedsReview
 
         val strasse = request.strasse?.trim().orEmpty()
         val hausnummer = request.hausnummer?.trim().orEmpty()
@@ -561,13 +574,37 @@ class AntragRestController(
 
         val effectiveVorschaedenAnzahl = request.vorschaedenAnzahl ?: request.vorschadenAnzahl ?: 0
         val effectiveVorschaedenHoehe = request.vorschaedenHoehe ?: 0.0
-        val effectiveFahrerDate = request.juengsterFahrerGeburtsdatum?.trim()?.ifBlank { null }
-            ?: SchufaPdfParserService.normalizeIsoDate(geburtsdatum)
-            ?: geburtsdatum
+        val effectiveFahrerDate = normalizedDriverDate ?: normalizedGeburtsdatum
 
         // Basis-Jahresprämie bestimmen (ohne Schatten-Tabellen!)
-        val selectedFahrzeug = request.fin?.trim()?.ifBlank { null }?.let { fin ->
-            fahrzeugRepository?.findById(fin)?.orElse(null)
+        val requestedFin = request.fin?.trim()?.ifBlank { null }
+        val existingFahrzeug = requestedFin?.let { fin -> fahrzeugRepository?.findById(fin)?.orElse(null) }
+        val selectedFahrzeug = if (
+            normalizedSparteKey == "KFZ" &&
+            requestedFin != null &&
+            existingFahrzeug == null
+        ) {
+            val repository = fahrzeugRepository
+                ?: throw IllegalStateException("Fahrzeug-Repository ist für eine freie FIN-Eingabe nicht verfügbar.")
+            repository.save(
+                Fahrzeug().apply {
+                    fin = requestedFin
+                    basisJahrespreis = BigDecimal("420.00")
+                    marke = request.marke?.trim()?.ifBlank { null }
+                    modell = request.modell?.trim()?.ifBlank { null }
+                    antriebsart = request.antriebsart?.trim()?.uppercase()?.ifBlank { null }
+                        ?.let { runCatching { KfzAntriebsart.valueOf(it) }.getOrNull() }
+                    leistungKw = request.leistungKw
+                    fahrzeugwert = request.fahrzeugwert?.let(BigDecimal::valueOf)
+                    erstzulassung = request.erstzulassung?.trim()?.ifBlank { null }
+                        ?.let(SchufaPdfParserService::normalizeIsoDate)
+                        ?.let(LocalDate::parse)
+                    hsn = request.hsn?.trim()?.ifBlank { null }
+                    tsn = request.tsn?.trim()?.ifBlank { null }
+                }
+            )
+        } else {
+            existingFahrzeug
         }
         val basisJahrespraemie: BigDecimal = when (normalizedSparteKey) {
             "KFZ" -> selectedFahrzeug?.basisJahrespreis ?: BigDecimal("420.00")
@@ -582,20 +619,25 @@ class AntragRestController(
         val variablen = mutableMapOf<String, Any>(
             "vorname" to vorname,
             "nachname" to nachname,
-            "geburtsdatum" to geburtsdatum,
-            "alter" to alter,
             "sparte" to if (isMultiSparteProcess) normalizedSparteKey else sparteId.toString(),
             "sparteKey" to normalizedSparteKey,
             "sparteName" to (sparteEntity.name ?: sparteEingabe),
             "mitarbeiter" to mitarbeiter,
             "bestandskunde" to bestandskunde,
-            "bonitaetsScore" to effectiveBonitaet,
-            "manuellePruefungErforderlich" to identityCheck.manuellePruefungErforderlich,
+            "manuellePruefungErforderlich" to manuellePruefungErforderlich,
             "raucher" to (request.raucher ?: false),
             "vorerkrankungen" to if (isMultiSparteProcess) vorerkrankungenList else hasVorerkrankungenBool,
             "zahlungsweise" to effectiveZahlungsweise,
             "basisJahrespraemie" to basisJahrespraemie.toDouble()
         )
+
+        normalizedGeburtsdatum?.let { variablen["geburtsdatum"] = it }
+            ?: geburtsdatumRaw.takeIf { it.isNotBlank() }?.let { variablen["geburtsdatum"] = it }
+        alter?.let { variablen["alter"] = it }
+        effectiveBonitaet?.let { variablen["bonitaetsScore"] = it }
+        if (manuellePruefungErforderlich) {
+            variablen["vertragsstatus"] = VertragsStatus.IN_PRUEFUNG.name
+        }
 
         tarifEntity?.id?.let { variablen["tarifID"] = it }
         if (effectiveTarifName.isNotBlank()) variablen["tarifName"] = effectiveTarifName
@@ -635,6 +677,21 @@ class AntragRestController(
         }
         variablen["medikamenteUndHilfsmittel"] = request.medikamenteUndHilfsmittel ?: false
         variablen["geplanteEingriffe"] = request.geplanteEingriffe ?: false
+
+        if (normalizedSparteKey == "zahnzusatz" || normalizedSparteKey == "pflegezusatz") {
+            val gesundheitsdatenId = gesundheitsdatenService.create(
+                GesundheitsdatenDTO().apply {
+                    koerpergroesseCm = request.koerpergroesseCm
+                    gewichtKg = effectiveGewicht
+                    raucher = request.raucher
+                    vorerkrankungen = hasVorerkrankungenBool
+                    vorerkrankungenDetails = request.vorerkrankungenDetails?.trim()?.ifBlank { null }
+                    vorerkrankungenListe = vorerkrankungenList
+                    geplanteEingriffe = request.geplanteEingriffe
+                }
+            )
+            variablen["gesundheitsdatenId"] = gesundheitsdatenId
+        }
 
         // Sparten-DMN-Variablen setzen & typisierte Details SYNCHRON VOR Zeebe-Start persistieren!
         when (normalizedSparteKey) {
@@ -740,8 +797,10 @@ class AntragRestController(
                 putIfNotBlank(variablen, "modell", request.modell ?: selectedFahrzeug?.modell)
                 variablen["jahreskilometer"] = km
                 variablen["stellplatz"] = stellplatzRaw
-                variablen["juengsterFahrerGeburtsdatum"] = effectiveFahrerDate
-                variablen["juengsterFahrer_Date"] = effectiveFahrerDate
+                effectiveFahrerDate?.let {
+                    variablen["juengsterFahrerGeburtsdatum"] = it
+                    variablen["juengsterFahrer_Date"] = it
+                }
                 variablen["sfKlasseHaftpflicht"] = sfHp
                 variablen["sfKlasseVollkasko"] = sfVk
                 variablen["basisJahrespreis"] = basisJahrespraemie.toDouble()
@@ -752,7 +811,7 @@ class AntragRestController(
                         tarifvariante = runCatching { KfzTarifvariante.valueOf(effectiveKfzVariante) }.getOrNull()
                         stellplatz = runCatching { KfzStellplatz.valueOf(stellplatzRaw) }.getOrNull()
                         jahreskilometer = km
-                        juengsterFahrer_Date = runCatching { LocalDate.parse(effectiveFahrerDate) }.getOrNull()
+                        juengsterFahrer_Date = effectiveFahrerDate?.let(LocalDate::parse)
                         sfKlasseHaftpflicht = sfHp
                         sfKlasseVollkasko = sfVk
                         kennzeichen = request.kennzeichen?.trim()?.ifBlank { null }
@@ -1567,7 +1626,6 @@ class AntragRestController(
     }
 
     companion object {
-        private const val DEFAULT_BONITAET_SCORE = 80
         private const val WIDERRUF_WINDOW_SECONDS = 30L
         private const val MAX_SCHUFA_PDF_BYTES = 5L * 1024L * 1024L
         private val NACHWEIS_CACHE_TTL: Duration = Duration.ofMinutes(30)
