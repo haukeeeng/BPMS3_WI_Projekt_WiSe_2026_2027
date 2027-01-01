@@ -2,7 +2,7 @@ import Link from "next/link"
 import { ArrowRightIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { SPARTEN_META } from "@/lib/sparten-catalog"
+import { HomeTarifCards } from "@/components/home-tarif-cards"
 
 const FACTS = [
   "5 Versicherungssparten",
@@ -104,34 +104,10 @@ export default function HomePage() {
             <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-rest">
               <div className="brand-bar h-[3px] w-full" aria-hidden="true" />
               <div className="flex items-center justify-between border-b border-line px-6 py-3 text-xs font-medium text-slate">
-                <span>Unsere 5 Tarife</span>
-                <span>Orientierungsbeitrag</span>
+                <span>Direkt-/Standard-Tarife aus der Datenbank</span>
+                <span>Beitrag ab / Jahr</span>
               </div>
-              <div className="divide-y divide-line">
-                {SPARTEN_META.map((sparte) => (
-                  <Link
-                    key={sparte.key}
-                    href={`/antrag?sparte=${encodeURIComponent(sparte.key)}`}
-                    className="group block px-6 py-3.5 transition-colors duration-150 hover:bg-tint/55"
-                  >
-                    <div className="flex items-baseline justify-between gap-4">
-                      <h2 className="text-sm font-semibold text-ink group-hover:text-emerald">
-                        {sparte.tarifName}
-                      </h2>
-                      <span className="shrink-0 font-mono text-xs font-semibold tabular text-emerald">
-                        {sparte.priceHint}
-                      </span>
-                    </div>
-                    <div className="mt-1 flex items-center justify-between gap-3">
-                      <p className="text-xs text-slate">{sparte.scopeHint}</p>
-                      <ArrowRightIcon
-                        className="size-3.5 shrink-0 text-slate transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-emerald"
-                        aria-hidden="true"
-                      />
-                    </div>
-                  </Link>
-                ))}
-              </div>
+              <HomeTarifCards />
             </div>
           </div>
         </div>

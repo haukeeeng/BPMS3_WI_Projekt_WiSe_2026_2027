@@ -30,8 +30,12 @@ import {
 import { saveActiveAntrag } from "@/lib/active-antrag-storage"
 import { BACKEND_SLOTS, DEMO_CUSTOMER } from "@/lib/backend-slots"
 import { saveSchufaForProcessInstance } from "@/lib/schufa-storage"
+import { usePublicStammdaten } from "@/lib/use-public-stammdaten"
 import {
-  FALLBACK_FAHRZEUGE,
+  formatAbJahr,
+  getDirectTarif,
+  getMinimumFahrzeugBasisJahr,
+  getTarifBasisJahr,
   KFZ_DECKUNGEN,
   SF_KLASSEN,
   SPARTEN_META,
@@ -42,7 +46,6 @@ import {
   parseInitialSparte,
   type KfzDeckung,
   type PublicFahrzeugItem,
-  type PublicStammdatenResponse,
   type SparteKey,
 } from "@/lib/sparten-catalog"
 import { cn } from "@/lib/utils"
@@ -300,10 +303,19 @@ function AntragStepper({ currentStep }: { currentStep: AntragStep }) {
   )
 }
 
-function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
+function AntragForm({
+  initialSparte,
+  initialKfzDeckung,
+}: {
+  initialSparte: SparteKey
+  initialKfzDeckung: KfzDeckung | null
+}) {
   const [step, setStep] = useState<AntragStep>("eingaben")
-  const [stammdaten, setStammdaten] =
-    useState<PublicStammdatenResponse | null>(null)
+  const {
+    data: stammdaten,
+    status: stammdatenStatus,
+    retry: retryStammdaten,
+  } = usePublicStammdaten()
   const [deployingModels, setDeployingModels] = useState(false)
 
   // Sparte, Tarif, Zahlungsweise
@@ -368,10 +380,10 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
     useState(false)
 
   // KFZ
-  const [kfzDeckung, setKfzDeckung] = useState<KfzDeckung>("KFZ_HAFTPFLICHT")
-  const [selectedFin, setSelectedFin] = useState<string>(
-    FALLBACK_FAHRZEUGE[0].fin
+  const [kfzDeckung, setKfzDeckung] = useState<KfzDeckung>(
+    initialKfzDeckung ?? "KFZ_HAFTPFLICHT"
   )
+  const [selectedFin, setSelectedFin] = useState("")
   const [kennzeichen, setKennzeichen] = useState("K-SY 2026")
   const [jahreskilometer, setJahreskilometer] = useState("12000")
   const [stellplatz, setStellplatz] = useState("EINZELGARAGE")
@@ -438,25 +450,6 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
   const copyTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
-    let ignore = false
-    fetch(`${BACKEND_SLOTS.baseUrl}${BACKEND_SLOTS.stammdatenPath}`, {
-      cache: "no-store",
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: PublicStammdatenResponse | null) => {
-        if (!ignore && data) {
-          setStammdaten(data)
-        }
-      })
-      .catch(() => {
-        // Fallback-Katalog bleibt aktiv
-      })
-    return () => {
-      ignore = true
-    }
-  }, [])
-
-  useEffect(() => {
     if (step === "bestaetigung") {
       confirmationHeadingRef.current?.focus({ preventScroll: false })
     }
@@ -470,42 +463,90 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
     }
   }, [])
 
-  const fahrzeuge: readonly PublicFahrzeugItem[] =
-    stammdaten?.fahrzeuge && stammdaten.fahrzeuge.length > 0
-      ? stammdaten.fahrzeuge
-      : FALLBACK_FAHRZEUGE
+  const fahrzeuge: readonly PublicFahrzeugItem[] = useMemo(
+    () => (stammdatenStatus === "ready" ? stammdaten?.fahrzeuge ?? [] : []),
+    [stammdaten?.fahrzeuge, stammdatenStatus]
+  )
   const activeFahrzeug =
-    fahrzeuge.find((f) => f.fin === selectedFin) ?? fahrzeuge[0]
+    fahrzeuge.find((f) => f.fin === selectedFin) ?? fahrzeuge[0] ?? null
+  const minimumKfzBasisJahr = getMinimumFahrzeugBasisJahr(fahrzeuge)
+  const dbTarife = useMemo(
+    () => stammdaten?.tarife ?? [],
+    [stammdaten?.tarife]
+  )
+  const availableKfzDeckungen = useMemo(
+    () =>
+      KFZ_DECKUNGEN.filter((deckung) =>
+        getDirectTarif(dbTarife, "KFZ", deckung.value)
+      ),
+    [dbTarife]
+  )
+  const selectedKfzDeckung = availableKfzDeckungen.some(
+    (deckung) => deckung.value === kfzDeckung
+  )
+    ? kfzDeckung
+    : undefined
+  const availableSparten = useMemo(
+    () =>
+      SPARTEN_META.filter((meta) =>
+        meta.key === "KFZ"
+          ? availableKfzDeckungen.length > 0
+          : Boolean(getDirectTarif(dbTarife, meta.key))
+      ),
+    [availableKfzDeckungen.length, dbTarife]
+  )
   const sparteMeta = getSparteMeta(sparte)
   const isHealthSparte = sparte === "zahnzusatz" || sparte === "pflegezusatz"
 
   const selectedTarifDb = useMemo(() => {
-    const list = stammdaten?.tarife ?? []
-    if (sparte === "KFZ") {
-      return list.find(
-        (t) =>
-          (t.sparteKey || "").toUpperCase() === "KFZ" &&
-          (t.tarifvariante || "").toUpperCase() === kfzDeckung
-      )
-    }
-    return list.find(
-      (t) =>
-        (t.tarifName || "").toLowerCase() === sparteMeta.tarifName.toLowerCase()
+    return getDirectTarif(
+      dbTarife,
+      sparte,
+      sparte === "KFZ" ? selectedKfzDeckung : undefined
     )
-  }, [stammdaten?.tarife, sparte, kfzDeckung, sparteMeta.tarifName])
+  }, [dbTarife, sparte, selectedKfzDeckung])
+  const selectedTarifBasisJahr = getTarifBasisJahr(selectedTarifDb)
 
   const activeTarifLabel =
-    sparte === "KFZ"
-      ? (KFZ_DECKUNGEN.find((k) => k.value === kfzDeckung)?.label ??
-        "KFZ-Haftpflicht")
-      : sparteMeta.tarifName
-  const activeDeckungEur =
-    selectedTarifDb?.deckungssumme ?? sparteMeta.deckungDefault
+    selectedTarifDb?.tarifName ?? "Kein DB-Tarif verfügbar"
+  const activeDeckungEur = selectedTarifDb?.deckungssumme ?? null
+  const catalogSelectionError = (() => {
+    if (stammdatenStatus === "loading") {
+      return "Die Tarife und Fahrzeuge werden noch aus der Datenbank geladen."
+    }
+    if (stammdatenStatus === "error") {
+      return "Die Tarife und Fahrzeuge konnten nicht aus der Datenbank geladen werden."
+    }
+    if (!selectedTarifDb || selectedTarifDb.id == null) {
+      return "Für diese Auswahl ist kein Direkt-/Standard-Tarif in der Datenbank verfügbar."
+    }
+    if (
+      selectedTarifDb.tarifName == null ||
+      selectedTarifDb.tarifvariante == null
+    ) {
+      return "Beim ausgewählten Datenbank-Tarif fehlen Name oder Variante."
+    }
+    if (selectedTarifBasisJahr == null) {
+      return "Für den ausgewählten Datenbank-Tarif fehlt der Grundpreis."
+    }
+    if (activeDeckungEur == null) {
+      return "Für den ausgewählten Datenbank-Tarif fehlt die Deckungssumme."
+    }
+    if (sparte === "KFZ" && !activeFahrzeug) {
+      return "Für die KFZ-Vorschau ist ein Fahrzeug aus der Datenbank erforderlich."
+    }
+    if (sparte === "KFZ" && activeFahrzeug?.basisJahrespreis == null) {
+      return "Für das ausgewählte Datenbank-Fahrzeug fehlt der Basis-Jahrespreis."
+    }
+    return null
+  })()
+  const canContinueWithDbData = catalogSelectionError === null
 
   const preview = useMemo(
     () =>
       calculateDmnPreview({
         sparte,
+        basisJahrespraemie: selectedTarifBasisJahr,
         geburtsdatum,
         koerpergroesseCm,
         gewichtKg,
@@ -521,8 +562,8 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
         einschraenkungenAlltag,
         versorgungsart,
         dynamikAktiv,
-        kfzBasisJahrespreis: activeFahrzeug.basisJahrespreis,
-        kfzDeckung,
+        kfzBasisJahrespreis: minimumKfzBasisJahr,
+        kfzDeckung: selectedKfzDeckung ?? kfzDeckung,
         jahreskilometer,
         stellplatz,
         juengsterFahrerGeburtsdatum,
@@ -548,6 +589,7 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
       }),
     [
       sparte,
+      selectedTarifBasisJahr,
       geburtsdatum,
       koerpergroesseCm,
       gewichtKg,
@@ -563,7 +605,8 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
       einschraenkungenAlltag,
       versorgungsart,
       dynamikAktiv,
-      activeFahrzeug.basisJahrespreis,
+      minimumKfzBasisJahr,
+      selectedKfzDeckung,
       kfzDeckung,
       jahreskilometer,
       stellplatz,
@@ -699,7 +742,7 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
     setSchwerbehindertenausweis(false)
     setEinschraenkungenAlltag(false)
     setFruehererAntragAbgelehnt(false)
-    setSelectedFin(fahrzeuge[0].fin)
+    setSelectedFin(fahrzeuge[0]?.fin ?? "")
     setKennzeichen("K-SY 2026")
     setJahreskilometer("12000")
     setStellplatz("EINZELGARAGE")
@@ -756,13 +799,7 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
         toast.success("Camunda-Modelle synchronisiert", {
           description: `${String(data.deployedCount ?? 0)} Dateien erfolgreich deployed.`,
         })
-        const stRes = await fetch(
-          `${BACKEND_SLOTS.baseUrl}${BACKEND_SLOTS.stammdatenPath}`,
-          { cache: "no-store" }
-        )
-        if (stRes.ok) {
-          setStammdaten((await stRes.json()) as PublicStammdatenResponse)
-        }
+        retryStammdaten()
       } else {
         toast.error("Synchronisierung fehlgeschlagen", {
           description:
@@ -922,6 +959,14 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
   function handleContinueToReview(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
+    if (!canContinueWithDbData) {
+      setSubmitError(
+        catalogSelectionError ??
+          "Die Datenbank-Stammdaten reichen für diese Auswahl nicht aus."
+      )
+      return
+    }
+
     const nextErrors: Partial<Record<FieldKey, string>> = {}
     for (const key of activeFieldOrder) {
       const err = validateFieldValue(key, getValueByKey(key))
@@ -967,11 +1012,35 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
       return
     }
 
+    if (!canContinueWithDbData) {
+      setSubmitError(
+        catalogSelectionError ??
+          "Die Datenbank-Stammdaten reichen für diese Auswahl nicht aus."
+      )
+      return
+    }
+
     if (!declarationAccepted) {
       setDeclarationError(
         "Bitte bestätigen Sie die Erklärung, bevor Sie den Antrag absenden."
       )
       setReviewFocusSignal((prev) => prev + 1)
+      return
+    }
+
+    const tarifDb = selectedTarifDb
+    if (
+      !tarifDb ||
+      tarifDb.id == null ||
+      tarifDb.tarifName == null ||
+      tarifDb.tarifvariante == null ||
+      activeDeckungEur == null ||
+      (sparte === "KFZ" &&
+        (!activeFahrzeug || activeFahrzeug.basisJahrespreis == null))
+    ) {
+      setSubmitError(
+        "Der Datenbank-Tarif oder das ausgewählte Datenbank-Fahrzeug ist unvollständig."
+      )
       return
     }
 
@@ -984,9 +1053,9 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
 
     const requestBody = {
       sparte,
-      tarifID: selectedTarifDb?.id ?? undefined,
-      tarifName: sparte === "KFZ" ? activeTarifLabel : sparteMeta.tarifName,
-      tarifvariante: sparte === "KFZ" ? kfzDeckung : "Standard",
+      tarifID: tarifDb.id,
+      tarifName: tarifDb.tarifName,
+      tarifvariante: tarifDb.tarifvariante,
       zahlungsweise,
       mitarbeiter: "SELF_SERVICE",
       bestandskunde: false,
@@ -1046,7 +1115,7 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
       fruehererAntragAbgelehnt:
         sparte === "pflegezusatz" ? fruehererAntragAbgelehnt : undefined,
       // KFZ
-      fin: sparte === "KFZ" ? activeFahrzeug.fin : undefined,
+      fin: sparte === "KFZ" ? activeFahrzeug?.fin : undefined,
       kennzeichen: sparte === "KFZ" ? kennzeichen.trim() || undefined : undefined,
       jahreskilometer:
         sparte === "KFZ" ? Number.parseInt(jahreskilometer || "12000", 10) || 12000 : undefined,
@@ -1055,7 +1124,7 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
         sparte === "KFZ" ? (juengsterFahrerGeburtsdatum || geburtsdatum) : undefined,
       sfKlasseHaftpflicht: sparte === "KFZ" ? sfKlasseHaftpflicht : undefined,
       sfKlasseVollkasko:
-        sparte === "KFZ" && kfzDeckung === "KFZ_VOLLKASKO"
+        sparte === "KFZ" && selectedKfzDeckung === "KFZ_VOLLKASKO"
           ? sfKlasseVollkasko
           : undefined,
       // Hausrat
@@ -1150,8 +1219,8 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
 
       saveActiveAntrag({
         processInstanceKey: instanceKey,
-        tarifName: activeTarifLabel,
-        tarifvariante: sparte === "KFZ" ? kfzDeckung : "Standard",
+        tarifName: tarifDb.tarifName,
+        tarifvariante: tarifDb.tarifvariante,
         zahlungsweise,
         grundpraemieMonatlich: preview.monatlich,
         deckungssumme: activeDeckungEur,
@@ -1252,7 +1321,12 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
     }
     if (sparte === "KFZ") {
       return [
-        { label: "Fahrzeug", value: `${activeFahrzeug.marke} ${activeFahrzeug.modell} (${activeFahrzeug.fin})` },
+        {
+          label: "Fahrzeug",
+          value: activeFahrzeug
+            ? `${activeFahrzeug.marke ?? ""} ${activeFahrzeug.modell ?? ""} (${activeFahrzeug.fin})`.trim()
+            : "Kein Datenbank-Fahrzeug ausgewählt",
+        },
         { label: "Deckung", value: activeTarifLabel },
         { label: "Kennzeichen", value: kennzeichen || "Nicht angegeben" },
         { label: "Jahresfahrleistung", value: `${jahreskilometer} km` },
@@ -1635,14 +1709,21 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
               {({ id, className }) => (
                 <select
                   id={id}
-                  value={activeFahrzeug.fin}
+                  value={activeFahrzeug?.fin ?? ""}
                   onChange={(e) => setSelectedFin(e.target.value)}
+                  disabled={fahrzeuge.length === 0}
                   className={className}
                 >
+                  {fahrzeuge.length === 0 && (
+                    <option value="">Keine Datenbank-Fahrzeuge verfügbar</option>
+                  )}
                   {fahrzeuge.map((car) => (
                     <option key={car.fin} value={car.fin}>
                       {car.marke} {car.modell} ({car.antriebsart} ·{" "}
-                      {car.leistungKw} kW) – {car.basisJahrespreis} €/Jahr
+                      {car.leistungKw} kW) –{" "}
+                      {car.basisJahrespreis == null
+                        ? "Grundpreis nicht gepflegt"
+                        : `${EUR_FORMATTER.format(car.basisJahrespreis)} / Jahr`}
                     </option>
                   ))}
                 </select>
@@ -1727,7 +1808,7 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
                 </select>
               )}
             </FormField>
-            {kfzDeckung === "KFZ_VOLLKASKO" && (
+            {selectedKfzDeckung === "KFZ_VOLLKASKO" && (
               <FormField id="kfz-sfvk" label="SF-Klasse Vollkasko">
                 {({ id, className }) => (
                   <select
@@ -1746,14 +1827,23 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
               </FormField>
             )}
           </div>
-          <p className="rounded-md border border-line bg-paper px-3.5 py-2.5 font-mono text-xs text-slate">
-            Gewähltes Fahrzeug: HSN {activeFahrzeug.hsn || "—"} / TSN{" "}
-            {activeFahrzeug.tsn || "—"} · Fahrzeugwert{" "}
-            {activeFahrzeug.fahrzeugwert != null
-              ? EUR_INTEGER_FORMATTER.format(activeFahrzeug.fahrzeugwert)
-              : "—"}{" "}
-            · EZ {activeFahrzeug.erstzulassung || "—"}
-          </p>
+          {activeFahrzeug ? (
+            <p className="rounded-md border border-line bg-paper px-3.5 py-2.5 font-mono text-xs text-slate">
+              Gewähltes Fahrzeug: HSN {activeFahrzeug.hsn || "—"} / TSN{" "}
+              {activeFahrzeug.tsn || "—"} · Fahrzeugwert{" "}
+              {activeFahrzeug.fahrzeugwert != null
+                ? EUR_INTEGER_FORMATTER.format(activeFahrzeug.fahrzeugwert)
+                : "—"}{" "}
+              · EZ {activeFahrzeug.erstzulassung || "—"}
+            </p>
+          ) : (
+            <p
+              className="rounded-md border border-risk-amber/40 bg-risk-amber/10 px-3.5 py-2.5 text-xs text-ink"
+              role="alert"
+            >
+              Es sind keine Fahrzeuge aus der Datenbank verfügbar.
+            </p>
+          )}
         </div>
       )
     }
@@ -2246,12 +2336,12 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
                   </div>
                   {sparte === "KFZ" && (
                     <div className="flex flex-wrap gap-2">
-                      {KFZ_DECKUNGEN.map((k) => (
+                      {availableKfzDeckungen.map((k) => (
                         <Button
                           key={k.value}
                           type="button"
                           size="sm"
-                          variant={kfzDeckung === k.value ? "spot" : "outline"}
+                          variant={selectedKfzDeckung === k.value ? "spot" : "outline"}
                           onClick={() => setKfzDeckung(k.value)}
                         >
                           {k.label}
@@ -2585,6 +2675,45 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
         noValidate
         className="mt-8 grid items-start gap-8 lg:grid-cols-12"
       >
+        {stammdatenStatus === "loading" && (
+          <div
+            className="rounded-md border border-line bg-paper px-4 py-3 text-sm text-slate lg:col-span-12"
+            role="status"
+          >
+            Tarife und Fahrzeuge werden aus der Datenbank geladen.
+          </div>
+        )}
+        {stammdatenStatus === "error" && (
+          <div
+            className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-paper px-4 py-3 lg:col-span-12"
+            role="alert"
+          >
+            <p className="text-sm text-slate">
+              Tarife und Fahrzeuge konnten nicht aus der Datenbank geladen
+              werden. Vorschau und Antrag bleiben gesperrt.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={retryStammdaten}
+            >
+              <RefreshCwIcon aria-hidden="true" />
+              Erneut laden
+            </Button>
+          </div>
+        )}
+        {stammdatenStatus === "ready" && !canContinueWithDbData && (
+          <div
+            className="rounded-md border border-line bg-paper px-4 py-3 text-sm text-slate lg:col-span-12"
+            role="alert"
+          >
+            {catalogSelectionError}
+            {availableSparten.length === 0
+              ? " Keine Direkt-/Standard-Tarife sind in der Datenbank verfügbar."
+              : " Bitte wählen Sie einen verfügbaren Tarif und prüfen Sie die erforderlichen Stammdaten."}
+          </div>
+        )}
         <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface shadow-rest lg:col-span-8">
           {summaryErrors.length > 0 && (
             <div className="p-6">
@@ -2602,8 +2731,20 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
             </h2>
 
             <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {SPARTEN_META.map((item) => {
+              {availableSparten.map((item) => {
                 const active = sparte === item.key
+                const cardTarif =
+                  item.key === "KFZ"
+                    ? getDirectTarif(
+                        dbTarife,
+                        "KFZ",
+                        availableKfzDeckungen[0]?.value
+                      )
+                    : getDirectTarif(dbTarife, item.key)
+                const cardBasis =
+                  item.key === "KFZ"
+                    ? minimumKfzBasisJahr
+                    : getTarifBasisJahr(cardTarif)
                 return (
                   <button
                     key={item.key}
@@ -2631,7 +2772,12 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
                         {item.kategorie}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-slate">{item.priceHint}</p>
+                    <p className="mt-1 text-xs font-medium text-slate">
+                      {cardTarif?.tarifName}
+                    </p>
+                    <p className="mt-1 text-xs text-slate">
+                      {formatAbJahr(cardBasis)}
+                    </p>
                   </button>
                 )
               })}
@@ -2641,8 +2787,8 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
               <div className="mt-5">
                 <p className="text-sm font-medium text-ink">Deckungsart</p>
                 <div className="mt-2 grid gap-2.5 sm:grid-cols-3">
-                  {KFZ_DECKUNGEN.map((d) => {
-                    const active = kfzDeckung === d.value
+                  {availableKfzDeckungen.map((d) => {
+                    const active = selectedKfzDeckung === d.value
                     return (
                       <button
                         key={d.value}
@@ -2669,9 +2815,9 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
             ) : (
               <div className="mt-4 rounded-md border border-line bg-paper px-4 py-3 text-xs text-slate">
                 <span className="font-semibold text-ink">
-                  {sparteMeta.tarifName}:
+                  {activeTarifLabel}:
                 </span>{" "}
-                {sparteMeta.shortDesc}{" "}
+                {selectedTarifDb?.beschreibung ?? sparteMeta.shortDesc}{" "}
                 {isHealthSparte &&
                   "Fester Standard-Grundtarif ohne Stufenwahl – der Gesamtbeitrag ergibt sich transparent aus Grundtarif und individuellen Tarifmerkmalen."}
               </div>
@@ -3169,45 +3315,52 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
                 <div className="flex items-baseline justify-between gap-3 py-2.5">
                   <dt className="text-xs text-slate">Deckungssumme</dt>
                   <dd className="font-mono text-xs font-semibold tabular text-ink">
-                    {EUR_INTEGER_FORMATTER.format(activeDeckungEur)}
+                    {activeDeckungEur == null
+                      ? "—"
+                      : EUR_INTEGER_FORMATTER.format(activeDeckungEur)}
                   </dd>
                 </div>
-                {preview.basisJahr > 0 && (
+                {canContinueWithDbData ? (
                   <div className="flex items-baseline justify-between gap-3 py-2.5">
-                    <dt className="text-xs text-slate">Grundbeitrag / Jahr</dt>
+                    <dt className="text-xs text-slate">
+                      {sparte === "KFZ"
+                        ? "Fahrzeugbasis / Jahr"
+                        : "DB-Grundpreis / Jahr"}
+                    </dt>
                     <dd className="font-mono text-xs tabular text-ink">
                       {EUR_FORMATTER.format(preview.basisJahr)}
                     </dd>
                   </div>
+                ) : null}
+                {canContinueWithDbData && (
+                  <div className="flex items-baseline justify-between gap-3 py-2.5">
+                    <dt className="text-xs text-slate">
+                      DMN-Zuschlag / Jahr (Schätzung)
+                    </dt>
+                    <dd className="font-mono text-xs tabular text-ink">
+                      {preview.dmnZuschlagJahr >= 0
+                        ? `+ ${EUR_FORMATTER.format(preview.dmnZuschlagJahr)}`
+                        : EUR_FORMATTER.format(preview.dmnZuschlagJahr)}
+                    </dd>
+                  </div>
                 )}
-                <div className="flex items-baseline justify-between gap-3 py-2.5">
-                  <dt className="text-xs text-slate">
-                    {preview.basisJahr > 0
-                      ? "Risiko-/Tarifzuschlag"
-                      : "DMN-Jahresbeitrag"}
-                  </dt>
-                  <dd className="font-mono text-xs tabular text-ink">
-                    {preview.basisJahr > 0 && preview.dmnZuschlagJahr >= 0
-                      ? `+ ${EUR_FORMATTER.format(preview.dmnZuschlagJahr)}`
-                      : EUR_FORMATTER.format(preview.dmnZuschlagJahr)}
-                  </dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-3 py-3">
-                  <dt className="text-xs font-medium text-ink">
-                    Unverbindlicher Intervallbetrag
-                  </dt>
-                  <dd className="font-mono text-sm font-semibold tabular text-emerald">
-                    {EUR_FORMATTER.format(intervalEur)} /{" "}
-                    {selectedZahlung.unitLabel}
-                  </dd>
-                </div>
+                {canContinueWithDbData && (
+                  <div className="flex items-baseline justify-between gap-3 py-3">
+                    <dt className="text-xs font-medium text-ink">
+                      Unverbindlicher Intervallbetrag
+                    </dt>
+                    <dd className="font-mono text-sm font-semibold tabular text-emerald">
+                      {EUR_FORMATTER.format(intervalEur)} /{" "}
+                      {selectedZahlung.unitLabel}
+                    </dd>
+                  </div>
+                )}
               </dl>
 
               <p className="mt-3 text-xs leading-relaxed text-slate">
-                Unverbindlicher Vorschauwert aus dem Jahresbetrag und der
-                gewählten Zahlungsweise. Verbindlich sind die vom Backend
-                berechnete Jahresprämie und Monatsprämie; ein Intervallbetrag
-                wird dort nicht separat gespeichert.
+                {canContinueWithDbData
+                  ? "Unverbindliche DMN-Schätzung auf Basis des geladenen Datenbank-Grundpreises und der gewählten Zahlungsweise. Verbindlich sind die vom Backend berechnete Jahresprämie und Monatsprämie."
+                  : catalogSelectionError}
               </p>
 
               <Button
@@ -3215,6 +3368,7 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
                 variant="spot"
                 size="lg"
                 className="mt-5 w-full"
+                disabled={!canContinueWithDbData}
               >
                 Weiter zu Angaben prüfen
                 <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
@@ -3229,11 +3383,21 @@ function AntragForm({ initialSparte }: { initialSparte: SparteKey }) {
 
 function AntragPageInner() {
   const searchParams = useSearchParams()
+  const requestedKfzDeckung =
+    KFZ_DECKUNGEN.find(
+      (deckung) => deckung.value === searchParams.get("tarif")
+    )?.value ?? null
   const initialSparte = parseInitialSparte(
     searchParams.get("sparte"),
     searchParams.get("tarif")
   )
-  return <AntragForm key={initialSparte} initialSparte={initialSparte} />
+  return (
+    <AntragForm
+      key={`${initialSparte}-${requestedKfzDeckung ?? ""}`}
+      initialSparte={initialSparte}
+      initialKfzDeckung={requestedKfzDeckung}
+    />
+  )
 }
 
 export default function AntragPage() {

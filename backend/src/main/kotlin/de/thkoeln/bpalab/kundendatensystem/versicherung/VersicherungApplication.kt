@@ -115,18 +115,11 @@ class VersicherungApplication(
         val existingKeys = existing.map { "${it.tarifName?.lowercase()}|${it.tarifvariante?.lowercase()}" }.toMutableSet()
 
         val seeds = listOf(
-            // Bestehende Legacy-Tarife (Basis/Komfort/Premium) für Abwärtskompatibilität
-            TarifSeed("Gesundheit", "Zahnzusatz", "Basis", "14.90", "178.80", "2500.00", "Basis-Schutz für Zahnbehandlung und Prophylaxe"),
-            TarifSeed("Gesundheit", "Zahnzusatz", "Komfort", "24.90", "298.80", "5000.00", "Komfort-Schutz inkl. Zahnersatz und Inlays"),
-            TarifSeed("Gesundheit", "Zahnzusatz", "Premium", "39.90", "478.80", "10000.00", "Rundum-Schutz für Zahnbehandlung, Zahnersatz und Kieferorthopädie"),
-            TarifSeed("Gesundheit", "Pflegezusatz", "Basis", "29.90", "358.80", "1500.00", "Basis-Pflegetagegeld ab Pflegegrad 2"),
-            TarifSeed("Gesundheit", "Pflegezusatz", "Komfort", "49.90", "598.80", "2500.00", "Komfort-Pflegetagegeld bei ambulanter und stationärer Pflege"),
-            TarifSeed("Gesundheit", "Pflegezusatz", "Premium", "74.90", "898.80", "4000.00", "Premium-Pflegeschutz ab Pflegegrad 1 ohne Wartezeit"),
             // Neue 5-Sparten-Direkttarife (Zahn/Pflege ohne Basis/Komfort/Premium)
             TarifSeed("Gesundheit", "Zahnzusatz Direkt", "Standard", "15.00", "180.00", "6000.00", "Standard-Grundtarif (180 €/Jahr) zzgl. individuellem Risikozuschlag nach Erstattungssatz, Alter und Zahngesundheit."),
             TarifSeed("Gesundheit", "Pflegezusatz Direkt", "Standard", "26.67", "320.00", "30000.00", "Standard-Grundtarif (320 €/Jahr) zzgl. individuellem Risikozuschlag nach Versorgungsart, Alter, BMI und Gesundheit."),
-            TarifSeed("Sach", "Hausrat Direkt", "Standard", "0.00", "0.00", "85000.00", "Hausratschutz nach Wohnfläche, Gebäudeart, Bauartklasse, Sicherheitsstandard und Zusatzbausteinen."),
-            TarifSeed("Sach", "Privathaftpflicht Direkt", "Standard", "0.00", "0.00", "50000000.00", "Privathaftpflichtschutz (Single oder Paar & Familie) mit 50 Mio. € Pauschaldeckung."),
+            TarifSeed("Sach", "Hausrat Direkt", "Standard", "6.25", "75.00", "85000.00", "Hausratschutz nach Wohnfläche, Gebäudeart, Bauartklasse, Sicherheitsstandard und Zusatzbausteinen."),
+            TarifSeed("Sach", "Privathaftpflicht Direkt", "Standard", "4.17", "50.00", "50000000.00", "Privathaftpflichtschutz (Single oder Paar & Familie) mit 50 Mio. € Pauschaldeckung."),
             TarifSeed("KFZ", "KFZ-Haftpflicht", "KFZ_HAFTPFLICHT", "0.00", "0.00", "100000000.00", "Gesetzlicher KFZ-Haftpflichtschutz (Fahrzeug-Grundbeitrag zzgl. individuellem Tarifmerkmal)."),
             TarifSeed("KFZ", "KFZ-Teilkasko", "KFZ_TEILKASKO", "0.00", "0.00", "100000000.00", "Teilkaskoschutz inkl. Glasbruch, Diebstahl, Sturm- und Wildschäden."),
             TarifSeed("KFZ", "KFZ-Vollkasko", "KFZ_VOLLKASKO", "0.00", "0.00", "100000000.00", "Vollkaskoschutz inkl. Teilkasko, selbstverschuldeter Unfallschäden und Vandalismus.")

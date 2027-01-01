@@ -234,4 +234,32 @@ class VertragJobWorkerTest {
         assertEquals(BigDecimal("800.00"), resolveAnnualPremium(variables, tarifRepository))
         Mockito.verifyNoInteractions(tarifRepository)
     }
+
+    @Test
+    fun `Hausrat DMN total is not increased by a seeded tariff base`() {
+        val tarifRepository = Mockito.mock(TarifRepository::class.java)
+        val variables = mutableMapOf<String, Any?>(
+            "basisJahrespraemie" to "75.00",
+            "hausratJahrespraemieEuro" to "110.00"
+        )
+
+        assertEquals(BigDecimal("110.00"), resolveAnnualPremium(variables, tarifRepository))
+        assertEquals(BigDecimal.ZERO, variables["basisJahrespraemie"])
+        assertEquals(BigDecimal("110.00"), variables["dmnZuschlagJahrEuro"])
+        Mockito.verifyNoInteractions(tarifRepository)
+    }
+
+    @Test
+    fun `PHV DMN total is not increased by a seeded tariff base`() {
+        val tarifRepository = Mockito.mock(TarifRepository::class.java)
+        val variables = mutableMapOf<String, Any?>(
+            "basisJahrespraemie" to "50.00",
+            "phvJahrespraemieEuro" to "55.00"
+        )
+
+        assertEquals(BigDecimal("55.00"), resolveAnnualPremium(variables, tarifRepository))
+        assertEquals(BigDecimal.ZERO, variables["basisJahrespraemie"])
+        assertEquals(BigDecimal("55.00"), variables["dmnZuschlagJahrEuro"])
+        Mockito.verifyNoInteractions(tarifRepository)
+    }
 }

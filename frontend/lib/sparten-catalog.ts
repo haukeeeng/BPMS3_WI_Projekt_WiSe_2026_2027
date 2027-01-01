@@ -13,10 +13,6 @@ export interface SparteMeta {
   tarifName: string
   kategorie: "Gesundheit" | "KFZ" | "Sach"
   shortDesc: string
-  priceHint: string
-  scopeHint: string
-  basisJahrDefault: number
-  deckungDefault: number
 }
 
 export interface PublicSparteItem {
@@ -48,7 +44,7 @@ export interface PublicFahrzeugItem {
   leistungKw: number | null
   fahrzeugwert: number | null
   erstzulassung: string | null
-  basisJahrespreis: number
+  basisJahrespreis: number | null
 }
 
 export interface PublicStammdatenResponse {
@@ -67,10 +63,6 @@ export const SPARTEN_META: readonly SparteMeta[] = [
     kategorie: "Gesundheit",
     shortDesc:
       "Prophylaxe, Zahnersatz und Implantate nach gewähltem Erstattungssatz.",
-    priceHint: "15,00 € / Monat",
-    scopeHint: "180 € / Jahr Grundtarif + individueller Zuschlag",
-    basisJahrDefault: 180,
-    deckungDefault: 6000,
   },
   {
     key: "pflegezusatz",
@@ -79,10 +71,6 @@ export const SPARTEN_META: readonly SparteMeta[] = [
     kategorie: "Gesundheit",
     shortDesc:
       "Ambulante und stationäre Pflegeabsicherung inkl. optionaler Dynamik.",
-    priceHint: "26,67 € / Monat",
-    scopeHint: "320 € / Jahr Grundtarif + individueller Zuschlag",
-    basisJahrDefault: 320,
-    deckungDefault: 30000,
   },
   {
     key: "KFZ",
@@ -91,10 +79,6 @@ export const SPARTEN_META: readonly SparteMeta[] = [
     kategorie: "KFZ",
     shortDesc:
       "Haftpflicht, Teilkasko oder Vollkasko mit transparenter Fahrzeugauswahl.",
-    priceHint: "ab 24,58 € / Monat",
-    scopeHint: "ab 295 € / Jahr nach Fahrzeug & SF-Klasse",
-    basisJahrDefault: 420,
-    deckungDefault: 100000000,
   },
   {
     key: "HAUSRAT",
@@ -103,10 +87,6 @@ export const SPARTEN_META: readonly SparteMeta[] = [
     kategorie: "Sach",
     shortDesc:
       "Schutz für Einrichtung gegen Feuer, Wasser, Einbruch und optional Glas.",
-    priceHint: "ab 6,25 € / Monat",
-    scopeHint: "ab 75 € / Jahr nach Wohnfläche & Bauart",
-    basisJahrDefault: 0,
-    deckungDefault: 85000,
   },
   {
     key: "PRIVATHAFTPFLICHT",
@@ -115,85 +95,6 @@ export const SPARTEN_META: readonly SparteMeta[] = [
     kategorie: "Sach",
     shortDesc:
       "Weltweiter Privatschutz für Single oder Paar & Familie mit 50 Mio. € Deckung.",
-    priceHint: "ab 4,17 € / Monat",
-    scopeHint: "ab 50 € / Jahr für Single oder Familie",
-    basisJahrDefault: 0,
-    deckungDefault: 50000000,
-  },
-] as const
-
-export const FALLBACK_FAHRZEUGE: readonly PublicFahrzeugItem[] = [
-  {
-    fin: "WVWZZZED5PW104921",
-    hsn: "0603",
-    tsn: "CKV",
-    marke: "Volkswagen",
-    modell: "ID.4 Pro",
-    antriebsart: "ELEKTRO",
-    leistungKw: 150,
-    fahrzeugwert: 44900,
-    erstzulassung: "2024-03-15",
-    basisJahrespreis: 420,
-  },
-  {
-    fin: "WBA51FJ090CM88210",
-    hsn: "0005",
-    tsn: "CWD",
-    marke: "BMW",
-    modell: "320d Touring",
-    antriebsart: "DIESEL",
-    leistungKw: 140,
-    fahrzeugwert: 49500,
-    erstzulassung: "2023-06-20",
-    basisJahrespreis: 540,
-  },
-  {
-    fin: "VNKKBAC320A219834",
-    hsn: "5013",
-    tsn: "AOM",
-    marke: "Toyota",
-    modell: "Yaris Hybrid",
-    antriebsart: "HYBRID",
-    leistungKw: 85,
-    fahrzeugwert: 24800,
-    erstzulassung: "2024-01-10",
-    basisJahrespreis: 330,
-  },
-  {
-    fin: "WAUZZZF49NA045612",
-    hsn: "0588",
-    tsn: "BNO",
-    marke: "Audi",
-    modell: "A4 Avant 40 TFSI",
-    antriebsart: "BENZIN",
-    leistungKw: 150,
-    fahrzeugwert: 46200,
-    erstzulassung: "2022-11-04",
-    basisJahrespreis: 510,
-  },
-  {
-    fin: "LRW3E7FA4PC773190",
-    hsn: "1480",
-    tsn: "AAQ",
-    marke: "Tesla",
-    modell: "Model 3",
-    antriebsart: "ELEKTRO",
-    leistungKw: 208,
-    fahrzeugwert: 42990,
-    erstzulassung: "2024-05-02",
-    basisJahrespreis: 590,
-  },
-  {
-    fin: "VXKUPHNK6N4189023",
-    hsn: "1889",
-    tsn: "ABU",
-    marke: "Opel",
-    modell: "Corsa 1.2",
-    antriebsart: "BENZIN",
-    leistungKw: 74,
-    fahrzeugwert: 19400,
-    erstzulassung: "2023-02-18",
-    basisJahrespreis: 295,
   },
 ] as const
 
@@ -222,12 +123,12 @@ export const KFZ_DECKUNGEN: readonly {
   {
     value: "KFZ_TEILKASKO",
     label: "KFZ-Teilkasko",
-    hint: "Inkl. Glas, Diebstahl & Wild (+130 €/Jahr)",
+    hint: "Inkl. Glas, Diebstahl & Wild; DMN-Schätzung: +130 €/Jahr",
   },
   {
     value: "KFZ_VOLLKASKO",
     label: "KFZ-Vollkasko",
-    hint: "Inkl. Eigenschäden & Vandalismus (+260 €/Jahr)",
+    hint: "Inkl. Eigenschäden & Vandalismus; DMN-Schätzung: +260 €/Jahr",
   },
 ] as const
 
@@ -243,6 +144,62 @@ export const SF_KLASSEN = [
 
 export function getSparteMeta(key: SparteKey): SparteMeta {
   return SPARTEN_META.find((s) => s.key === key) ?? SPARTEN_META[0]
+}
+
+export function getDirectTarif(
+  tarife: readonly PublicTarifItem[],
+  sparte: SparteKey,
+  kfzDeckung?: KfzDeckung
+): PublicTarifItem | undefined {
+  const meta = getSparteMeta(sparte)
+  return tarife.find((tarif) => {
+    const variante = (tarif.tarifvariante ?? "").trim().toUpperCase()
+    if (sparte === "KFZ") {
+      return (
+        (tarif.sparteKey ?? "").trim().toUpperCase() === "KFZ" &&
+        variante === (kfzDeckung ?? "").toUpperCase()
+      )
+    }
+    return (
+      (tarif.sparteKey ?? "").trim().toLowerCase() ===
+        sparte.toLowerCase() &&
+      (tarif.tarifName ?? "").trim().toLowerCase() ===
+        meta.tarifName.toLowerCase() &&
+      variante === "STANDARD"
+    )
+  })
+}
+
+export function getTarifBasisJahr(
+  tarif: PublicTarifItem | null | undefined
+): number | null {
+  if (!tarif) return null
+  if (tarif.basisJahrespraemie != null) return tarif.basisJahrespraemie
+  if (tarif.grundpraemieMonatlich != null) {
+    return Math.round(tarif.grundpraemieMonatlich * 1200) / 100
+  }
+  return null
+}
+
+export function getMinimumFahrzeugBasisJahr(
+  fahrzeuge: readonly PublicFahrzeugItem[]
+): number | null {
+  return fahrzeuge.reduce<number | null>((minimum, fahrzeug) => {
+    const preis = fahrzeug.basisJahrespreis
+    if (preis == null || !Number.isFinite(preis)) return minimum
+    return minimum == null ? preis : Math.min(minimum, preis)
+  }, null)
+}
+
+const EUR_NUMBER_FORMATTER = new Intl.NumberFormat("de-DE", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
+export function formatAbJahr(preis: number | null | undefined): string {
+  return preis == null
+    ? "Grundpreis nicht gepflegt"
+    : `ab ${EUR_NUMBER_FORMATTER.format(preis)} € / Jahr`
 }
 
 export function parseInitialSparte(
@@ -289,6 +246,7 @@ export function calcBmi(heightCm: string, weightKg: string): number | null {
 
 export interface PreviewCalculationInput {
   sparte: SparteKey
+  basisJahrespraemie: number | null
   geburtsdatum: string
   koerpergroesseCm: string
   gewichtKg: string
@@ -307,7 +265,7 @@ export interface PreviewCalculationInput {
   versorgungsart: string
   dynamikAktiv: boolean
   // KFZ
-  kfzBasisJahrespreis: number
+  kfzBasisJahrespreis: number | null
   kfzDeckung: KfzDeckung
   jahreskilometer: string
   stellplatz: string
@@ -354,7 +312,7 @@ export function calculateDmnPreview(
   let zuschlag = 0
 
   if (input.sparte === "zahnzusatz") {
-    basis = 180
+    basis = input.basisJahrespraemie ?? 0
     if (alter != null) {
       if (alter >= 60) zuschlag += 75
       else if (alter >= 40) zuschlag += 35
@@ -372,7 +330,7 @@ export function calculateDmnPreview(
     else if (input.gewuenschterErstattungssatzProzent === "90") zuschlag += 85
     else if (input.gewuenschterErstattungssatzProzent === "100") zuschlag += 140
   } else if (input.sparte === "pflegezusatz") {
-    basis = 320
+    basis = input.basisJahrespraemie ?? 0
     if (alter != null) {
       if (alter >= 70) zuschlag += 240
       else if (alter >= 60) zuschlag += 140
@@ -398,7 +356,7 @@ export function calculateDmnPreview(
     else if (input.versorgungsart === "AMBULANT_ZU_HAUSE") zuschlag += 25
     if (input.dynamikAktiv) zuschlag += 30
   } else if (input.sparte === "KFZ") {
-    basis = input.kfzBasisJahrespreis || 420
+    basis = input.kfzBasisJahrespreis ?? 0
     if (input.kfzDeckung === "KFZ_VOLLKASKO") zuschlag += 260
     else if (input.kfzDeckung === "KFZ_TEILKASKO") zuschlag += 130
     const sfVollkasko = /^SF(\d+)$/.exec(input.sfKlasseVollkasko)
@@ -423,7 +381,7 @@ export function calculateDmnPreview(
       zuschlag -= 60
     }
   } else if (input.sparte === "HAUSRAT") {
-    basis = 0
+    basis = input.basisJahrespraemie ?? 0
     const qm = Number.parseInt(input.wohnflaecheQm || "75", 10) || 75
     if (qm <= 60) zuschlag += 75
     else if (qm <= 100) zuschlag += 110
@@ -450,7 +408,7 @@ export function calculateDmnPreview(
     if (input.elementarschaedenAktiv) zuschlag += 45
     if (input.glasbruchAktiv) zuschlag += 20
   } else {
-    basis = 0
+    basis = input.basisJahrespraemie ?? 0
     zuschlag += input.tarifart === "PAAR_FAMILIE" ? 80 : 55
     if (input.vorversichererSchadenfrei) zuschlag -= 5
     if (input.vorversicherungGekuendigt) zuschlag += 35
@@ -464,10 +422,19 @@ export function calculateDmnPreview(
     if (input.immobilienbesitz) zuschlag += 15
   }
 
-  const gesamt = Math.max(24, Math.round((basis + zuschlag) * 100) / 100)
+  const direkteDmnGesamtpraemie =
+    input.sparte === "HAUSRAT" || input.sparte === "PRIVATHAFTPFLICHT"
+  const dmnGesamt = Math.round(zuschlag * 100) / 100
+  const dmnZuschlag = direkteDmnGesamtpraemie
+    ? Math.round((dmnGesamt - basis) * 100) / 100
+    : Math.round(zuschlag * 100) / 100
+  const gesamt = Math.max(
+    24,
+    direkteDmnGesamtpraemie ? dmnGesamt : Math.round((basis + zuschlag) * 100) / 100
+  )
   return {
     basisJahr: basis,
-    dmnZuschlagJahr: zuschlag,
+    dmnZuschlagJahr: dmnZuschlag,
     gesamtJahr: gesamt,
     monatlich: Math.round((gesamt / 12) * 100) / 100,
   }
