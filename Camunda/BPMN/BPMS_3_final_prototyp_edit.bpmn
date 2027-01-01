@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_BPMS_3_prototyp_edit" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
   <bpmn:collaboration id="Collaboration_Secure4u_Edit">
     <bpmn:participant id="Participant_Versicherung" name="Secure4You Versicherung – BPMS 3 Final Prototyp (Edit)" processRef="BPMS_3_final_prototyp_edit" />
@@ -10,7 +10,7 @@
         <bpmn:flowNodeRef>Activity_0jkkech</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Event_0ccb5nb</bpmn:flowNodeRef>
       </bpmn:lane>
-      <bpmn:lane id="Lane_System" name="Automatisierte Antrags-, DMN- &amp; Bestandsstrecke">
+      <bpmn:lane id="Lane_System" name="Automatisierte Antrags-, DMN- &#38; Bestandsstrecke">
         <bpmn:flowNodeRef>Activity_16qems3</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Activity_0wb4rhb</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_0i1ogg1</bpmn:flowNodeRef>
@@ -94,7 +94,7 @@
       <bpmn:extensionElements>
         <zeebe:taskDefinition type="updateVertragsstatusBPA-C" />
         <zeebe:ioMapping>
-          <zeebe:input source="=&quot;ABGELEHNT&quot;" target="zielVertragsstatus" />
+          <zeebe:input source="=&#34;ABGELEHNT&#34;" target="zielVertragsstatus" />
         </zeebe:ioMapping>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_Dmn_Abgelehnt</bpmn:incoming>
@@ -120,7 +120,7 @@
       <bpmn:extensionElements>
         <zeebe:taskDefinition type="updateVertragsstatusBPA-C" />
         <zeebe:ioMapping>
-          <zeebe:input source="=&quot;ABGELEHNT&quot;" target="zielVertragsstatus" />
+          <zeebe:input source="=&#34;ABGELEHNT&#34;" target="zielVertragsstatus" />
         </zeebe:ioMapping>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_Notify_To_RejectStatus</bpmn:incoming>
@@ -200,9 +200,11 @@
     <bpmn:sequenceFlow id="Flow_AutoReject_To_End" sourceRef="Activity_0ksz79i" targetRef="Event_19e9t5e" />
     <bpmn:sequenceFlow id="Flow_UserTask_To_ApprovalGw" sourceRef="Activity_01d20g3" targetRef="Gateway_1exre06" />
     <bpmn:sequenceFlow id="Flow_Approval_Yes" name="Ja" sourceRef="Gateway_1exre06" targetRef="Gateway_0aywyrz">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=genehmigung_erteilt = "true" or genehmigung_erteilt = true</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=string(genehmigung_erteilt) = "true"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="Flow_Approval_No" name="Nein" sourceRef="Gateway_1exre06" targetRef="Activity_0ggq5ro" />
+    <bpmn:sequenceFlow id="Flow_Approval_No" name="Nein" sourceRef="Gateway_1exre06" targetRef="Activity_0ggq5ro">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=string(genehmigung_erteilt) = "false"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_Notify_To_RejectStatus" sourceRef="Activity_0ggq5ro" targetRef="Activity_0vwd5lr" />
     <bpmn:sequenceFlow id="Flow_RejectStatus_To_MoreContractsGw" sourceRef="Activity_0vwd5lr" targetRef="Gateway_0qgtl5p" />
     <bpmn:sequenceFlow id="Flow_MoreContracts1_No" name="Nein" sourceRef="Gateway_0qgtl5p" targetRef="Activity_0yg1t5w">
@@ -227,7 +229,7 @@
       <bpmn:extensionElements>
         <zeebe:taskDefinition type="updateVertragsstatusBPA-C" />
         <zeebe:ioMapping>
-          <zeebe:input source="=&quot;AKTIVIERT&quot;" target="zielVertragsstatus" />
+          <zeebe:input source="=&#34;AKTIVIERT&#34;" target="zielVertragsstatus" />
         </zeebe:ioMapping>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_ActivateMerge_To_Activate</bpmn:incoming>
@@ -238,7 +240,7 @@
       <bpmn:incoming>Flow_Approval_Yes</bpmn:incoming>
       <bpmn:outgoing>Flow_ActivateMerge_To_Activate</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:serviceTask id="Activity_1pzxr8d" name="Vertrag &amp; Tarifdetails anlegen">
+    <bpmn:serviceTask id="Activity_1pzxr8d" name="Vertrag &#38; Tarifdetails anlegen">
       <bpmn:extensionElements>
         <zeebe:taskDefinition type="createVertragBPA-C" />
       </bpmn:extensionElements>
@@ -287,7 +289,7 @@
       <bpmn:outgoing>Flow_Dmn_InPruefung</bpmn:outgoing>
       <bpmn:outgoing>Flow_Dmn_Abgelehnt</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:exclusiveGateway id="Gateway_1exre06" name="Genehmigung erteilen?" default="Flow_Approval_No">
+    <bpmn:exclusiveGateway id="Gateway_1exre06" name="Genehmigung erteilen?">
       <bpmn:incoming>Flow_UserTask_To_ApprovalGw</bpmn:incoming>
       <bpmn:outgoing>Flow_Approval_Yes</bpmn:outgoing>
       <bpmn:outgoing>Flow_Approval_No</bpmn:outgoing>
@@ -309,7 +311,7 @@
       <bpmn:extensionElements>
         <zeebe:taskDefinition type="updateVertragsstatusBPA-C" />
         <zeebe:ioMapping>
-          <zeebe:input source="=&quot;DEAKTIVIERT&quot;" target="zielVertragsstatus" />
+          <zeebe:input source="=&#34;DEAKTIVIERT&#34;" target="zielVertragsstatus" />
         </zeebe:ioMapping>
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_Widerruf_To_Deactivate</bpmn:incoming>
@@ -339,7 +341,7 @@
     </bpmn:exclusiveGateway>
     <bpmn:businessRuleTask id="Activity_1rgsrp4" name="Vertragsstatus setzen (DMN 2)">
       <bpmn:extensionElements>
-        <zeebe:calledDecision decisionId="=if (if sparte != null then lower case(string(sparte)) else &quot;&quot;) = &quot;zahnzusatz&quot; then &quot;vertragsentscheidung_zahnzusatz&quot; else if (if sparte != null then lower case(string(sparte)) else &quot;&quot;) = &quot;pflegezusatz&quot; then &quot;vertragsentscheidung_pflegezusatz&quot; else if (if sparte != null then lower case(string(sparte)) else &quot;&quot;) = &quot;hausrat&quot; then &quot;vertragsentscheidung_hausrat&quot; else if (if sparte != null then lower case(string(sparte)) else &quot;&quot;) = &quot;kfz&quot; then &quot;vertragsentscheidung_kfz&quot; else &quot;vertragsentscheidung_privathaftpflicht&quot;" resultVariable="vertragsstatus" />
+        <zeebe:calledDecision decisionId="=if (if sparte != null then lower case(string(sparte)) else &#34;&#34;) = &#34;zahnzusatz&#34; then &#34;vertragsentscheidung_zahnzusatz&#34; else if (if sparte != null then lower case(string(sparte)) else &#34;&#34;) = &#34;pflegezusatz&#34; then &#34;vertragsentscheidung_pflegezusatz&#34; else if (if sparte != null then lower case(string(sparte)) else &#34;&#34;) = &#34;hausrat&#34; then &#34;vertragsentscheidung_hausrat&#34; else if (if sparte != null then lower case(string(sparte)) else &#34;&#34;) = &#34;kfz&#34; then &#34;vertragsentscheidung_kfz&#34; else &#34;vertragsentscheidung_privathaftpflicht&#34;" resultVariable="vertragsstatus" />
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_CreateVertrag_To_Dmn2</bpmn:incoming>
       <bpmn:outgoing>Flow_Dmn2_To_Gateway</bpmn:outgoing>
